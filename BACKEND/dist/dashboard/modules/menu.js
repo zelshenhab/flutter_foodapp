@@ -68,6 +68,17 @@ exports.menuRouter.delete("/categories/:id", async (req, res) => {
     res.json({ ok: true });
 });
 /* ---------------- ITEMS ---------------- */
+/** null = available again; ISO date = sold out until then (the dashboard sends end of today). */
+function soldOutField(v) {
+    if (v === undefined)
+        return undefined;
+    if (v === null || v === "")
+        return null;
+    const t = new Date(String(v));
+    if (Number.isNaN(t.getTime()))
+        throw new errorHandler_1.HttpError(400, "Invalid sold-out time");
+    return t.toISOString();
+}
 function itemFields(body, creating) {
     return (0, util_1.compact)({
         categoryId: (0, util_1.numField)(body?.categoryId, "Category", { required: creating, int: true }) ?? undefined,
@@ -78,6 +89,7 @@ function itemFields(body, creating) {
         isActive: (0, util_1.bool)(body?.isActive, "Active"),
         isPopular: (0, util_1.bool)(body?.isPopular, "Popular"),
         iikoProductId: (0, util_1.str)(body?.iikoProductId, "iiko product id", { max: 100 }),
+        soldOutUntil: soldOutField(body?.soldOutUntil),
     });
 }
 exports.menuRouter.get("/items", async (req, res) => {

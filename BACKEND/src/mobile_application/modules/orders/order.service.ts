@@ -1,5 +1,6 @@
 ﻿import { supabase } from "../../../core/config/supabase";
 import * as cartSvc from "../cart/cart.service";
+import { assertOrderable } from "../menu/menu.service";
 
 /* ======================================================
    HELPERS
@@ -57,6 +58,9 @@ export async function createOrder(
       message: "Cart is empty",
     };
   }
+
+  // Something may have been marked "sold out" after it went into the cart.
+  await assertOrderable(cart.items.map((it: any) => Number(it.menuItemId)));
 
   const subtotal = Number(cart.subtotal);
   const promoDiscount = Number(cart.discount);

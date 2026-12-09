@@ -110,4 +110,29 @@ void main() {
       expect(t.takeException(), isNull);
     }
   });
+
+  testWidgets('menu tile: sold-out item shows badge, no add button', (t) async {
+    var added = 0;
+    final soldOut = MenuItemModel(
+      id: 'x',
+      serverId: 2,
+      name: 'Шаурма',
+      price: 400,
+      image: 'assets/images/baklava-walnut-assorted.jpg',
+      categoryId: 'c',
+      soldOut: true,
+    );
+    expect(MenuItemModel.fromJson({
+      'id': 'x', 'name': 'n', 'price': 1, 'image': 'i', 'categoryId': 'c',
+      'soldOut': true,
+    }).soldOut, isTrue);
+    await t.pumpWidget(_wrap(SizedBox(
+      width: 360,
+      child: MenuItemTile(item: soldOut, onAdd: () => added++),
+    )));
+    await t.pumpAndSettle();
+    expect(find.text('Закончилось'), findsOneWidget);
+    expect(find.byIcon(Icons.add_rounded), findsNothing);
+    expect(added, 0);
+  });
 }

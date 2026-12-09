@@ -1120,6 +1120,20 @@ class AppLocalizations {
         'tt': 'Яки соңрак сынап карагыз',
       });
 
+  String get soldOutToday => _t({
+        'ru': 'Закончилось',
+        'en': 'Sold out',
+        'ar': 'نفد اليوم',
+        'tt': 'Бетте',
+      });
+
+  String soldOutItems(String names) => _t({
+        'ru': 'Сегодня закончилось: $names. Уберите из корзины, чтобы продолжить.',
+        'en': 'Sold out today: $names. Remove it from the cart to continue.',
+        'ar': 'نفد اليوم: $names. احذفه من السلة للمتابعة.',
+        'tt': 'Бүген бетте: $names. Дәвам итү өчен кәрзиннән алыгыз.',
+      });
+
   String get checkAgain => _t({
         'ru': 'Проверить снова',
         'en': 'Check again',

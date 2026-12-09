@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../../core/config/supabase";
 import { HttpError } from "../../core/middlewares/errorHandler";
+import { applyLedgerEntry } from "../../mobile_application/modules/loyalty/loyalty.service";
 import { bool, compact, idParam, numField, run, str } from "../util";
 
 export const usersRouter = Router();
@@ -76,29 +77,15 @@ usersRouter.post("/:id/points", async (req, res) => {
   );
   if (!user) throw new HttpError(404, "User not found");
 
-  const current = Number(user.loyaltyPoints ?? 0);
-  const next = Math.max(0, current + delta);
-  const applied = next - current;
-
-  const data = await run(
-    supabase
-      .from("User")
-      .update({
-        loyaltyPoints: next,
-        ...(applied > 0 ? { totalPointsEarned: Number(user.totalPointsEarned ?? 0) + applied } : {}),
-      })
-      .eq("id", id)
-      .select(FIELDS)
-      .single()
-  );
-
-  const { error: txError } = await supabase.from("LoyaltyTransaction").insert({
+  // Same ledger as the app: the history row is written first, then the balance.
+  await applyLedgerEntry({
     userId: id,
-    points: applied,
     type: "admin_adjustment",
     description: reason,
+    amount: (balance) => Math.max(0, balance + delta) - balance,
+    totals: (p) => (p > 0 ? { earned: p } : {}),
   });
-  if (txError) console.error("Failed to record admin points adjustment:", txError);
 
+  const data = await run(supabase.from("User").select(FIELDS).eq("id", id).single());
   res.json({ data });
 });

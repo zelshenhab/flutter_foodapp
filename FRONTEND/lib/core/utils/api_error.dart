@@ -27,6 +27,10 @@ String friendlyError(Object error, {String? fallback}) {
       case DioExceptionType.badResponse:
         final status = error.response?.statusCode ?? 0;
         if (status == 429) return l10n.tooManyAttempts;
+        final msg = serverErrorMessage(error) ?? '';
+        if (status == 409 && msg.startsWith('Sold out today:')) {
+          return l10n.soldOutItems(msg.substring(15).trim());
+        }
         if (status >= 500) return l10n.serverError;
         break;
       case DioExceptionType.cancel:

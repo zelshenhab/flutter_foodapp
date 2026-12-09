@@ -12,6 +12,7 @@ exports.applyLoyaltyPoints = applyLoyaltyPoints;
 exports.removeLoyaltyPoints = removeLoyaltyPoints;
 const supabase_1 = require("../../../core/config/supabase");
 const promo_service_1 = require("../promos/promo.service");
+const menu_service_1 = require("../menu/menu.service");
 const loyalty_service_1 = require("../loyalty/loyalty.service"); // 👈 ADD THIS LINE
 function round2(n) {
     return Math.round(n * 100) / 100;
@@ -140,6 +141,7 @@ async function computeUnitPrice(menuItemId, optionIds) {
     if (error || !item) {
         throw { status: 404, message: "Menu item not found" };
     }
+    await (0, menu_service_1.assertOrderable)([menuItemId]);
     let price = Number(item.basePrice);
     if (optionIds.length) {
         const { data: opts, error: optsError } = await supabase_1.supabase

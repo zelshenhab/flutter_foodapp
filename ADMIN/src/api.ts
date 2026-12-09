@@ -82,6 +82,8 @@ export interface Category { id: number; title: string; slug: string; position: n
 export interface MenuItem {
   id: number; categoryId: number; title: string; slug: string; description?: string | null; imageUrl?: string | null;
   basePrice: number; isActive: boolean; isPopular: boolean; iikoProductId?: string | null;
+  /** Sold out until this time ("sold out today"); null = available. */
+  soldOutUntil?: string | null;
 }
 export interface Promo {
   id: number; code: string; title: string; description?: string | null; type: "percent" | "fixed"; value: number;
@@ -98,3 +100,14 @@ export interface Ticket {
   messages: { sender: "user" | "admin"; message: string; createdAt: string; author?: string }[];
 }
 export interface Paged<T> { data: T[]; pagination: { total: number; page: number; limit: number; totalPages: number } }
+
+/** True while the item is marked "sold out today". */
+export const isSoldOut = (it: { soldOutUntil?: string | null }) =>
+  !!it.soldOutUntil && new Date(it.soldOutUntil).getTime() > Date.now();
+
+/** End of today in the dashboard's local time (when "sold out today" ends). */
+export function endOfToday(): string {
+  const d = new Date();
+  d.setHours(23, 59, 59, 999);
+  return d.toISOString();
+}

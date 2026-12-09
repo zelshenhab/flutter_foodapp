@@ -1,5 +1,6 @@
 ﻿import { supabase } from "../../../core/config/supabase";
 import { validatePromo } from "../promos/promo.service";
+import { assertOrderable } from "../menu/menu.service";
 import { calculatePointsRedemption } from "../loyalty/loyalty.service"; // 👈 ADD THIS LINE
 
 // ✅ UPDATE THE Pricing TYPE to include loyalty points
@@ -204,6 +205,8 @@ async function computeUnitPrice(menuItemId: number, optionIds: number[]) {
   if (error || !item) {
     throw { status: 404, message: "Menu item not found" };
   }
+
+  await assertOrderable([menuItemId]);
 
   let price = Number(item.basePrice);
 

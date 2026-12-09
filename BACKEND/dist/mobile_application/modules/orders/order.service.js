@@ -40,6 +40,7 @@ exports.getOrderDetail = getOrderDetail;
 exports.completeOrder = completeOrder;
 const supabase_1 = require("../../../core/config/supabase");
 const cartSvc = __importStar(require("../cart/cart.service"));
+const menu_service_1 = require("../menu/menu.service");
 /* ======================================================
    HELPERS
 ====================================================== */
@@ -79,6 +80,8 @@ async function createOrder(userId, input) {
             message: "Cart is empty",
         };
     }
+    // Something may have been marked "sold out" after it went into the cart.
+    await (0, menu_service_1.assertOrderable)(cart.items.map((it) => Number(it.menuItemId)));
     const subtotal = Number(cart.subtotal);
     const promoDiscount = Number(cart.discount);
     const pointsDiscount = Number(cart.pointsDiscount);

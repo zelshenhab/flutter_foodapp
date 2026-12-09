@@ -1,5 +1,25 @@
 ﻿import { supabase } from "../../../core/config/supabase";
 
+/** "Sold out today": the item stays visible but can't be ordered until soldOutUntil. */
+export function isSoldOut(row: { soldOutUntil?: string | null }) {
+  return !!row?.soldOutUntil && new Date(row.soldOutUntil).getTime() > Date.now();
+}
+
+/** Throws a 409 if any of these menu items can't be ordered right now. */
+export async function assertOrderable(menuItemIds: number[]) {
+  if (!menuItemIds.length) return;
+  const { data, error } = await supabase.from("MenuItem").select("*").in("id", menuItemIds);
+  if (error) throw { status: 500, message: "Failed to check menu items" };
+  const blocked = (data || []).filter((m: any) => m.isActive === false || isSoldOut(m));
+  if (blocked.length) {
+    throw {
+      status: 409,
+      code: "SOLD_OUT",
+      message: `Sold out today: ${blocked.map((m: any) => m.title).join(", ")}`,
+    };
+  }
+}
+
 export async function listCategories() {
   const { data, error } = await supabase
     .from('Category')
@@ -54,5 +74,6 @@ export async function listItems(params: { category?: string; search?: string }) 
     categoryId: row.Category.slug,
     description: row.description,
     serverId: row.id,
+    soldOut: isSoldOut(row),
   })) || [];
 }

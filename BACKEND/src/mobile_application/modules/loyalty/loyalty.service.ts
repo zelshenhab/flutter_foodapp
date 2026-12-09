@@ -91,284 +91,147 @@ export function calculatePointsEarned(
 }
 
 /* ======================================================
-   AWARD POINTS AFTER SUCCESSFUL PAYMENT
+   POINTS LEDGER
+   Every change to a user's points goes through here.
 ====================================================== */
 
-export async function awardLoyaltyPoints(
-  userId: number,
-  orderId: number,
-  orderTotal: number
-) {
-  const { data: settings, error: settingsError } =
-    await supabase
-      .from("LoyaltySettings")
-      .select("pointsperthousand")
-      .limit(1)
-      .maybeSingle();
+type LedgerEntry = {
+  userId: number;
+  type: string;
+  description: string;
+  /** Order this movement belongs to (null for welcome / manual). */
+  referenceid?: number | null;
+  /** Only once per user for this type (welcome bonus). */
+  oncePerUser?: boolean;
+  /**
+   * Signed points to apply, given the user's current balance. Return 0 to skip.
+   * Throw to refuse (e.g. not enough points).
+   */
+  amount: (balance: number) => number;
+  /** Also move totalPointsEarned / totalPointsRedeemed by this much. */
+  totals?: (applied: number) => { earned?: number; redeemed?: number };
+};
 
-  if (settingsError) {
-    console.error(
-      "Failed to fetch loyalty settings:",
-      settingsError
-    );
+/**
+ * Records the transaction row FIRST and only then changes the balance.
+ * The row is the "claim": if it already exists for this order (or the unique
+ * index rejects a racing duplicate) nothing is applied, so points can never
+ * be given or taken twice for the same order. If the balance update fails, the
+ * row is removed so a later retry starts clean.
+ */
+export async function applyLedgerEntry(e: LedgerEntry): Promise<{
+  applied: number;
+  newBalance?: number;
+  duplicate?: boolean;
+}> {
+  const referenceid = e.referenceid ?? null;
+
+  if (referenceid !== null || e.oncePerUser) {
+    let q = supabase.from("LoyaltyTransaction").select("id").eq("type", e.type).limit(1);
+    q = referenceid !== null ? q.eq("referenceid", referenceid) : q.eq("userId", e.userId);
+    const { data: existing, error } = await q;
+    if (error) {
+      console.error("Loyalty duplicate check failed:", error);
+      throw { status: 500, message: "Failed to check loyalty history" };
+    }
+    if (existing?.length) return { applied: 0, duplicate: true };
   }
 
-  const pointsPerThousand = Number(
-    settings?.pointsperthousand ?? 50
-  );
+  const { data: user, error: userError } = await supabase
+    .from("User")
+    .select("loyaltyPoints, totalPointsEarned, totalPointsRedeemed")
+    .eq("id", e.userId)
+    .single();
+  if (userError || !user) throw { status: 500, message: "Failed to fetch user" };
 
-  const pointsEarned = calculatePointsEarned(
-    Number(orderTotal),
-    pointsPerThousand
-  );
+  const balance = Math.max(0, Number(user.loyaltyPoints ?? 0));
+  const points = Math.trunc(e.amount(balance));
+  if (points === 0) return { applied: 0, newBalance: balance };
 
-  if (pointsEarned <= 0) {
-    return {
-      pointsEarned: 0,
-    };
-  }
-
-  // Prevent awarding points twice for the same order.
-  const {
-    data: existingReward,
-    error: existingRewardError,
-  } = await supabase
+  const { data: tx, error: txError } = await supabase
     .from("LoyaltyTransaction")
+    .insert({ userId: e.userId, points, type: e.type, referenceid, description: e.description })
     .select("id")
-    .eq("userId", userId)
-    .eq("type", "earned")
-    .eq("referenceid", orderId)
-    .maybeSingle();
-
-  if (existingRewardError) {
-    throw {
-      status: 500,
-      message:
-        "Failed to check existing loyalty reward",
-    };
+    .single();
+  if (txError) {
+    if (txError.code === "23505") return { applied: 0, duplicate: true };
+    console.error("Failed to record loyalty transaction:", txError);
+    throw { status: 500, message: "Failed to record loyalty transaction" };
   }
 
-  if (existingReward) {
-    console.log(
-      `Loyalty reward already exists for order ${orderId}`
-    );
-
-    return {
-      pointsEarned: 0,
-      alreadyAwarded: true,
-    };
-  }
-
-  const { data: user, error: userError } =
-    await supabase
-      .from("User")
-      .select(
-        "loyaltyPoints, totalPointsEarned"
-      )
-      .eq("id", userId)
-      .single();
-
-  if (userError || !user) {
-    throw {
-      status: 500,
-      message: "Failed to fetch user",
-    };
-  }
-
-  const currentBalance = Number(
-    user.loyaltyPoints ?? 0
-  );
-
-  const currentTotalEarned = Number(
-    user.totalPointsEarned ?? 0
-  );
-
-  const newBalance =
-    currentBalance + pointsEarned;
-
-  const newTotalEarned =
-    currentTotalEarned + pointsEarned;
-
+  const newBalance = Math.max(0, balance + points);
+  const t = e.totals?.(points) ?? {};
   const { error: updateError } = await supabase
     .from("User")
     .update({
       loyaltyPoints: newBalance,
-      totalPointsEarned: newTotalEarned,
+      totalPointsEarned: Math.max(0, Number(user.totalPointsEarned ?? 0) + (t.earned ?? 0)),
+      totalPointsRedeemed: Math.max(0, Number(user.totalPointsRedeemed ?? 0) + (t.redeemed ?? 0)),
     })
-    .eq("id", userId);
+    .eq("id", e.userId);
 
   if (updateError) {
-    throw {
-      status: 500,
-      message: "Failed to award loyalty points",
-    };
+    await supabase.from("LoyaltyTransaction").delete().eq("id", tx.id);
+    console.error("Failed to update loyalty balance:", updateError);
+    throw { status: 500, message: "Failed to update loyalty balance" };
   }
 
-  const { error: transactionError } =
-    await supabase
-      .from("LoyaltyTransaction")
-      .insert({
-        userId,
-        points: pointsEarned,
-        type: "earned",
-        referenceid: orderId,
-        description:
-          `Earned ${pointsEarned} points from order #${orderId}`,
-      });
+  return { applied: points, newBalance };
+}
 
-  if (transactionError) {
-    console.error(
-      "Failed to record loyalty reward:",
-      transactionError
-    );
+/* ======================================================
+   AWARD POINTS AFTER SUCCESSFUL PAYMENT
+====================================================== */
 
-    throw {
-      status: 500,
-      message:
-        "Failed to record loyalty reward",
-    };
-  }
+export async function awardLoyaltyPoints(userId: number, orderId: number, orderTotal: number) {
+  const { data: settings, error: settingsError } = await supabase
+    .from("LoyaltySettings")
+    .select("pointsperthousand")
+    .limit(1)
+    .maybeSingle();
+  if (settingsError) console.error("Failed to fetch loyalty settings:", settingsError);
 
-  return {
-    pointsEarned,
-    newBalance,
-  };
+  const pointsEarned = calculatePointsEarned(Number(orderTotal), Number(settings?.pointsperthousand ?? 50));
+  if (pointsEarned <= 0) return { pointsEarned: 0 };
+
+  const r = await applyLedgerEntry({
+    userId,
+    type: "earned",
+    referenceid: orderId,
+    description: `Earned ${pointsEarned} points from order #${orderId}`,
+    amount: () => pointsEarned,
+    totals: (p) => ({ earned: p }),
+  });
+
+  if (r.duplicate) return { pointsEarned: 0, alreadyAwarded: true };
+  return { pointsEarned: r.applied, newBalance: r.newBalance };
 }
 
 /* ======================================================
    WELCOME BONUS
 ====================================================== */
 
-export async function awardWelcomeBonus(
-  userId: number
-) {
+export async function awardWelcomeBonus(userId: number) {
   // Configurable from the admin dashboard (LoyaltySettings.welcomebonus).
-  const { data: loyaltySettings } = await supabase
-    .from("LoyaltySettings")
-    .select("*")
-    .limit(1)
-    .maybeSingle();
+  const { data: loyaltySettings } = await supabase.from("LoyaltySettings").select("*").limit(1).maybeSingle();
   const welcomePoints = Number(loyaltySettings?.welcomebonus ?? 100);
-  if (!(welcomePoints > 0)) {
-    return { pointsEarned: 0, alreadyAwarded: false };
-  }
-
-  console.log(
-    `🎁 Awarding ${welcomePoints} welcome points to user ${userId}...`
-  );
+  if (!(welcomePoints > 0)) return { pointsEarned: 0, alreadyAwarded: false };
 
   try {
-    const {
-      data: existingBonus,
-      error: existingBonusError,
-    } = await supabase
-      .from("LoyaltyTransaction")
-      .select("id")
-      .eq("userId", userId)
-      .eq("type", "welcome")
-      .maybeSingle();
-
-    if (existingBonusError) {
-      throw existingBonusError;
-    }
-
-    if (existingBonus) {
-      console.log(
-        `User ${userId} already received the welcome bonus`
-      );
-
-      return {
-        pointsEarned: 0,
-        alreadyAwarded: true,
-      };
-    }
-
-    const { data: user, error: userError } =
-      await supabase
-        .from("User")
-        .select(
-          "loyaltyPoints, totalPointsEarned"
-        )
-        .eq("id", userId)
-        .single();
-
-    if (userError || !user) {
-      throw {
-        status: 500,
-        message: "Failed to fetch user",
-      };
-    }
-
-    const currentPoints = Number(
-      user.loyaltyPoints ?? 0
-    );
-
-    const currentTotalEarned = Number(
-      user.totalPointsEarned ?? 0
-    );
-
-    const newBalance =
-      currentPoints + welcomePoints;
-
-    const newTotalEarned =
-      currentTotalEarned + welcomePoints;
-
-    const { error: updateError } =
-      await supabase
-        .from("User")
-        .update({
-          loyaltyPoints: newBalance,
-          totalPointsEarned: newTotalEarned,
-        })
-        .eq("id", userId);
-
-    if (updateError) {
-      throw {
-        status: 500,
-        message:
-          "Failed to award welcome bonus",
-      };
-    }
-
-    const { error: transactionError } =
-      await supabase
-        .from("LoyaltyTransaction")
-        .insert({
-          userId,
-          points: welcomePoints,
-          type: "welcome",
-          description:
-            `Welcome bonus: ${welcomePoints} points`,
-          createdAt: new Date().toISOString(),
-        });
-
-    if (transactionError) {
-      throw {
-        status: 500,
-        message:
-          "Failed to record welcome bonus",
-      };
-    }
-
-    console.log(
-      `✅ Awarded ${welcomePoints} welcome points to user ${userId}`
-    );
-
-    return {
-      pointsEarned: welcomePoints,
-      newBalance,
-      success: true,
-    };
+    const r = await applyLedgerEntry({
+      userId,
+      type: "welcome",
+      oncePerUser: true,
+      description: `Welcome bonus: ${welcomePoints} points`,
+      amount: () => welcomePoints,
+      totals: (p) => ({ earned: p }),
+    });
+    if (r.duplicate) return { pointsEarned: 0, alreadyAwarded: true };
+    return { pointsEarned: r.applied, newBalance: r.newBalance, success: true };
   } catch (error) {
-    console.error(
-      "❌ Unexpected error in awardWelcomeBonus:",
-      error
-    );
-
-    return {
-      pointsEarned: 0,
-      error: String(error),
-    };
+    // Never block sign-up because of the bonus.
+    console.error("❌ Unexpected error in awardWelcomeBonus:", error);
+    return { pointsEarned: 0, error: String(error) };
   }
 }
 
@@ -478,135 +341,78 @@ export async function calculatePointsRedemption(
    REDEEM POINTS AFTER SUCCESSFUL PAYMENT
 ====================================================== */
 
-export async function redeemLoyaltyPoints(
-  userId: number,
-  pointsToRedeem: number,
-  orderId?: number
-) {
-  const safePoints = Math.max(
-    0,
-    Math.floor(Number(pointsToRedeem))
-  );
+export async function redeemLoyaltyPoints(userId: number, pointsToRedeem: number, orderId?: number) {
+  const safePoints = Math.max(0, Math.floor(Number(pointsToRedeem)));
+  if (safePoints <= 0) throw { status: 400, message: "Invalid loyalty points amount" };
 
-  if (safePoints <= 0) {
-    throw {
-      status: 400,
-      message: "Invalid loyalty points amount",
-    };
+  const r = await applyLedgerEntry({
+    userId,
+    type: "redeemed",
+    referenceid: orderId ?? null,
+    description: orderId
+      ? `Redeemed ${safePoints} points for order #${orderId}`
+      : `Redeemed ${safePoints} points`,
+    // The cart already checked the balance. If it dropped since (two orders at
+    // once), take what is left instead of failing a payment that went through.
+    amount: (balance) => -Math.min(safePoints, balance),
+    totals: (p) => ({ redeemed: -p }),
+  });
+
+  if (r.duplicate) return { redeemedPoints: 0, alreadyRedeemed: true };
+  return { redeemedPoints: -r.applied, discountAmount: safePoints, newBalance: r.newBalance };
+}
+
+/* ======================================================
+   REVERSE POINTS WHEN A PAID ORDER IS CANCELLED / REFUNDED
+====================================================== */
+
+/**
+ * Undoes what an order did to the customer's points:
+ * - takes back the points the order earned (never below zero: if the customer
+ *   already spent them, only what is left is taken), and
+ * - gives back the points the customer spent on it.
+ * Safe to call any number of times: each part happens at most once per order.
+ */
+export async function reverseOrderLoyalty(orderId: number) {
+  const { data: txs, error } = await supabase
+    .from("LoyaltyTransaction")
+    .select("userId, points, type")
+    .eq("referenceid", orderId)
+    .in("type", ["earned", "redeemed"]);
+  if (error) {
+    console.error("Failed to load order loyalty:", error);
+    throw { status: 500, message: "Failed to load order loyalty" };
   }
 
-  // Prevent deducting points twice for the same order.
-  if (orderId) {
-    const {
-      data: existingRedemption,
-      error: existingRedemptionError,
-    } = await supabase
-      .from("LoyaltyTransaction")
-      .select("id")
-      .eq("userId", userId)
-      .eq("type", "redeemed")
-      .eq("referenceid", orderId)
-      .maybeSingle();
+  let pointsTakenBack = 0;
+  let pointsRefunded = 0;
 
-    if (existingRedemptionError) {
-      throw {
-        status: 500,
-        message:
-          "Failed to check points redemption",
-      };
-    }
+  for (const tx of txs ?? []) {
+    const pts = Math.abs(Number(tx.points ?? 0));
+    if (!pts) continue;
 
-    if (existingRedemption) {
-      console.log(
-        `Points already redeemed for order ${orderId}`
-      );
-
-      return {
-        redeemedPoints: 0,
-        alreadyRedeemed: true,
-      };
-    }
-  }
-
-  const { data: user, error: userError } =
-    await supabase
-      .from("User")
-      .select(
-        "loyaltyPoints, totalPointsRedeemed"
-      )
-      .eq("id", userId)
-      .single();
-
-  if (userError || !user) {
-    throw {
-      status: 500,
-      message: "Failed to fetch user",
-    };
-  }
-
-  const currentPoints = Number(
-    user.loyaltyPoints ?? 0
-  );
-
-  if (safePoints > currentPoints) {
-    throw {
-      status: 400,
-      message: "Insufficient loyalty points",
-    };
-  }
-
-  const newBalance =
-    currentPoints - safePoints;
-
-  const newTotalRedeemed =
-    Number(user.totalPointsRedeemed ?? 0) +
-    safePoints;
-
-  const { error: updateError } = await supabase
-    .from("User")
-    .update({
-      loyaltyPoints: newBalance,
-      totalPointsRedeemed:
-        newTotalRedeemed,
-    })
-    .eq("id", userId);
-
-  if (updateError) {
-    throw {
-      status: 500,
-      message: "Failed to redeem points",
-    };
-  }
-
-  const { error: transactionError } =
-    await supabase
-      .from("LoyaltyTransaction")
-      .insert({
-        userId,
-        points: -safePoints,
-        type: "redeemed",
-        referenceid: orderId ?? null,
-        description: orderId
-          ? `Redeemed ${safePoints} points for order #${orderId}`
-          : `Redeemed ${safePoints} points`,
+    if (tx.type === "earned") {
+      const r = await applyLedgerEntry({
+        userId: tx.userId,
+        type: "earned_reversed",
+        referenceid: orderId,
+        description: `Order #${orderId} cancelled: earned points taken back`,
+        amount: (balance) => -Math.min(pts, balance),
+        totals: (p) => ({ earned: p }),
       });
-
-  if (transactionError) {
-    console.error(
-      "Failed to record redemption:",
-      transactionError
-    );
-
-    throw {
-      status: 500,
-      message:
-        "Failed to record points redemption",
-    };
+      pointsTakenBack += -r.applied;
+    } else {
+      const r = await applyLedgerEntry({
+        userId: tx.userId,
+        type: "redeemed_refund",
+        referenceid: orderId,
+        description: `Order #${orderId} cancelled: spent points returned`,
+        amount: () => pts,
+        totals: (p) => ({ redeemed: -p }),
+      });
+      pointsRefunded += r.applied;
+    }
   }
 
-  return {
-    redeemedPoints: safePoints,
-    discountAmount: safePoints,
-    newBalance,
-  };
+  return { pointsTakenBack, pointsRefunded };
 }

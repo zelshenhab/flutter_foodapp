@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { api, Category, imageSrc, MenuItem, uploadImage } from "../api";
+import { api, Category, endOfToday, imageSrc, isSoldOut, MenuItem, uploadImage } from "../api";
 import { money } from "../format";
 import { useLang, useT } from "../i18n";
 import { Chip, Empty, ErrorBox, Field, Icon, Loading, Modal, SearchBox, Seg, Spinner, Toggle, useAsync, useConfirm, useToast } from "../ui";
@@ -11,7 +11,7 @@ export default function Menu() {
   const confirm = useConfirm();
   const [cat, setCat] = useState<number | "all">("all");
   const [search, setSearch] = useState("");
-  const [show, setShow] = useState<"all" | "active" | "hidden">("all");
+  const [show, setShow] = useState<"all" | "active" | "hidden" | "soldout">("all");
   const [editItem, setEditItem] = useState<Partial<MenuItem> | null>(null);
   const [editCat, setEditCat] = useState<Partial<Category> | null>(null);
 
@@ -23,7 +23,7 @@ export default function Menu() {
     return (items.data ?? []).filter(
       (i) =>
         (cat === "all" || i.categoryId === cat) &&
-        (show === "all" || (show === "active" ? i.isActive : !i.isActive)) &&
+        (show === "all" || (show === "soldout" ? isSoldOut(i) : show === "active" ? i.isActive : !i.isActive)) &&
         (!s || i.title.toLowerCase().includes(s) || (i.description ?? "").toLowerCase().includes(s))
     );
   }, [items.data, cat, search, show]);
@@ -140,7 +140,7 @@ export default function Menu() {
         <div>
           <div className="row" style={{ marginBottom: 14 }}>
             <SearchBox value={search} onChange={setSearch} placeholder={t("menu.search")} />
-            <Seg value={show} onChange={setShow} options={[{ value: "all", label: t("all") }, { value: "active", label: t("menu.shown") }, { value: "hidden", label: t("menu.hidden") }]} />
+            <Seg value={show} onChange={setShow} options={[{ value: "all", label: t("all") }, { value: "active", label: t("menu.shown") }, { value: "hidden", label: t("menu.hidden") }, { value: "soldout", label: t("menu.soldOut") }]} />
           </div>
 
           {items.loading && !items.data ? (
@@ -149,13 +149,15 @@ export default function Menu() {
             <div className="items">
               {visible.map((it, i) => {
                 const src = imageSrc(it.imageUrl);
+                const soldOut = isSoldOut(it);
                 return (
-                  <div key={it.id} className={`card item-card ${it.isActive ? "" : "off"}`} style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
+                  <div key={it.id} className={`card item-card ${it.isActive && !soldOut ? "" : "off"}`} style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
                     <div className="img" onClick={() => setEditItem(it)}>
                       {src ? <img src={src} alt="" loading="lazy" /> : <div className="center" style={{ height: "100%", padding: 0 }}><Icon name="image" size={32} /></div>}
                       <div className="tags">
                         {it.isPopular && <Chip color="var(--accent)"><Icon name="star" size={12} />{t("menu.popular")}</Chip>}
                         {!it.isActive && <Chip color="var(--error)">{t("menu.hiddenOne")}</Chip>}
+                        {soldOut && <Chip color="var(--warning)"><Icon name="soldout" size={12} />{t("menu.soldOut")}</Chip>}
                       </div>
                     </div>
                     <div className="body">
@@ -166,6 +168,15 @@ export default function Menu() {
                     <div className="foot">
                       <Toggle checked={it.isActive} onChange={(v) => quick(it, { isActive: v })} label={<span className="small">{t("menu.inApp")}</span>} />
                       <div style={{ flex: 1 }} />
+                      <button
+                        className="btn ghost icon sm"
+                        style={soldOut ? { color: "var(--warning)" } : undefined}
+                        title={soldOut ? t("menu.backInStock") : t("menu.soldOutHint")}
+                        aria-label={soldOut ? t("menu.backInStock") : t("menu.soldOut")}
+                        onClick={() => quick(it, { soldOutUntil: soldOut ? null : endOfToday() })}
+                      >
+                        <Icon name="soldout" size={15} />
+                      </button>
                       <button className={`btn ghost icon sm`} style={it.isPopular ? { color: "var(--accent)" } : undefined} title={t("menu.popular")} onClick={() => quick(it, { isPopular: !it.isPopular })}><Icon name="star" size={15} /></button>
                       <button className="btn ghost icon sm" onClick={() => setEditItem(it)} aria-label={t("edit")}><Icon name="edit" size={15} /></button>
                       <button className="btn ghost icon sm danger" onClick={() => removeItem(it)} aria-label={t("delete")}><Icon name="trash" size={15} /></button>
