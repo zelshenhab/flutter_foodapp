@@ -1,3 +1,4 @@
+import 'package:flutter_foodapp/core/app_config/app_config_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
@@ -80,6 +81,8 @@ class _SupportViewState extends State<_SupportView> {
           }
         },
         builder: (context, state) {
+          // Contacts are edited in the admin dashboard → Settings.
+          final cfg = context.watch<AppConfigCubit>().state;
           return ListView(
             children: [
               _sectionCard(
@@ -89,16 +92,16 @@ class _SupportViewState extends State<_SupportView> {
                     _contactTile(
                       icon: Icons.call,
                       title: l10n.callUs,
-                      subtitle: '+7 (987) 291-33-66',
-                      onTap: () => openTel('+7 (987) 291-33-66'),
+                      subtitle: cfg.supportPhone,
+                      onTap: () => openTel(cfg.supportPhone),
                     ),
                     const Divider(color: border),
                     _contactTile(
                       icon: Icons.chat,
                       title: 'WhatsApp',
-                      subtitle: '+7 (987) 291-33-66',
+                      subtitle: cfg.supportPhone,
                       onTap: () => openWhatsApp(
-                        '+7 (987) 291-33-66',
+                        cfg.supportPhone,
                         message: l10n.whatsappHello,
                       ),
                     ),
@@ -106,9 +109,9 @@ class _SupportViewState extends State<_SupportView> {
                     _contactTile(
                       icon: Icons.email_outlined,
                       title: 'Email',
-                      subtitle: 'adam.nd.evee@gmail.com',
+                      subtitle: cfg.supportEmail,
                       onTap: () => openEmail(
-                        'adam.nd.evee@gmail.com',
+                        cfg.supportEmail,
                         subject: l10n.support,
                       ),
                     ),

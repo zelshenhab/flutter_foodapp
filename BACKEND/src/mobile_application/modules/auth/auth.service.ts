@@ -241,6 +241,9 @@ export async function verifyOtp(
 // SESSION ISSUING (shared by OTP verify + trusted-device login)
 // --------------------
 async function issueSession(user: any, userAgent?: string, ipAddress?: string) {
+  if (user.blocked) {
+    throw { status: 403, message: "Account is blocked" };
+  }
   const payload = { id: user.id, email: user.email };
   const accessToken = signAccess(payload);
   const refreshToken = signRefresh(payload);

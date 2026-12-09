@@ -1,3 +1,4 @@
+import 'package:flutter_foodapp/presentation/common/widgets/app_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -31,11 +32,10 @@ class CartItemTile extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: Image.asset(
+            child: AppImage(
               item.image,
               width: 56,
               height: 56,
-              fit: BoxFit.cover,
             ),
           ),
           const SizedBox(width: 12),

@@ -1,3 +1,4 @@
+import 'package:flutter_foodapp/presentation/common/widgets/app_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/core/utils/money.dart';
 import '../models/order_item.dart';
@@ -15,13 +16,7 @@ class OrderItemRow extends StatelessWidget {
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: (item.image != null && item.image!.isNotEmpty)
-              ? Image.network(
-                  item.image!,
-                  width: 40,
-                  height: 40,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => _placeholder(),
-                )
+              ? AppImage(item.image, width: 40, height: 40)
               : _placeholder(),
         ),
 

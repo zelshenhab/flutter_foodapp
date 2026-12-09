@@ -11,6 +11,7 @@ const support_routes_1 = require("./modules/support/support.routes");
 const user_routes_1 = require("./modules/users/user.routes");
 const payment_routes_1 = require("./modules/payment/payment.routes");
 const loyalty_routes_1 = require("./modules/loyalty/loyalty.routes");
+const app_routes_1 = require("./modules/app/app.routes");
 exports.router = (0, express_1.Router)();
 exports.router.use("/auth", auth_routes_1.authRouter);
 exports.router.use("/users", user_routes_1.userRouter);
@@ -20,6 +21,7 @@ exports.router.use("/orders", order_routes_1.orderRouter);
 exports.router.use("/support", support_routes_1.supportRouter);
 exports.router.use("/promos", promo_routes_1.promoRouter);
 exports.router.use("/loyalty", loyalty_routes_1.loyaltyRouter);
+exports.router.use("/app", app_routes_1.appRouter);
 exports.router.get("/health", (_, res) => res.json({ ok: true }));
 exports.router.use("/payment", payment_routes_1.paymentRouter);
 // In your main router file, add:

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_foodapp/core/api_client.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'support_event.dart';
 import 'support_state.dart';
@@ -28,16 +30,21 @@ class SupportBloc extends Bloc<SupportEvent, SupportState> {
     emit(state.copyWith(sending: true, error: null, clearSuccess: true));
 
     try {
-      await Future.delayed(const Duration(seconds: 1));
-      final ticketId =
-          DateTime.now().millisecondsSinceEpoch.toString().substring(7);
+      // Lands in the admin dashboard → Support; replies go to the user's e-mail.
+      final res = await dio.post('/support/tickets', data: {
+        'topic': state.topic,
+        'orderId': state.orderId.trim(),
+        'message': state.message.trim(),
+      });
+      final ticketId = '${(res.data as Map)['id']}';
       emit(state.copyWith(
         sending: false,
         successTicketId: ticketId,
         message: '',
         orderId: '',
       ));
-    } catch (_) {
+    } catch (err) {
+      debugPrint('Support ticket failed: $err');
       emit(state.copyWith(sending: false, error: 'send_failed'));
     }
   }

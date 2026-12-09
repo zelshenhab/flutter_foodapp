@@ -17,6 +17,10 @@ class MenuCategorySelected extends MenuEvent {
 
 class MenuRefreshed extends MenuEvent {}
 
+/// Background sync with the admin dashboard: reloads categories + items
+/// without showing a loader or errors (runs every minute / on app resume).
+class MenuSynced extends MenuEvent {}
+
 class MenuSearchChanged extends MenuEvent {
   final String query;
 

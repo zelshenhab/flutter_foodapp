@@ -242,7 +242,16 @@ export async function awardLoyaltyPoints(
 export async function awardWelcomeBonus(
   userId: number
 ) {
-  const welcomePoints = 100;
+  // Configurable from the admin dashboard (LoyaltySettings.welcomebonus).
+  const { data: loyaltySettings } = await supabase
+    .from("LoyaltySettings")
+    .select("*")
+    .limit(1)
+    .maybeSingle();
+  const welcomePoints = Number(loyaltySettings?.welcomebonus ?? 100);
+  if (!(welcomePoints > 0)) {
+    return { pointsEarned: 0, alreadyAwarded: false };
+  }
 
   console.log(
     `🎁 Awarding ${welcomePoints} welcome points to user ${userId}...`

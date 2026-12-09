@@ -1,3 +1,4 @@
+import 'package:flutter_foodapp/presentation/common/widgets/app_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
@@ -67,11 +68,10 @@ class MenuItemTile extends StatelessWidget {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(10),
-                          child: Image.asset(
+                          child: AppImage(
                             item.image,
                             width: imageSize,
                             height: imageSize,
-                            fit: BoxFit.cover,
                           ),
                         ),
                         const SizedBox(width: 10),

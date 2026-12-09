@@ -1,0 +1,247 @@
+import { useEffect, useRef, useState } from "react";
+import { api, Order, OrderStatus, Paged, qs } from "../api";
+import { ago, dateTime, money } from "../format";
+import { useLang, useT } from "../i18n";
+import { Avatar, Drawer, Empty, ErrorBox, Icon, SearchBox, Seg, STATUS_COLORS, StatusChip, useAsync, useDebounced, useToast } from "../ui";
+
+const STATUSES: OrderStatus[] = ["pending", "preparing", "ready", "completed", "cancelled"];
+const PAY_STATUSES = ["unpaid", "pending", "paid", "failed", "refunded", "cancelled"];
+/** What the kitchen normally does next. */
+const NEXT: Partial<Record<OrderStatus, OrderStatus>> = { pending: "preparing", preparing: "ready", ready: "completed" };
+
+function beep() {
+  try {
+    const ctx = new AudioContext();
+    [0, 0.18].forEach((d) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + d);
+      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + d + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + d + 0.15);
+      o.connect(g).connect(ctx.destination);
+      o.start(ctx.currentTime + d);
+      o.stop(ctx.currentTime + d + 0.16);
+    });
+  } catch { /* audio blocked until the user interacts */ }
+}
+
+export default function Orders() {
+  const t = useT();
+  const { lang } = useLang();
+  const toast = useToast();
+  const [tab, setTab] = useState<string>("active");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [open, setOpen] = useState<Order | null>(null);
+  const [sound, setSound] = useState(() => localStorage.getItem("orders_sound") !== "off");
+  const [flash, setFlash] = useState<Set<number>>(new Set());
+  const q = useDebounced(search);
+  const lastMax = useRef<number | null>(null);
+
+  useEffect(() => setPage(1), [tab, q]);
+
+  const { data, setData, error, loading, reload } = useAsync(
+    () => api.get<Paged<Order> & { activeCount: number }>(`/admin/orders${qs({ status: tab === "all" ? "" : tab, search: q, page, limit: 25 })}`),
+    [tab, q, page],
+    { poll: 10000 }
+  );
+
+  // New-order detection → sound + toast + highlighted row.
+  useEffect(() => {
+    if (!data) return;
+    window.dispatchEvent(new CustomEvent("active-orders", { detail: data.activeCount }));
+    const max = Math.max(0, ...data.data.map((o) => o.id));
+    if (lastMax.current !== null && max > lastMax.current) {
+      const fresh = data.data.filter((o) => o.id > lastMax.current!).map((o) => o.id);
+      setFlash(new Set(fresh));
+      toast.info(t("orders.new", { n: fresh.length }));
+      if (sound) beep();
+    }
+    if (lastMax.current === null || max > lastMax.current) lastMax.current = max;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
+
+  const patch = async (o: Order, body: Partial<Pick<Order, "status" | "paymentStatus">>) => {
+    const prev = data;
+    // Optimistic: the row changes right away.
+    setData((d) => d && { ...d, data: d.data.map((x) => (x.id === o.id ? { ...x, ...body } : x)) });
+    if (open?.id === o.id) setOpen({ ...open, ...body });
+    try {
+      const r = await api.patch<{ data: Order }>(`/admin/orders/${o.id}`, body);
+      setData((d) => d && { ...d, data: d.data.map((x) => (x.id === o.id ? r.data : x)) });
+      if (open?.id === o.id) setOpen(r.data);
+      toast.ok(t("orders.updated", { id: o.id }));
+      reload(true);
+    } catch (e) {
+      setData(prev);
+      toast.err(e);
+    }
+  };
+
+  const toggleSound = () => {
+    localStorage.setItem("orders_sound", sound ? "off" : "on");
+    setSound(!sound);
+    if (!sound) beep();
+  };
+
+  return (
+    <div className="page">
+      <div className="page-head">
+        <div>
+          <h1>{t("nav.orders")}</h1>
+          <div className="sub"><span className="live"><span className="dot" />{t("live")}</span></div>
+        </div>
+        <div className="grow" />
+        <button className="btn icon" onClick={toggleSound} title={t(sound ? "orders.soundOn" : "orders.soundOff")}>
+          <Icon name={sound ? "sound" : "mute"} size={16} />
+        </button>
+        <button className="btn icon" onClick={() => reload()} aria-label={t("refresh")}><Icon name="refresh" size={16} /></button>
+      </div>
+
+      <div className="row" style={{ marginBottom: 14 }}>
+        <Seg value={tab} onChange={setTab} options={[{ value: "active", label: `${t("orders.active")}${data ? ` · ${data.activeCount}` : ""}` }, { value: "all", label: t("all") }, ...STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))]} />
+        <SearchBox value={search} onChange={setSearch} placeholder={t("orders.search")} />
+      </div>
+
+      {error ? <ErrorBox error={error} onRetry={() => reload()} /> : null}
+
+      <div className="card">
+        {loading && !data ? (
+          <div style={{ padding: 14, display: "grid", gap: 10 }}>{Array.from({ length: 6 }, (_, i) => <div key={i} className="skeleton" style={{ height: 44 }} />)}</div>
+        ) : data && data.data.length ? (
+          <>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th><th>{t("customer")}</th><th className="hide-md">{t("items")}</th><th>{t("total")}</th>
+                    <th className="hide-sm">{t("payment")}</th><th>{t("status")}</th><th className="hide-sm">{t("time")}</th><th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.data.map((o) => (
+                    <tr key={o.id} className={`clickable ${flash.has(o.id) ? "flash" : ""}`} onClick={() => setOpen(o)}>
+                      <td className="strong num">#{o.id}</td>
+                      <td>
+                        <div className="row" style={{ flexWrap: "nowrap" }}>
+                          <Avatar name={o.User?.name} email={o.User?.email} url={o.User?.avatarUrl} />
+                          <div style={{ minWidth: 0 }}>
+                            <div className="ellipsis strong" style={{ maxWidth: 200 }}>{o.User?.name || o.User?.email || `#${o.userId}`}</div>
+                            {o.User?.name && <div className="muted small ellipsis" style={{ maxWidth: 200 }}>{o.User.email}</div>}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="hide-md muted ellipsis" style={{ maxWidth: 220 }}>
+                        {(o.OrderItem ?? []).map((i) => `${i.quantity}× ${i.titleSnap}`).join(", ")}
+                      </td>
+                      <td className="num strong nowrap">{money(o.total, lang)}</td>
+                      <td className="hide-sm"><PayChip o={o} /></td>
+                      <td onClick={(e) => e.stopPropagation()}>
+                        <select className="chip" value={o.status} style={{ ["--c" as any]: STATUS_COLORS[o.status] }} onChange={(e) => patch(o, { status: e.target.value as OrderStatus })}>
+                          {STATUSES.map((s) => <option key={s} value={s}>{t(`status.${s}`)}</option>)}
+                        </select>
+                      </td>
+                      <td className="hide-sm muted small nowrap" title={dateTime(o.createdAt, lang)}>{ago(o.createdAt, lang)}</td>
+                      <td onClick={(e) => e.stopPropagation()}>
+                        {NEXT[o.status] && (
+                          <button className="btn sm" onClick={() => patch(o, { status: NEXT[o.status]! })}>
+                            {t(`orders.to.${NEXT[o.status]}`)}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {data.pagination.totalPages > 1 && (
+              <div className="pager">
+                <span className="muted small">{t("pageOf", { page: data.pagination.page, total: data.pagination.totalPages })}</span>
+                <div className="row">
+                  <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t("prev")}</button>
+                  <button className="btn sm" disabled={page >= data.pagination.totalPages} onClick={() => setPage(page + 1)}>{t("next")}</button>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <Empty icon="orders" text={tab === "active" ? t("orders.noneActive") : t("orders.none")} />
+        )}
+      </div>
+
+      {open && <OrderDrawer o={open} onClose={() => setOpen(null)} onPatch={patch} />}
+    </div>
+  );
+}
+
+function PayChip({ o }: { o: Order }) {
+  const t = useT();
+  const paid = o.paymentStatus === "paid";
+  const bad = o.paymentStatus === "failed" || o.paymentStatus === "cancelled" || o.paymentStatus === "refunded";
+  return (
+    <span className="chip" style={{ ["--c" as any]: paid ? "var(--success)" : bad ? "var(--error)" : "var(--muted)" }}>
+      {t(`pay.${o.paymentMethod}`)} · {t(`payStatus.${o.paymentStatus ?? "pending"}`)}
+    </span>
+  );
+}
+
+function OrderDrawer({ o, onClose, onPatch }: { o: Order; onClose: () => void; onPatch: (o: Order, b: any) => void }) {
+  const t = useT();
+  const { lang } = useLang();
+  const addr = o.addressSnapshot && (o.addressSnapshot.text || o.addressSnapshot.address || o.addressSnapshot.branch || JSON.stringify(o.addressSnapshot));
+
+  return (
+    <Drawer title={<>{t("order")} #{o.id} <StatusChip status={o.status} /></>} onClose={onClose}
+      footer={
+        <>
+          {o.status !== "cancelled" && o.status !== "completed" && (
+            <button className="btn danger" onClick={() => onPatch(o, { status: "cancelled" })}>{t("orders.cancel")}</button>
+          )}
+          <div style={{ flex: 1 }} />
+          {NEXT[o.status] && <button className="btn primary" onClick={() => onPatch(o, { status: NEXT[o.status] })}>{t(`orders.to.${NEXT[o.status]}`)}</button>}
+        </>
+      }>
+      <div style={{ display: "grid", gap: 18 }}>
+        <div>
+          <div className="muted small" style={{ marginBottom: 8 }}>{t("status")}</div>
+          <Seg value={o.status} onChange={(s) => onPatch(o, { status: s })} options={STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))} />
+        </div>
+
+        <div className="card card-pad">
+          <div className="lines">
+            {(o.OrderItem ?? []).map((i) => (
+              <div key={i.id} className="line">
+                <span className="chip">{i.quantity}×</span>
+                <span className="grow">{i.titleSnap}</span>
+                <span className="num">{money(i.lineTotal, lang)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="divider" />
+          <dl className="kv" style={{ margin: 0 }}>
+            <dt>{t("subtotal")}</dt><dd className="num">{money(o.subtotal, lang)}</dd>
+            {Number(o.discount) > 0 && <><dt>{t("discount")}</dt><dd className="num">−{money(o.discount, lang)}{o.promoCode ? ` (${o.promoCode})` : ""}</dd></>}
+            {Number(o.pointsUsed) > 0 && <><dt>{t("pointsUsed")}</dt><dd className="num">{o.pointsUsed}</dd></>}
+            {Number(o.deliveryFee) > 0 && <><dt>{t("deliveryFee")}</dt><dd className="num">{money(o.deliveryFee, lang)}</dd></>}
+            <dt className="strong" style={{ color: "var(--text)" }}>{t("total")}</dt><dd className="num strong" style={{ color: "var(--accent)" }}>{money(o.total, lang)}</dd>
+          </dl>
+        </div>
+
+        <dl className="kv" style={{ margin: 0 }}>
+          <dt>{t("customer")}</dt><dd>{o.User?.name || "—"}<div className="muted small">{o.User?.email}</div></dd>
+          <dt>{t("created")}</dt><dd>{dateTime(o.createdAt, lang)}</dd>
+          <dt>{t("payment")}</dt><dd>{t(`pay.${o.paymentMethod}`)}</dd>
+          <dt>{t("paymentStatus")}</dt>
+          <dd>
+            <select className="select" style={{ height: 34 }} value={o.paymentStatus ?? "pending"} onChange={(e) => onPatch(o, { paymentStatus: e.target.value })}>
+              {PAY_STATUSES.map((s) => <option key={s} value={s}>{t(`payStatus.${s}`)}</option>)}
+            </select>
+          </dd>
+          {addr && <><dt>{t("pickup")}</dt><dd>{addr}</dd></>}
+          {o.notes && <><dt>{t("notes")}</dt><dd style={{ whiteSpace: "pre-wrap" }}>{o.notes}</dd></>}
+        </dl>
+      </div>
+    </Drawer>
+  );
+}

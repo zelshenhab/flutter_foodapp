@@ -35,7 +35,7 @@ Future<void> showBranchPicker(BuildContext context) async {
                   ),
                 ),
               ),
-              for (final branch in RestaurantBranch.all)
+              for (final branch in cubit.branches)
                 ListTile(
                   leading: Icon(
                     branch.id == currentId
@@ -48,7 +48,9 @@ Future<void> showBranchPicker(BuildContext context) async {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
-                    branch.street,
+                    branch.hours == null
+                        ? branch.street
+                        : '${branch.street} · ${branch.hours}',
                     style: const TextStyle(color: AppColors.textMuted),
                   ),
                   trailing: IconButton(

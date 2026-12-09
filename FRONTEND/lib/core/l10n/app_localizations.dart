@@ -1156,6 +1156,20 @@ class AppLocalizations {
       });
 
   // —— Payment success / misc UI ——
+  String get maintenanceTitle => _t({
+        'ru': 'Технический перерыв',
+        'en': 'We\'ll be right back',
+        'ar': 'التطبيق في صيانة',
+        'tt': 'Техник тәнәфес',
+      });
+
+  String get maintenanceDefault => _t({
+        'ru': 'Сейчас мы обновляем приложение. Загляните чуть позже!',
+        'en': 'We\'re updating the app right now. Please check back soon!',
+        'ar': 'بنحدّث التطبيق دلوقتي. ارجع لنا بعد شوية!',
+        'tt': 'Хәзер кушымтаны яңартабыз. Бераздан керегез!',
+      });
+
   String get trackOrder => _t({
         'ru': 'Отследить заказ',
         'en': 'Track order',
