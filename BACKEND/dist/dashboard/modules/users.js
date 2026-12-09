@@ -4,6 +4,7 @@ exports.usersRouter = void 0;
 const express_1 = require("express");
 const supabase_1 = require("../../core/config/supabase");
 const errorHandler_1 = require("../../core/middlewares/errorHandler");
+const loyalty_service_1 = require("../../mobile_application/modules/loyalty/loyalty.service");
 const util_1 = require("../util");
 exports.usersRouter = (0, express_1.Router)();
 const ROLES = ["customer", "manager", "admin"];
@@ -67,26 +68,15 @@ exports.usersRouter.post("/:id/points", async (req, res) => {
     const user = await (0, util_1.run)(supabase_1.supabase.from("User").select("loyaltyPoints, totalPointsEarned, totalPointsRedeemed").eq("id", id).maybeSingle());
     if (!user)
         throw new errorHandler_1.HttpError(404, "User not found");
-    const current = Number(user.loyaltyPoints ?? 0);
-    const next = Math.max(0, current + delta);
-    const applied = next - current;
-    const data = await (0, util_1.run)(supabase_1.supabase
-        .from("User")
-        .update({
-        loyaltyPoints: next,
-        ...(applied > 0 ? { totalPointsEarned: Number(user.totalPointsEarned ?? 0) + applied } : {}),
-    })
-        .eq("id", id)
-        .select(FIELDS)
-        .single());
-    const { error: txError } = await supabase_1.supabase.from("LoyaltyTransaction").insert({
+    // Same ledger as the app: the history row is written first, then the balance.
+    await (0, loyalty_service_1.applyLedgerEntry)({
         userId: id,
-        points: applied,
         type: "admin_adjustment",
         description: reason,
+        amount: (balance) => Math.max(0, balance + delta) - balance,
+        totals: (p) => (p > 0 ? { earned: p } : {}),
     });
-    if (txError)
-        console.error("Failed to record admin points adjustment:", txError);
+    const data = await (0, util_1.run)(supabase_1.supabase.from("User").select(FIELDS).eq("id", id).single());
     res.json({ data });
 });
 //# sourceMappingURL=users.js.map

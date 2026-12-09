@@ -1,3 +1,4 @@
+import 'package:flutter_foodapp/core/utils/api_error.dart';
 import 'dart:developer' as dev;
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -94,7 +95,9 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
         state.copyWith(
           loading: false,
           step: PaymentStep.idle,
-          error: LocaleCubit.l10n.paymentRetryCartError,
+          // A sold-out item gets its own clear message; anything else keeps
+          // the generic "try again / check the cart" text.
+          error: friendlyError(e, fallback: LocaleCubit.l10n.paymentRetryCartError),
         ),
       );
     }

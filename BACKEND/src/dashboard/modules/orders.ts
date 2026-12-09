@@ -1,7 +1,21 @@
 import { Router } from "express";
 import { supabase } from "../../core/config/supabase";
 import { HttpError } from "../../core/middlewares/errorHandler";
+import { reverseOrderLoyalty } from "../../mobile_application/modules/loyalty/loyalty.service";
 import { compact, idParam, run, str } from "../util";
+
+/** Cancelled or refunded orders give back their points effect. */
+async function maybeReverseLoyalty(id: number, status?: string, paymentStatus?: string) {
+  const cancelled = status === "cancelled" || paymentStatus === "Cancelled" || paymentStatus === "Refunded";
+  if (!cancelled) return undefined;
+  try {
+    return await reverseOrderLoyalty(id);
+  } catch (err) {
+    // The order change itself is already saved; don't fail the request.
+    console.error(`Failed to reverse loyalty for order ${id}:`, err);
+    return undefined;
+  }
+}
 
 export const ordersRouter = Router();
 
@@ -76,13 +90,16 @@ ordersRouter.patch("/:id", async (req, res) => {
   if (Object.keys(patch).length === 0) throw new HttpError(400, "Nothing to update");
 
   const data = await run(supabase.from("Order").update(patch).eq("id", id).select(SELECT).single(), "order");
-  res.json({ data });
+  const loyalty = await maybeReverseLoyalty(id, status, paymentStatus);
+  res.json({ data, loyalty });
 });
 
 // Backwards compatible with the old dashboard.
 ordersRouter.put("/:id/status", async (req, res) => {
   const status = req.body?.status;
   if (!ORDER_STATUSES.includes(status)) throw new HttpError(400, "Unknown order status");
-  const data = await run(supabase.from("Order").update({ status }).eq("id", idParam(req)).select().single(), "order");
+  const id = idParam(req);
+  const data = await run(supabase.from("Order").update({ status }).eq("id", id).select().single(), "order");
+  await maybeReverseLoyalty(id, status);
   res.json({ data });
 });

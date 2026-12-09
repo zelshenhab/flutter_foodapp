@@ -1,4 +1,5 @@
 import 'package:flutter_foodapp/presentation/common/widgets/app_image.dart';
+import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
@@ -31,6 +32,7 @@ class MenuItemTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(12);
     final inCart = quantity > 0;
+    final soldOut = item.soldOut;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -66,12 +68,15 @@ class MenuItemTile extends StatelessWidget {
 
                     return Row(
                       children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: AppImage(
-                            item.image,
-                            width: imageSize,
-                            height: imageSize,
+                        Opacity(
+                          opacity: soldOut ? 0.45 : 1,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: AppImage(
+                              item.image,
+                              width: imageSize,
+                              height: imageSize,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -83,9 +88,10 @@ class MenuItemTile extends StatelessWidget {
                                 item.name,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
+                                  color: soldOut ? AppColors.textMuted : null,
                                 ),
                               ),
                               if (item.description != null &&
@@ -105,10 +111,12 @@ class MenuItemTile extends StatelessWidget {
                               const SizedBox(height: 6),
                               Text(
                                 money(item.price),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.accent,
+                                  color: soldOut
+                                      ? AppColors.textMuted
+                                      : AppColors.accent,
                                 ),
                               ),
                             ],
@@ -130,7 +138,9 @@ class MenuItemTile extends StatelessWidget {
                               child: child,
                             ),
                           ),
-                          child: inCart
+                          child: soldOut
+                              ? const _SoldOutBadge(key: ValueKey('soldout'))
+                              : inCart
                               ? _QtyStepper(
                                   key: const ValueKey('stepper'),
                                   quantity: quantity,
@@ -239,6 +249,30 @@ class _QtyStepper extends StatelessWidget {
           ),
           btn(Icons.add_rounded, onIncrease),
         ],
+      ),
+    );
+  }
+}
+
+/// Shown instead of the "+" button while the item is sold out for today.
+class _SoldOutBadge extends StatelessWidget {
+  const _SoldOutBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Text(
+        context.l10n.soldOutToday,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: AppColors.textMuted,
+        ),
       ),
     );
   }

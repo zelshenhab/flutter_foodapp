@@ -8,6 +8,9 @@ class MenuItemModel {
 
   final int? serverId;
 
+  /// "Sold out today" (set from the admin dashboard): shown but can't be added.
+  final bool soldOut;
+
   MenuItemModel({
     required this.id,
     required this.name,
@@ -16,6 +19,7 @@ class MenuItemModel {
     required this.categoryId,
     this.description,
     this.serverId,
+    this.soldOut = false,
   });
 
   factory MenuItemModel.fromJson(Map<String, dynamic> j) => MenuItemModel(
@@ -26,5 +30,6 @@ class MenuItemModel {
     categoryId: j['categoryId'] as String,
     description: j['description'] as String?,
     serverId: (j['serverId'] is num) ? (j['serverId'] as num).toInt() : null,
+    soldOut: j['soldOut'] == true,
   );
 }

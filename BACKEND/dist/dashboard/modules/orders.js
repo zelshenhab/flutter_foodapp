@@ -4,7 +4,22 @@ exports.PAYMENT_STATUSES = exports.ORDER_STATUSES = exports.ordersRouter = void 
 const express_1 = require("express");
 const supabase_1 = require("../../core/config/supabase");
 const errorHandler_1 = require("../../core/middlewares/errorHandler");
+const loyalty_service_1 = require("../../mobile_application/modules/loyalty/loyalty.service");
 const util_1 = require("../util");
+/** Cancelled or refunded orders give back their points effect. */
+async function maybeReverseLoyalty(id, status, paymentStatus) {
+    const cancelled = status === "cancelled" || paymentStatus === "Cancelled" || paymentStatus === "Refunded";
+    if (!cancelled)
+        return undefined;
+    try {
+        return await (0, loyalty_service_1.reverseOrderLoyalty)(id);
+    }
+    catch (err) {
+        // The order change itself is already saved; don't fail the request.
+        console.error(`Failed to reverse loyalty for order ${id}:`, err);
+        return undefined;
+    }
+}
 exports.ordersRouter = (0, express_1.Router)();
 exports.ORDER_STATUSES = ["pending", "preparing", "ready", "completed", "cancelled"];
 // Same spelling the payment flow writes (payment.service: "Pending" / "Paid" / "Cancelled").
@@ -72,14 +87,17 @@ exports.ordersRouter.patch("/:id", async (req, res) => {
     if (Object.keys(patch).length === 0)
         throw new errorHandler_1.HttpError(400, "Nothing to update");
     const data = await (0, util_1.run)(supabase_1.supabase.from("Order").update(patch).eq("id", id).select(SELECT).single(), "order");
-    res.json({ data });
+    const loyalty = await maybeReverseLoyalty(id, status, paymentStatus);
+    res.json({ data, loyalty });
 });
 // Backwards compatible with the old dashboard.
 exports.ordersRouter.put("/:id/status", async (req, res) => {
     const status = req.body?.status;
     if (!exports.ORDER_STATUSES.includes(status))
         throw new errorHandler_1.HttpError(400, "Unknown order status");
-    const data = await (0, util_1.run)(supabase_1.supabase.from("Order").update({ status }).eq("id", (0, util_1.idParam)(req)).select().single(), "order");
+    const id = (0, util_1.idParam)(req);
+    const data = await (0, util_1.run)(supabase_1.supabase.from("Order").update({ status }).eq("id", id).select().single(), "order");
+    await maybeReverseLoyalty(id, status);
     res.json({ data });
 });
 //# sourceMappingURL=orders.js.map

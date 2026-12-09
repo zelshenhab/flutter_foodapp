@@ -70,10 +70,14 @@ export default function Orders() {
     setData((d) => d && { ...d, data: d.data.map((x) => (x.id === o.id ? { ...x, ...body } : x)) });
     if (open?.id === o.id) setOpen({ ...open, ...body });
     try {
-      const r = await api.patch<{ data: Order }>(`/admin/orders/${o.id}`, body);
+      const r = await api.patch<{ data: Order; loyalty?: { pointsTakenBack: number; pointsRefunded: number } }>(`/admin/orders/${o.id}`, body);
       setData((d) => d && { ...d, data: d.data.map((x) => (x.id === o.id ? r.data : x)) });
       if (open?.id === o.id) setOpen(r.data);
       toast.ok(t("orders.updated", { id: o.id }));
+      const l = r.loyalty;
+      if (l && (l.pointsTakenBack || l.pointsRefunded)) {
+        toast.info(t("orders.pointsReversed", { back: l.pointsTakenBack, refund: l.pointsRefunded }));
+      }
       reload(true);
     } catch (e) {
       setData(prev);
