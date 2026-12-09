@@ -20,13 +20,15 @@ exports.DEFAULT_APP_SETTINGS = {
     notifyAdmins: true,
     testMode: false,
 };
+/** admin_settings columns are lower-case (supportemail…); the API uses camelCase. */
+const col = (k) => k.toLowerCase();
 async function getAppSettings() {
     const { data, error } = await supabase_1.supabase.from("admin_settings").select("*").eq("id", 1).maybeSingle();
     if (error && !(0, util_1.isMissingTable)(error))
         throw error;
     const out = { ...exports.DEFAULT_APP_SETTINGS };
     for (const k of Object.keys(exports.DEFAULT_APP_SETTINGS)) {
-        const v = data?.[k];
+        const v = data?.[col(k)] ?? data?.[k];
         // Empty contacts fall back to the defaults (same rule as the app).
         if (v === undefined || v === null || ((k === "supportEmail" || k === "supportPhone") && v === ""))
             continue;
@@ -50,9 +52,10 @@ exports.settingsRouter.put("/app", async (req, res) => {
         notifyAdmins: (0, util_1.bool)(b.notifyAdmins, "Notify admins"),
         testMode: (0, util_1.bool)(b.testMode, "Test mode"),
     });
-    const current = await getAppSettings();
-    const data = await (0, util_1.run)(supabase_1.supabase.from("admin_settings").upsert({ id: 1, ...current, ...patch }, { onConflict: "id" }).select("*").single(), "settings");
-    res.json({ data });
+    const merged = { ...(await getAppSettings()), ...patch };
+    const row = Object.fromEntries(Object.entries(merged).map(([k, v]) => [col(k), v]));
+    await (0, util_1.run)(supabase_1.supabase.from("admin_settings").upsert({ id: 1, ...row }, { onConflict: "id" }), "settings");
+    res.json({ data: await getAppSettings() });
 });
 /* ---------------- LOYALTY (LoyaltySettings, single row; lower-case columns) ---------------- */
 async function getLoyaltySettings() {
