@@ -35,23 +35,22 @@ create table if not exists "SupportTicket" (
 );
 create index if not exists "SupportTicket_status_idx" on "SupportTicket"(status, "updatedAt" desc);
 
--- 3) App settings (single row, id = 1)
-create table if not exists admin_settings (
-  id integer primary key default 1,
-  "notifyAdmins"       boolean default true,
-  "testMode"           boolean default false,
-  "supportEmail"       text default '',
-  "restaurantEmail"    text default '',
-  "businessHours"      text default '',
-  "maintenanceMode"    boolean default false,
-  "maintenanceMessage" text default ''
-);
-alter table admin_settings add column if not exists "supportPhone" text default '';
-alter table admin_settings add column if not exists announcement   text default '';
+-- 3) App settings (single row, id = 1). This table already existed with
+--    lower-case column names, so keep that style.
+create table if not exists admin_settings (id integer primary key default 1);
+alter table admin_settings add column if not exists notifyadmins       boolean default true;
+alter table admin_settings add column if not exists testmode           boolean default false;
+alter table admin_settings add column if not exists supportemail       text default '';
+alter table admin_settings add column if not exists restaurantemail    text default '';
+alter table admin_settings add column if not exists businesshours      text default '';
+alter table admin_settings add column if not exists maintenancemode    boolean default false;
+alter table admin_settings add column if not exists maintenancemessage text default '';
+alter table admin_settings add column if not exists supportphone       text default '';
+alter table admin_settings add column if not exists announcement       text default '';
 insert into admin_settings (id) values (1) on conflict (id) do nothing;
 -- Start with the contacts the app already shows
-update admin_settings set "supportEmail" = 'adam.nd.evee@gmail.com' where id = 1 and coalesce("supportEmail", '') = '';
-update admin_settings set "supportPhone" = '+7 (987) 291-33-66'     where id = 1 and coalesce("supportPhone", '') = '';
+update admin_settings set supportemail = 'adam.nd.evee@gmail.com' where id = 1 and coalesce(supportemail, '') = '';
+update admin_settings set supportphone = '+7 (987) 291-33-66'     where id = 1 and coalesce(supportphone, '') = '';
 
 -- 4) Loyalty: configurable welcome bonus
 alter table "LoyaltySettings" add column if not exists welcomebonus integer default 100;
