@@ -1,5 +1,9 @@
 ﻿import jwt, { TokenExpiredError, JsonWebTokenError } from "jsonwebtoken";
 
+if (!process.env.JWT_SECRET) {
+  // A missing secret means anyone could forge tokens with the default value.
+  console.error("🚨 JWT_SECRET is not set — using an insecure default. Set it in the environment!");
+}
 const JWT_SECRET = process.env.JWT_SECRET || "changeme";
 const ACCESS_TTL = "1h";   // 1 hour
 const REFRESH_TTL = "30d"; // 30 days

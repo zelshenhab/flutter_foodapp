@@ -5,7 +5,7 @@ import morgan from "morgan";
 const listEndpoints = require("express-list-endpoints") as (app: Express) => any[];
 import { router } from "../mobile_application/routes";
 import { adminRouter as adminRouter } from "../dashboard/routes";
-import { errorHandler } from "./middlewares/errorHandler";
+import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
 
 export function createApp(): Express {
   const app = express();
@@ -19,14 +19,14 @@ export function createApp(): Express {
   }));
 
   app.use(morgan("dev"));
-  app.use(express.json());
+  app.use(express.json({ limit: "1mb" }));
 
   app.get("/health", (_req, res) => res.json({ ok: true }));
 
-  console.log("Router stack length before mount:", (router as any).stack?.length);
   app.use("/api", router);         
   app.use("/api/admin", adminRouter);
   
+  app.use("/api", notFoundHandler);
   app.use(errorHandler);
 
   return app;

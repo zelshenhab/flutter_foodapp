@@ -9,11 +9,11 @@ class PaymentController {
             if (!userId) {
                 return res.status(401).json({ error: "Unauthorized" });
             }
-            const { orderId } = req.body;
-            if (!orderId) {
+            const orderId = Number(req.body?.orderId);
+            if (!Number.isInteger(orderId) || orderId <= 0) {
                 return res.status(400).json({ error: "orderId required" });
             }
-            const result = await payment_service_1.paymentService.createPayment(Number(orderId), userId);
+            const result = await payment_service_1.paymentService.createPayment(orderId, userId);
             return res.json(result);
         }
         catch (e) {
@@ -21,18 +21,18 @@ class PaymentController {
             next(e);
         }
     }
-    static async getStatus(req, res) {
+    static async getStatus(req, res, next) {
         try {
             const { paymentId } = req.params;
             if (!paymentId) {
                 return res.status(400).json({ error: "paymentId required" });
             }
-            const status = await payment_service_1.paymentService.syncOrderWithPayment(paymentId);
+            const status = await payment_service_1.paymentService.syncOrderWithPayment(String(paymentId));
             return res.json({ status });
         }
         catch (e) {
             console.error("❌ STATUS ERROR:", e);
-            return res.status(500).json({ error: "Failed to get payment status" });
+            next(e);
         }
     }
     static async webhook(req, res) {

@@ -1,4 +1,5 @@
 import { supabase } from "../../../core/config/supabase";
+import { HttpError } from "../../../core/middlewares/errorHandler";
 import {
   createPayment,
   getPayment,
@@ -23,11 +24,11 @@ class PaymentService {
       .single();
 
     if (error || !order) {
-      throw new Error("Order not found");
+      throw new HttpError(404, "Order not found");
     }
 
     if (order.paymentStatus === "Paid") {
-      throw new Error("Order is already paid");
+      throw new HttpError(409, "Order is already paid");
     }
 
     const paymentAmount = Number(order.total);
@@ -36,7 +37,7 @@ class PaymentService {
       !Number.isFinite(paymentAmount) ||
       paymentAmount <= 0
     ) {
-      throw new Error("Invalid order total");
+      throw new HttpError(400, "Invalid order total");
     }
 
     const { data: user, error: userError } =
@@ -47,7 +48,7 @@ class PaymentService {
         .single();
 
     if (userError || !user) {
-      throw new Error("User not found");
+      throw new HttpError(404, "User not found");
     }
 
     const email = user.email || "test@example.com";

@@ -41,6 +41,7 @@ export async function listMyOrders(req: Request, res: Response) {
 export async function getMyOrder(req: Request, res: Response) {
   const userId = userIdFrom(req);
   const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) throw { status: 400, message: "Invalid order id" };
   const data = await svc.getOrderDetail(userId, id);
   res.json({ data });
 }
@@ -48,6 +49,7 @@ export async function getMyOrder(req: Request, res: Response) {
 export async function completeOrder(req: Request, res: Response) {
   const userId = userIdFrom(req);
   const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) throw { status: 400, message: "Invalid order id" };
   const data = await svc.completeOrder(userId, id);
   res.json({ data });
 }

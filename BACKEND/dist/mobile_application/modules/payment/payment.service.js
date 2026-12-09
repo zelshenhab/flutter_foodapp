@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.paymentService = void 0;
 const supabase_1 = require("../../../core/config/supabase");
+const errorHandler_1 = require("../../../core/middlewares/errorHandler");
 const yookassa_client_1 = require("../../../core/yookassa/yookassa.client");
 const loyalty_service_1 = require("../loyalty/loyalty.service");
 class PaymentService {
@@ -16,15 +17,15 @@ class PaymentService {
             .eq("userId", userId)
             .single();
         if (error || !order) {
-            throw new Error("Order not found");
+            throw new errorHandler_1.HttpError(404, "Order not found");
         }
         if (order.paymentStatus === "Paid") {
-            throw new Error("Order is already paid");
+            throw new errorHandler_1.HttpError(409, "Order is already paid");
         }
         const paymentAmount = Number(order.total);
         if (!Number.isFinite(paymentAmount) ||
             paymentAmount <= 0) {
-            throw new Error("Invalid order total");
+            throw new errorHandler_1.HttpError(400, "Invalid order total");
         }
         const { data: user, error: userError } = await supabase_1.supabase
             .from("User")
@@ -32,7 +33,7 @@ class PaymentService {
             .eq("id", userId)
             .single();
         if (userError || !user) {
-            throw new Error("User not found");
+            throw new errorHandler_1.HttpError(404, "User not found");
         }
         const email = user.email || "test@example.com";
         const items = [

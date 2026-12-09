@@ -1,8 +1,8 @@
-﻿import { Request, Response } from "express";
+﻿import { Request, Response, NextFunction } from "express";
 import * as svc from "./auth.service";
 import { verifyTokenSafe } from "../../../core/utils/jwt";
 
-export async function requestOtp(req: Request, res: Response) {
+export async function requestOtp(req: Request, res: Response, next: NextFunction) {
   try {
     const { email } = req.body || {};
 
@@ -15,14 +15,11 @@ export async function requestOtp(req: Request, res: Response) {
 
   } catch (err: any) {
     console.error("❌ requestOtp error:", err);
-
-    return res.status(err?.status || 500).json({
-      message: err?.message || "Internal server error",
-    });
+    return next(err);
   }
 }
 
-export async function verifyOtp(req: Request, res: Response) {
+export async function verifyOtp(req: Request, res: Response, next: NextFunction) {
   try {
     const { email, requestId, code } = req.body || {};
 
@@ -41,14 +38,11 @@ export async function verifyOtp(req: Request, res: Response) {
 
   } catch (err: any) {
     console.error("❌ verifyOtp error:", err);
-
-    return res.status(err?.status || 500).json({
-      message: err?.message || "Internal server error",
-    });
+    return next(err);
   }
 }
 
-export async function getMe(req: Request, res: Response) {
+export async function getMe(req: Request, res: Response, next: NextFunction) {
   try {
     const header = req.headers.authorization || "";
     const token = header.startsWith("Bearer ") ? header.slice(7) : null;
@@ -71,14 +65,11 @@ export async function getMe(req: Request, res: Response) {
 
   } catch (err: any) {
     console.error("❌ getMe error:", err);
-
-    return res.status(err?.status || 500).json({
-      message: err?.message || "Internal server error",
-    });
+    return next(err);
   }
 }
 
-export async function postRefresh(req: Request, res: Response) {
+export async function postRefresh(req: Request, res: Response, next: NextFunction) {
   try {
     const { refreshToken } = req.body || {};
 
@@ -97,14 +88,11 @@ export async function postRefresh(req: Request, res: Response) {
 
   } catch (err: any) {
     console.error("❌ refresh error:", err);
-
-    return res.status(err?.status || 500).json({
-      message: err?.message || "Internal server error",
-    });
+    return next(err);
   }
 }
 
-export async function logout(req: Request, res: Response) {
+export async function logout(req: Request, res: Response, next: NextFunction) {
   try {
     const { refreshToken } = req.body || {};
 
@@ -118,15 +106,12 @@ export async function logout(req: Request, res: Response) {
 
   } catch (err: any) {
     console.error("❌ logout error:", err);
-
-    return res.status(err?.status || 500).json({
-      message: err?.message || "Internal server error",
-    });
+    return next(err);
   }
 }
 
 
-export async function deleteAccount(req: Request, res: Response) {
+export async function deleteAccount(req: Request, res: Response, next: NextFunction) {
   try {
     const header = req.headers.authorization || "";
     const token = header.startsWith("Bearer ") ? header.slice(7) : null;
@@ -148,9 +133,6 @@ export async function deleteAccount(req: Request, res: Response) {
 
   } catch (err: any) {
     console.error("❌ deleteAccount error:", err);
-
-    return res.status(err?.status || 500).json({
-      message: err?.message || "Internal server error",
-    });
+    return next(err);
   }
 }

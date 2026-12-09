@@ -1,26 +1,24 @@
 "use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.requireAuth = requireAuth;
-const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
+const jwt_1 = require("../utils/jwt");
+/**
+ * Requires a valid `Authorization: Bearer <access token>` header.
+ * Uses the same secret as the token signer (core/utils/jwt), so tokens issued
+ * by /auth/otp/verify and /auth/refresh are always accepted here.
+ */
 function requireAuth(req, res, next) {
-    const authHeader = req.headers.authorization;
-    if (!authHeader) {
-        return res.status(401).json({ error: "No token provided" });
-    }
-    const token = authHeader.split(" ")[1];
+    const authHeader = req.headers.authorization || "";
+    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
     if (!token) {
-        return res.status(401).json({ error: "Invalid token format" });
+        return res.status(401).json({ success: false, error: "No token provided", message: "Unauthorized" });
     }
-    try {
-        const decoded = jsonwebtoken_1.default.verify(token, process.env.JWT_SECRET);
-        req.user = decoded;
-        next();
+    const { valid, expired, payload } = (0, jwt_1.verifyTokenSafe)(token);
+    if (!valid || !payload) {
+        const message = expired ? "Token expired" : "Invalid token";
+        return res.status(401).json({ success: false, error: message, message });
     }
-    catch (err) {
-        return res.status(401).json({ error: "Invalid or expired token" });
-    }
+    req.user = payload;
+    next();
 }
 //# sourceMappingURL=auth.middleware.js.map

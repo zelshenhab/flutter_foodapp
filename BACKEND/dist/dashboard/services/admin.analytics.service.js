@@ -43,6 +43,7 @@ async function ordersByStatus(range) {
     const result = {
         pending: 0,
         preparing: 0,
+        ready: 0, // order status used by the app/admin ("ready for pickup")
         delivering: 0,
         completed: 0,
         cancelled: 0,
@@ -73,6 +74,10 @@ async function bestSellingItems(range) {
         throw error;
     const map = new Map();
     data?.forEach((item) => {
+        // The date filter applies to the embedded order only; items whose order is
+        // outside the range come back with order = null — skip them.
+        if (!item.order)
+            return;
         const entry = map.get(item.menuItemId) || {
             title: item.titleSnap,
             qty: 0,

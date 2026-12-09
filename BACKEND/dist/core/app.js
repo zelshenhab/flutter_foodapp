@@ -22,11 +22,11 @@ function createApp() {
         allowedHeaders: ['Content-Type', 'Authorization', 'Accept']
     }));
     app.use((0, morgan_1.default)("dev"));
-    app.use(express_1.default.json());
+    app.use(express_1.default.json({ limit: "1mb" }));
     app.get("/health", (_req, res) => res.json({ ok: true }));
-    console.log("Router stack length before mount:", routes_1.router.stack?.length);
     app.use("/api", routes_1.router);
     app.use("/api/admin", routes_2.adminRouter);
+    app.use("/api", errorHandler_1.notFoundHandler);
     app.use(errorHandler_1.errorHandler);
     return app;
 }

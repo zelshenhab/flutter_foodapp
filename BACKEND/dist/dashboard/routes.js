@@ -53,8 +53,6 @@ exports.adminRouter.use((req, res, next) => {
     console.log('🔐 ADMIN ROUTE ACCESSED:', {
         method: req.method,
         path: req.path,
-        url: req.url,
-        headers: req.headers,
         timestamp: new Date().toISOString()
     });
     next();

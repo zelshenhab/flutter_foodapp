@@ -55,6 +55,7 @@ export async function ordersByStatus(range: AnalyticsRangeQuery): Promise<Orders
   const result: OrdersByStatus = {
     pending: 0,
     preparing: 0,
+    ready: 0, // order status used by the app/admin ("ready for pickup")
     delivering: 0,
     completed: 0,
     cancelled: 0,
@@ -93,7 +94,10 @@ export async function bestSellingItems(
 
   const map = new Map<number, { title: string; qty: number; total: number }>();
 
-  data?.forEach((item) => {
+  data?.forEach((item: any) => {
+    // The date filter applies to the embedded order only; items whose order is
+    // outside the range come back with order = null — skip them.
+    if (!item.order) return;
     const entry = map.get(item.menuItemId) || {
       title: item.titleSnap,
       qty: 0,

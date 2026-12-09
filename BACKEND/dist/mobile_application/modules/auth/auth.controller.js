@@ -41,7 +41,7 @@ exports.logout = logout;
 exports.deleteAccount = deleteAccount;
 const svc = __importStar(require("./auth.service"));
 const jwt_1 = require("../../../core/utils/jwt");
-async function requestOtp(req, res) {
+async function requestOtp(req, res, next) {
     try {
         const { email } = req.body || {};
         if (!email) {
@@ -52,12 +52,10 @@ async function requestOtp(req, res) {
     }
     catch (err) {
         console.error("❌ requestOtp error:", err);
-        return res.status(err?.status || 500).json({
-            message: err?.message || "Internal server error",
-        });
+        return next(err);
     }
 }
-async function verifyOtp(req, res) {
+async function verifyOtp(req, res, next) {
     try {
         const { email, requestId, code } = req.body || {};
         if (!email || !requestId || !code) {
@@ -73,12 +71,10 @@ async function verifyOtp(req, res) {
     }
     catch (err) {
         console.error("❌ verifyOtp error:", err);
-        return res.status(err?.status || 500).json({
-            message: err?.message || "Internal server error",
-        });
+        return next(err);
     }
 }
-async function getMe(req, res) {
+async function getMe(req, res, next) {
     try {
         const header = req.headers.authorization || "";
         const token = header.startsWith("Bearer ") ? header.slice(7) : null;
@@ -96,12 +92,10 @@ async function getMe(req, res) {
     }
     catch (err) {
         console.error("❌ getMe error:", err);
-        return res.status(err?.status || 500).json({
-            message: err?.message || "Internal server error",
-        });
+        return next(err);
     }
 }
-async function postRefresh(req, res) {
+async function postRefresh(req, res, next) {
     try {
         const { refreshToken } = req.body || {};
         if (!refreshToken) {
@@ -117,12 +111,10 @@ async function postRefresh(req, res) {
     }
     catch (err) {
         console.error("❌ refresh error:", err);
-        return res.status(err?.status || 500).json({
-            message: err?.message || "Internal server error",
-        });
+        return next(err);
     }
 }
-async function logout(req, res) {
+async function logout(req, res, next) {
     try {
         const { refreshToken } = req.body || {};
         if (!refreshToken) {
@@ -133,12 +125,10 @@ async function logout(req, res) {
     }
     catch (err) {
         console.error("❌ logout error:", err);
-        return res.status(err?.status || 500).json({
-            message: err?.message || "Internal server error",
-        });
+        return next(err);
     }
 }
-async function deleteAccount(req, res) {
+async function deleteAccount(req, res, next) {
     try {
         const header = req.headers.authorization || "";
         const token = header.startsWith("Bearer ") ? header.slice(7) : null;
@@ -154,9 +144,7 @@ async function deleteAccount(req, res) {
     }
     catch (err) {
         console.error("❌ deleteAccount error:", err);
-        return res.status(err?.status || 500).json({
-            message: err?.message || "Internal server error",
-        });
+        return next(err);
     }
 }
 //# sourceMappingURL=auth.controller.js.map
