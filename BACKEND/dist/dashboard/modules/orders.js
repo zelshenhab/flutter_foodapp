@@ -7,7 +7,8 @@ const errorHandler_1 = require("../../core/middlewares/errorHandler");
 const util_1 = require("../util");
 exports.ordersRouter = (0, express_1.Router)();
 exports.ORDER_STATUSES = ["pending", "preparing", "ready", "completed", "cancelled"];
-exports.PAYMENT_STATUSES = ["unpaid", "pending", "paid", "failed", "refunded", "cancelled"];
+// Same spelling the payment flow writes (payment.service: "Pending" / "Paid" / "Cancelled").
+exports.PAYMENT_STATUSES = ["Pending", "Paid", "Cancelled", "Failed", "Refunded"];
 const SELECT = `
   *,
   User(id, email, name, avatarUrl),
