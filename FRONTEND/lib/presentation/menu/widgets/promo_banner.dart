@@ -15,7 +15,7 @@ class PromoBanner extends StatelessWidget {
           gradient: const LinearGradient(
             colors: [
               Color.fromARGB(255, 251, 206, 58),
-              Color.fromARGB(255, 168, 135, 28)
+              Color.fromARGB(255, 168, 135, 28),
             ],
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
@@ -39,10 +39,7 @@ class PromoBanner extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     l10n.promoFirstOrder,
-                    style: const TextStyle(
-                      color: Colors.black,
-                      fontSize: 13,
-                    ),
+                    style: const TextStyle(color: Colors.black, fontSize: 13),
                   ),
                 ],
               ),

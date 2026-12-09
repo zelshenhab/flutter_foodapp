@@ -7,6 +7,7 @@ abstract class OrdersEvent extends Equatable {
 }
 
 class OrdersStarted extends OrdersEvent {}
+
 class OrdersRefreshed extends OrdersEvent {}
 
 /// يضغطها العميل عندما يستلم الطلب الجاهز من الكاشير

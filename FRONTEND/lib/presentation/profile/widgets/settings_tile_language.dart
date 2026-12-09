@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class SettingsTileLanguage extends StatelessWidget {
   const SettingsTileLanguage({super.key});
@@ -13,13 +14,13 @@ class SettingsTileLanguage extends StatelessWidget {
 
     return ListTile(
       leading: const Icon(Icons.language,
-          color: Color.fromARGB(255, 199, 160, 34)),
+          color: AppColors.accent),
       title: Text(l10n.language),
       trailing: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: current,
-          dropdownColor: const Color(0xFF1E1E1E),
-          style: const TextStyle(color: Color(0xFFEDEDED)),
+          dropdownColor: AppColors.surface,
+          style: const TextStyle(color: AppColors.text),
           items: [
             for (final code in LocaleCubit.supportedCodes)
               DropdownMenuItem(

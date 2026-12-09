@@ -11,7 +11,6 @@ class AdminNavRail extends StatelessWidget {
     return NavigationRail(
       selectedIndex: index,
       onDestinationSelected: onSelect,
-      backgroundColor: const Color(0xFF1A1A1A),
       labelType: NavigationRailLabelType.all,
       minWidth: 72,
       destinations: const [

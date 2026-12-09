@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_toast.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/slide_fade_route.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/auth_language_button.dart';
 
 import '../bloc/auth_bloc.dart';
@@ -9,6 +10,7 @@ import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import 'login_otp_page.dart';
 import 'terms_page.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class LoginInfoPage extends StatelessWidget {
   const LoginInfoPage({super.key});
@@ -83,7 +85,7 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
                 if (state.step == AuthStep.verifyOtp) {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
+                    SlideFadeRoute(
                       builder: (_) => BlocProvider.value(
                         value: context.read<AuthBloc>(),
                         child: const LoginOtpPage(),
@@ -113,7 +115,7 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
                             style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFFEDEDED),
+                              color: AppColors.text,
                             ),
                           ),
                           if (_returningUser) ...[
@@ -123,7 +125,7 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
                               textAlign: TextAlign.center,
                               style: const TextStyle(
                                 fontSize: 13.5,
-                                color: Color(0xFFA7A7A7),
+                                color: AppColors.textMuted,
                                 height: 1.35,
                               ),
                             ),
@@ -175,7 +177,7 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor:
-                                    const Color.fromARGB(255, 199, 160, 34),
+                                    AppColors.accent,
                                 foregroundColor: Colors.white,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
@@ -208,7 +210,7 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
                                   : l10n.alreadyHaveAccount,
                               textAlign: TextAlign.center,
                               style: const TextStyle(
-                                color: Color(0xFFEDEDED),
+                                color: AppColors.text,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 13.5,
                               ),
@@ -222,7 +224,7 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
                             child: Text(
                               l10n.continueAsGuest,
                               style: const TextStyle(
-                                color: Color.fromARGB(255, 199, 160, 34),
+                                color: AppColors.accent,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -235,7 +237,7 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   fontSize: 12.5,
-                                  color: Color(0xFFA7A7A7),
+                                  color: AppColors.textMuted,
                                 ),
                               ),
                             ),
@@ -246,9 +248,9 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
                 );
               },
             ),
-            const Positioned(
+            const PositionedDirectional(
               top: 8,
-              right: 16,
+              end: 16,
               child: AuthLanguageButton(),
             ),
           ],
@@ -263,17 +265,17 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
     TextInputType? keyboardType,
     ValueChanged<String>? onChanged,
   }) {
-    const fieldBg = Color(0xFF1E1E1E);
-    const border = Color(0xFF2A2A2A);
+    const fieldBg = AppColors.surface;
+    const border = AppColors.border;
 
     return TextField(
       controller: controller,
       onChanged: onChanged,
       keyboardType: keyboardType,
-      style: const TextStyle(color: Color(0xFFEDEDED)),
+      style: const TextStyle(color: AppColors.text),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: Color(0xFFA7A7A7)),
+        labelStyle: const TextStyle(color: AppColors.textMuted),
         filled: true,
         fillColor: fieldBg,
         contentPadding:
@@ -285,7 +287,7 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
         focusedBorder: const OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(12)),
           borderSide:
-              BorderSide(color: Color.fromARGB(255, 199, 160, 34)),
+              BorderSide(color: AppColors.accent),
         ),
       ),
     );
@@ -300,7 +302,7 @@ class _BrandTitle extends StatelessWidget {
     return ShaderMask(
       shaderCallback: (bounds) => const LinearGradient(
         colors: [
-          Color.fromARGB(255, 199, 160, 34),
+          AppColors.accent,
           Color.fromARGB(255, 116, 94, 20)
         ],
         begin: Alignment.centerLeft,
@@ -310,7 +312,6 @@ class _BrandTitle extends StatelessWidget {
         context.l10n.appName,
         textAlign: TextAlign.center,
         style: const TextStyle(
-          fontFamily: 'Montserrat',
           fontSize: 34,
           fontWeight: FontWeight.w900,
           letterSpacing: 0.5,
@@ -351,7 +352,7 @@ class _TermsConsentRow extends StatelessWidget {
               Text(
                 l10n.iAccept,
                 style: const TextStyle(
-                    fontSize: 12.5, color: Color(0xFFA7A7A7)),
+                    fontSize: 12.5, color: AppColors.textMuted),
               ),
               GestureDetector(
                 onTap: onOpenTerms,
@@ -360,7 +361,7 @@ class _TermsConsentRow extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 12.5,
                     decoration: TextDecoration.underline,
-                    color: Color.fromARGB(255, 199, 160, 34),
+                    color: AppColors.accent,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -368,7 +369,7 @@ class _TermsConsentRow extends StatelessWidget {
               Text(
                 l10n.andWord,
                 style: const TextStyle(
-                    fontSize: 12.5, color: Color(0xFFA7A7A7)),
+                    fontSize: 12.5, color: AppColors.textMuted),
               ),
               GestureDetector(
                 onTap: onOpenPrivacy,
@@ -377,14 +378,14 @@ class _TermsConsentRow extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 12.5,
                     decoration: TextDecoration.underline,
-                    color: Color.fromARGB(255, 199, 160, 34),
+                    color: AppColors.accent,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
               const Text(
                 '.',
-                style: TextStyle(fontSize: 12.5, color: Color(0xFFA7A7A7)),
+                style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
               ),
             ],
           ),

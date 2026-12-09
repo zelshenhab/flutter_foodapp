@@ -4,6 +4,7 @@ import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import '../bloc/cart_bloc.dart';
 import '../bloc/cart_event.dart';
 import '../bloc/cart_state.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class PromoField extends StatefulWidget {
   const PromoField({super.key});
@@ -59,8 +60,8 @@ class _PromoFieldState extends State<PromoField> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    const borderColor = Color(0xFF2A2A2A);
-    const fieldBg = Color(0xFF1E1E1E);
+    const borderColor = AppColors.border;
+    const fieldBg = AppColors.surface;
 
     return BlocBuilder<CartBloc, CartState>(
       builder: (context, state) {
@@ -74,14 +75,16 @@ class _PromoFieldState extends State<PromoField> {
                     child: TextField(
                       controller: _ctrl,
                       enabled: !_isApplying,
-                      style: const TextStyle(color: Color(0xFFEDEDED)),
+                      style: const TextStyle(color: AppColors.text),
                       decoration: InputDecoration(
                         hintText: l10n.enterPromo,
-                        hintStyle: const TextStyle(color: Color(0xFFA7A7A7)),
+                        hintStyle: const TextStyle(color: AppColors.textMuted),
                         filled: true,
                         fillColor: fieldBg,
                         contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 12),
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: const BorderSide(color: borderColor),
@@ -89,7 +92,8 @@ class _PromoFieldState extends State<PromoField> {
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide(
-                              color: Theme.of(context).colorScheme.primary),
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                         ),
                       ),
                     ),
@@ -118,20 +122,27 @@ class _PromoFieldState extends State<PromoField> {
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.1),
+                    color: AppColors.error.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: AppColors.error.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.error_outline,
-                          color: Colors.red, size: 16),
+                      const Icon(
+                        Icons.error_outline,
+                        color: AppColors.error,
+                        size: 16,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           state.promoError!,
-                          style:
-                              const TextStyle(color: Colors.red, fontSize: 12),
+                          style: const TextStyle(
+                            color: AppColors.error,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                     ],
@@ -144,14 +155,19 @@ class _PromoFieldState extends State<PromoField> {
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: 0.1),
+                    color: AppColors.success.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: AppColors.success.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.check_circle,
-                          color: Colors.green, size: 16),
+                      const Icon(
+                        Icons.check_circle,
+                        color: AppColors.success,
+                        size: 16,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -160,17 +176,22 @@ class _PromoFieldState extends State<PromoField> {
                             state.discount.toStringAsFixed(0),
                           ),
                           style: const TextStyle(
-                              color: Colors.green, fontSize: 12),
+                            color: AppColors.success,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                       GestureDetector(
                         onTap: () {
-                          context
-                              .read<CartBloc>()
-                              .add(const CartPromoApplied(''));
+                          context.read<CartBloc>().add(
+                            const CartPromoApplied(''),
+                          );
                         },
-                        child: const Icon(Icons.close,
-                            color: Colors.green, size: 16),
+                        child: const Icon(
+                          Icons.close,
+                          color: AppColors.success,
+                          size: 16,
+                        ),
                       ),
                     ],
                   ),

@@ -6,6 +6,7 @@ import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_toast.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/login_required_dialog.dart';
 
+import 'widgets/animated_bottom_bar.dart';
 import '../menu/pages/menu_page.dart';
 import '../cart/pages/cart_page.dart';
 import '../profile/pages/profile_page.dart';
@@ -43,11 +44,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _pages = const [
-      MenuPage(),
-      CartPage(),
-      ProfilePage(),
-    ];
+    _pages = const [MenuPage(), CartPage(), ProfilePage()];
   }
 
   @override
@@ -108,8 +105,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       child: Builder(
         builder: (context) {
           if (!_appliedInitialProfile &&
-              (widget.initialName != null &&
-                  widget.initialName!.isNotEmpty)) {
+              (widget.initialName != null && widget.initialName!.isNotEmpty)) {
             _appliedInitialProfile = true;
 
             WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -132,59 +128,31 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               }
             },
             child: Scaffold(
-              body: IndexedStack(
-                index: _index,
-                children: _pages,
-              ),
+              body: FadeIndexedStack(index: _index, children: _pages),
               bottomNavigationBar: Builder(
                 builder: (context) {
                   final cartCount = context.select<CartBloc, int>(
                     (b) => b.state.items.fold<int>(0, (s, x) => s + x.qty),
                   );
 
-                  return BottomNavigationBar(
+                  return AnimatedBottomBar(
                     currentIndex: _index,
                     onTap: _handleTabTap,
                     items: [
-                      BottomNavigationBarItem(
-                        icon: const Icon(Icons.restaurant_menu),
+                      AnimatedNavItem(
+                        icon: Icons.restaurant_menu_outlined,
+                        activeIcon: Icons.restaurant_menu,
                         label: l10n.navMenu,
                       ),
-                      BottomNavigationBarItem(
-                        icon: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            const Icon(Icons.shopping_cart_outlined),
-                            if (cartCount > 0)
-                              Positioned(
-                                right: -6,
-                                top: -4,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text(
-                                    '$cartCount',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
+                      AnimatedNavItem(
+                        icon: Icons.shopping_cart_outlined,
+                        activeIcon: Icons.shopping_cart,
                         label: l10n.navCart,
+                        badge: cartCount,
                       ),
-                      BottomNavigationBarItem(
-                        icon: const Icon(Icons.person_outline),
+                      AnimatedNavItem(
+                        icon: Icons.person_outline_rounded,
+                        activeIcon: Icons.person_rounded,
                         label: l10n.navProfile,
                       ),
                     ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class PaymentMethodSelector extends StatelessWidget {
   const PaymentMethodSelector({super.key});
@@ -11,14 +12,13 @@ class PaymentMethodSelector extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFF1A1A1A),
+          color: AppColors.card,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF2A2A2A)),
+          border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
-            const Icon(Icons.credit_card,
-                color: Color.fromARGB(255, 199, 160, 34)),
+            const Icon(Icons.credit_card, color: AppColors.accent),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -26,7 +26,7 @@ class PaymentMethodSelector extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
-            const Icon(Icons.lock, size: 18, color: Color(0xFFA7A7A7)),
+            const Icon(Icons.lock, size: 18, color: AppColors.textMuted),
           ],
         ),
       ),

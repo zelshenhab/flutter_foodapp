@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
+import 'package:flutter_foodapp/core/utils/api_error.dart';
 import 'package:flutter_foodapp/repos/auth_repository.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -69,8 +70,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       );
 
       _startTimer();
-    } catch (_) {
-      emit(state.copyWith(loading: false, error: LocaleCubit.l10n.sendCodeFailed));
+    } catch (err) {
+      debugPrint('❌ Request OTP error: $err');
+      emit(state.copyWith(
+        loading: false,
+        error: friendlyError(err, fallback: LocaleCubit.l10n.sendCodeFailed),
+      ));
     }
   }
 
@@ -115,12 +120,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       );
 
       _startTimer();
-    } catch (_) {
+    } catch (err) {
+      debugPrint('❌ Resend OTP error: $err');
       emit(
         state.copyWith(
           loading: false,
           codeSent: false,
-          error: LocaleCubit.l10n.sendCodeFailed,
+          error: friendlyError(err, fallback: LocaleCubit.l10n.sendCodeFailed),
         ),
       );
     }
@@ -153,8 +159,7 @@ Future<void> _onVerify(AuthVerifyPressed e, Emitter<AuthState> emit) async {
       dio.options.headers['Authorization'] = 'Bearer ${res.accessToken}';
       resetAuthRedirectFlag();
 
-      debugPrint('✅ Token saved: ${res.accessToken.substring(0, 20)}...');
-
+      
       _timer?.cancel();
       emit(
         state.copyWith(
@@ -163,8 +168,32 @@ Future<void> _onVerify(AuthVerifyPressed e, Emitter<AuthState> emit) async {
         ),
       );
     } catch (err) {
-      emit(state.copyWith(loading: false, error: LocaleCubit.l10n.invalidCode));
+      debugPrint('❌ Verify OTP error: $err');
+      emit(state.copyWith(loading: false, error: _verifyErrorMessage(err)));
     }
+  }
+
+  /// Maps the verify-OTP failure to the right message instead of always
+  /// saying "invalid code" (e.g. no internet, expired code, too many tries).
+  String _verifyErrorMessage(Object err) {
+    final l10n = LocaleCubit.l10n;
+    if (isNetworkError(err)) return friendlyError(err);
+
+    final status = errorStatusCode(err);
+    final msg = (serverErrorMessage(err) ?? '').toLowerCase();
+
+    if (status == 429) return l10n.tooManyAttempts;
+    if (msg.contains('expired')) return l10n.codeExpired;
+    if (status != null && status >= 500) return l10n.serverError;
+    return l10n.invalidCode;
+  }
+
+  Future<void> _clearLocalSession() async {
+    const storage = FlutterSecureStorage();
+    await storage.delete(key: 'auth_token');
+    await storage.delete(key: 'refresh_token');
+    await storage.delete(key: 'user_email');
+    dio.options.headers.remove('Authorization');
   }
 
   Future<void> _onLogout(
@@ -173,24 +202,16 @@ Future<void> _onVerify(AuthVerifyPressed e, Emitter<AuthState> emit) async {
   ) async {
     try {
       const storage = FlutterSecureStorage();
-
       final refreshToken = await storage.read(key: 'refresh_token');
-
       if (refreshToken != null) {
+        // Best effort: revoke on the server. Local sign-out happens anyway.
         await repo.logout(refreshToken);
       }
-
-      // remove stored tokens
-      await storage.delete(key: 'auth_token');
-      await storage.delete(key: 'refresh_token');
-      await storage.delete(key: 'user_email');
-
-      // remove Authorization header
-      dio.options.headers.remove('Authorization');
-
-      emit(state.copyWith(step: AuthStep.enterInfo));
     } catch (err) {
-      debugPrint('Logout error: $err');
+      debugPrint('Logout request failed (signing out locally): $err');
+    } finally {
+      await _clearLocalSession();
+      emit(state.copyWith(step: AuthStep.enterInfo));
     }
   }
 
@@ -199,20 +220,13 @@ Future<void> _onVerify(AuthVerifyPressed e, Emitter<AuthState> emit) async {
     Emitter<AuthState> emit,
   ) async {
     try {
-      const storage = FlutterSecureStorage();
-
       await repo.deleteAccount();
-
-      // clear local tokens
-      await storage.delete(key: 'auth_token');
-      await storage.delete(key: 'refresh_token');
-      await storage.delete(key: 'user_email');
-
-      dio.options.headers.remove('Authorization');
-
+      await _clearLocalSession();
       emit(state.copyWith(step: AuthStep.enterInfo));
+      e.completer?.complete(true);
     } catch (err) {
       debugPrint('Delete account error: $err');
+      e.completer?.complete(false);
     }
   }
 

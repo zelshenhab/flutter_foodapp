@@ -1,48 +1,44 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
+import 'package:flutter_foodapp/core/theme/app_theme.dart';
 
+/// Admin theme = the mobile app theme (same palette & components) plus a few
+/// desktop-specific pieces (navigation rail, tables).
 ThemeData buildAdminTheme() {
-  const bg = Color(0xFF121212);
-  const surface = Color(0xFF1E1E1E);
-  const text = Color(0xFFEDEDED);
-  const accent = Color.fromARGB(255, 199, 160, 34);
+  final base = buildAppTheme();
 
-  return ThemeData.dark().copyWith(
-    scaffoldBackgroundColor: bg,
-    cardColor: const Color(0xFF1A1A1A),
-    colorScheme: const ColorScheme.dark(
-      primary: accent,
-      secondary: accent,
-      surface: surface,
-    ),
-    appBarTheme: const AppBarTheme(
-      backgroundColor: bg,
-      elevation: 0,
-      titleTextStyle: TextStyle(
-        color: text,
-        fontSize: 18,
+  return base.copyWith(
+    // Desktop/web: no iOS-style page slides.
+    pageTransitionsTheme: const PageTransitionsTheme(),
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: AppColors.card,
+      indicatorColor: AppColors.accent.withValues(alpha: 0.18),
+      selectedIconTheme: const IconThemeData(color: AppColors.accent),
+      unselectedIconTheme: const IconThemeData(color: AppColors.textMuted),
+      selectedLabelTextStyle: const TextStyle(
+        color: AppColors.accent,
         fontWeight: FontWeight.w700,
+        fontSize: 12,
       ),
-      iconTheme: IconThemeData(color: text),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: surface,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFF2A2A2A)),
+      unselectedLabelTextStyle: const TextStyle(
+        color: AppColors.textMuted,
+        fontSize: 12,
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFF2A2A2A)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: accent),
-      ),
-      hintStyle: const TextStyle(color: Color(0xFFA7A7A7)),
     ),
     dataTableTheme: const DataTableThemeData(
-      headingTextStyle: TextStyle(fontWeight: FontWeight.w800),
+      headingTextStyle: TextStyle(
+        fontWeight: FontWeight.w800,
+        color: AppColors.text,
+      ),
+      dividerThickness: 1,
+    ),
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.border),
+      ),
+      textStyle: const TextStyle(color: AppColors.text, fontSize: 12),
     ),
   );
 }

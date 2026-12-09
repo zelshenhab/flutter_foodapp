@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/auth/auth_session.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_toast.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/status_view.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/guest_browse_banner.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/login_required_dialog.dart';
 import 'package:flutter_foodapp/presentation/cart/bloc/cart_bloc.dart';
 import 'package:flutter_foodapp/presentation/cart/bloc/cart_event.dart';
+import 'package:flutter_foodapp/presentation/cart/models/cart_item.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/animations.dart';
+import 'package:flutter_foodapp/presentation/menu/models/menu_item.dart';
 
 // BLoC المنيو
 import '../bloc/menu_bloc.dart';
@@ -31,12 +36,26 @@ class MenuPage extends StatelessWidget {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
-            context.read<MenuBloc>().add(MenuRefreshed());
+            final bloc = context.read<MenuBloc>()..add(MenuRefreshed());
+            // Keep the spinner until the reload actually finishes.
+            await bloc.stream
+                .firstWhere((s) => !s.loading)
+                .timeout(
+                  const Duration(seconds: 30),
+                  onTimeout: () => bloc.state,
+                );
           },
-          child: BlocBuilder<MenuBloc, MenuState>(
+          child: BlocConsumer<MenuBloc, MenuState>(
+            // Refresh failed but the menu is still on screen → just a toast.
+            listenWhen: (p, c) => p.error != c.error && c.error != null,
+            listener: (context, state) {
+              if (state.items.isNotEmpty || state.categories.isNotEmpty) {
+                AppToast.error(context, state.error!);
+              }
+            },
             builder: (context, state) {
               final iconMap = <String, String>{
-               /* 'shawarma': 'assets/images/Chicken-Shawarma-8.jpg',
+                /* 'shawarma': 'assets/images/Chicken-Shawarma-8.jpg',
                 'box': 'assets/images/Chicken-Shawarma-8.jpg',
                 'roll': 'assets/images/Chicken-Shawarma-8.jpg',
                 'eurobox': 'assets/images/Chicken-Shawarma-8.jpg',
@@ -54,8 +73,9 @@ class MenuPage extends StatelessWidget {
                 'shabiyat': 'assets/images/shabiyat.jpg',
                 'kataifi': 'assets/images/kataifi-pistachio.jpg',
                 'triangles-rolls': 'assets/images/mini-triangle-walnut.jpg',
-                'luxury-arabic-sweets': 'assets/images/luxury-arabic-sweets.jpg',
-                'drinks': 'assets/images/luxury-arabic-sweets.jpg'
+                'luxury-arabic-sweets':
+                    'assets/images/luxury-arabic-sweets.jpg',
+                'drinks': 'assets/images/luxury-arabic-sweets.jpg',
               };
 
               if (state.loading && state.items.isEmpty) {
@@ -64,25 +84,19 @@ class MenuPage extends StatelessWidget {
 
               final l10n = context.l10n;
 
-              if (state.error != null) {
+              if (state.error != null &&
+                  state.items.isEmpty &&
+                  state.categories.isEmpty) {
                 return CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     SliverFillRemaining(
                       hasScrollBody: false,
-                      child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(l10n.menuLoadError),
-                            const SizedBox(height: 8),
-                            ElevatedButton(
-                              onPressed: () =>
-                                  context.read<MenuBloc>().add(MenuStarted()),
-                              child: Text(l10n.retry),
-                            ),
-                          ],
-                        ),
+                      child: StatusView.error(
+                        message: state.error!,
+                        actionLabel: l10n.retry,
+                        onAction: () =>
+                            context.read<MenuBloc>().add(MenuStarted()),
                       ),
                     ),
                   ],
@@ -96,12 +110,12 @@ class MenuPage extends StatelessWidget {
                   const SliverToBoxAdapter(child: SizedBox(height: 8)),
                   const SliverToBoxAdapter(child: GuestBrowseBanner()),
                   SliverToBoxAdapter(
-                      child: MenuSearchBar(
-                        onChanged: (q) {
-                          context.read<MenuBloc>().add(MenuSearchChanged(q));
-                        },
-                      ),
+                    child: MenuSearchBar(
+                      onChanged: (q) {
+                        context.read<MenuBloc>().add(MenuSearchChanged(q));
+                      },
                     ),
+                  ),
                   const SliverToBoxAdapter(child: PromoBanner()),
 
                   SliverPadding(
@@ -127,51 +141,65 @@ class MenuPage extends StatelessWidget {
                           'bakhlava-box': context.l10n.unitBox,
                           'bakhlava-vec': context.l10n.unitWeight,
                         },
-                        onSelected: (id) => context
-                            .read<MenuBloc>()
-                            .add(MenuCategorySelected(id)),
+                        onSelected: (id) => context.read<MenuBloc>().add(
+                          MenuCategorySelected(id),
+                        ),
                       ),
                     ),
 
                   const SliverToBoxAdapter(child: SizedBox(height: 8)),
                   const SliverToBoxAdapter(
-                    child: Divider(height: 1, color: Color(0xFF2A2A2A)),
+                    child: Divider(height: 1, color: AppColors.border),
                   ),
+
+                  if (state.items.isEmpty && !state.loading)
+                    SliverToBoxAdapter(
+                      child: StatusView(
+                        icon: Icons.search_off_rounded,
+                        message: l10n.nothingFound,
+                      ),
+                    ),
 
                   SliverPadding(
                     padding: const EdgeInsets.all(12),
                     sliver: SliverList.separated(
                       itemBuilder: (context, i) {
                         final item = state.items[i];
-                        // inside SliverList.separated itemBuilder:
-                        return MenuItemTile(
-                          item: item,
-                          onAdd: () async {
-                            if (!await AuthSession.isLoggedIn()) {
-                              if (!context.mounted) return;
-                              await showLoginRequiredDialog(
-                                context,
-                                message: context.l10n.loginRequiredAddToCart,
-                              );
-                              return;
-                            }
+                        final menuServerId =
+                            item.serverId ?? int.tryParse(item.id);
+                        return FadeSlideIn(
+                          key: ValueKey('menu-${item.id}'),
+                          index: i,
+                          child: _CartAwareMenuTile(
+                            item: item,
+                            menuServerId: menuServerId,
+                            onAdd: () async {
+                              if (!await AuthSession.isLoggedIn()) {
+                                if (!context.mounted) return;
+                                await showLoginRequiredDialog(
+                                  context,
+                                  message: context.l10n.loginRequiredAddToCart,
+                                );
+                                return;
+                              }
 
-                            final numericId =
-                                item.serverId ?? int.tryParse(item.id);
-                            if (numericId == null) {
-                              if (!context.mounted) return;
-                              AppToast.error(
-                                context,
-                                context.l10n.itemUnavailable(item.id),
-                              );
-                              return;
-                            }
+                              final numericId =
+                                  item.serverId ?? int.tryParse(item.id);
+                              if (numericId == null) {
+                                if (!context.mounted) return;
+                                AppToast.error(
+                                  context,
+                                  context.l10n.itemUnavailable(item.id),
+                                );
+                                return;
+                              }
 
-                            if (!context.mounted) return;
-                            context.read<CartBloc>().add(
-                              CartItemAdded(item, quantity: 1),
-                            );
-                          },
+                              if (!context.mounted) return;
+                              context.read<CartBloc>().add(
+                                CartItemAdded(item, quantity: 1),
+                              );
+                            },
+                          ),
                         );
                       },
                       separatorBuilder: (_, __) => const SizedBox(height: 6),
@@ -204,6 +232,15 @@ class _MenuLoadingSliver extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Widget bar(double w, double h) => Container(
+      width: w,
+      height: h,
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(6),
+      ),
+    );
+
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
@@ -213,16 +250,96 @@ class _MenuLoadingSliver extends StatelessWidget {
             itemCount: 6,
             itemBuilder: (_, __) => Container(
               height: 98,
-              margin: const EdgeInsets.symmetric(vertical: 8),
+              margin: const EdgeInsets.symmetric(vertical: 6),
+              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFF1A1A1A),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFF2A2A2A)),
+                color: AppColors.card,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.border),
+              ),
+              // Shimmer runs over the placeholder shapes only.
+              child: AppShimmer(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: AppColors.card,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          bar(double.infinity, 14),
+                          const SizedBox(height: 8),
+                          bar(120, 10),
+                          const SizedBox(height: 10),
+                          bar(60, 12),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: const BoxDecoration(
+                        color: AppColors.card,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Menu tile that knows how many of this item are already in the cart, so the
+/// "+" button can turn into a "− n +" stepper.
+class _CartAwareMenuTile extends StatelessWidget {
+  final MenuItemModel item;
+  final int? menuServerId;
+  final VoidCallback onAdd;
+
+  const _CartAwareMenuTile({
+    required this.item,
+    required this.menuServerId,
+    required this.onAdd,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final line = context.select<CartBloc, CartItem?>((b) {
+      if (menuServerId == null) return null;
+      for (final ci in b.state.items) {
+        if (ci.item.serverId == menuServerId) return ci;
+      }
+      return null;
+    });
+
+    return MenuItemTile(
+      item: item,
+      onAdd: onAdd,
+      quantity: line?.qty ?? 0,
+      onIncrease: line == null
+          ? null
+          : () => context.read<CartBloc>().add(
+              CartItemQtyIncreased(line.item.id),
+            ),
+      onDecrease: line == null
+          ? null
+          : () => context.read<CartBloc>().add(
+              CartItemQtyDecreased(line.item.id),
+            ),
     );
   }
 }

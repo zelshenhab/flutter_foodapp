@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/presentation/profile/bloc/profile_state.dart';
 import '../bloc/profile_bloc.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class BonusesCard extends StatelessWidget {
   final VoidCallback onViewPromos;
@@ -22,7 +23,7 @@ class BonusesCard extends StatelessWidget {
         final balance = state.loyaltyPoints;
 
         return Card(
-          color: const Color(0xFF1A1A1A),
+          color: AppColors.card,
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -33,7 +34,7 @@ class BonusesCard extends StatelessWidget {
                 const Icon(
                   Icons.stars_rounded,
                   size: 28,
-                  color: Color.fromARGB(255, 199, 160, 34),
+                  color: AppColors.accent,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

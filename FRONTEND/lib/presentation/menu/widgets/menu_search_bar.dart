@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class MenuSearchBar extends StatelessWidget {
   final ValueChanged<String>? onChanged;
@@ -7,27 +8,27 @@ class MenuSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const bg = Color(0xFF1E1E1E);
+    const bg = AppColors.surface;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: TextField(
         onChanged: onChanged,
-        style: const TextStyle(color: Color(0xFFEDEDED)),
+        style: const TextStyle(color: AppColors.text),
         decoration: InputDecoration(
           hintText: context.l10n.searchHint,
-          hintStyle: const TextStyle(color: Color(0xFFA7A7A7)),
-          prefixIcon: const Icon(Icons.search, color: Color(0xFFA7A7A7)),
+          hintStyle: const TextStyle(color: AppColors.textMuted),
+          prefixIcon: const Icon(Icons.search, color: AppColors.textMuted),
           filled: true,
           fillColor: bg,
           contentPadding: const EdgeInsets.symmetric(vertical: 14),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFF2A2A2A)),
+            borderSide: const BorderSide(color: AppColors.border),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFF2A2A2A)),
+            borderSide: const BorderSide(color: AppColors.border),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),

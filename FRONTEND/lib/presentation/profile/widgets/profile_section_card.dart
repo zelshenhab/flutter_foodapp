@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class ProfileSectionCard extends StatelessWidget {
   final String title;
@@ -8,7 +9,7 @@ class ProfileSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: const Color(0xFF1A1A1A),
+      color: AppColors.card,
       margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -17,7 +18,7 @@ class ProfileSectionCard extends StatelessWidget {
           children: [
             Text(title,
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-            const Divider(color: Color(0xFF2A2A2A)),
+            const Divider(color: AppColors.border),
             ...children,
           ],
         ),

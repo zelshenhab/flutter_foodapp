@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/utils/money.dart';
 import '../models/order_history.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class OrderHistoryTile extends StatelessWidget {
   final OrderHistory order;
@@ -14,7 +15,7 @@ class OrderHistoryTile extends StatelessWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       leading: const Icon(Icons.receipt_long,
-          color: Color.fromARGB(255, 199, 160, 34)),
+          color: AppColors.accent),
       title: Text("${l10n.orderNumber(order.id)} — ${order.restaurant}",
           style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(

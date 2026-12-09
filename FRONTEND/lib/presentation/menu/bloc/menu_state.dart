@@ -38,6 +38,12 @@ class MenuState extends Equatable {
   }
 
   @override
-  List<Object?> get props =>
-      [loading, error, categories, selectedCategoryId, items, searchQuery];
+  List<Object?> get props => [
+    loading,
+    error,
+    categories,
+    selectedCategoryId,
+    items,
+    searchQuery,
+  ];
 }

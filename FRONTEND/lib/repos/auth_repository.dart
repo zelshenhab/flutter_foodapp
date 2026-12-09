@@ -41,14 +41,13 @@ class AuthRepository {
     }
   }
 
+  /// Deletes the account. Tokens are cleared only if the server confirms —
+  /// otherwise the user would be signed out while the account still exists.
   Future<void> deleteAccount() async {
-    try {
-      await dio.delete('/auth/delete-account');
-    } finally {
-      await _storage.delete(key: 'auth_token');
-      await _storage.delete(key: 'refresh_token');
-      await _storage.delete(key: 'user_email');
-    }
+    await dio.delete('/auth/delete-account');
+    await _storage.delete(key: 'auth_token');
+    await _storage.delete(key: 'refresh_token');
+    await _storage.delete(key: 'user_email');
   }
   
   Future<String?> getAccessToken() async {

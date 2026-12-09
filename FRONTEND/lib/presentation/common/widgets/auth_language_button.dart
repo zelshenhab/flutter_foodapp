@@ -2,15 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 /// Compact gold-accent language control for auth screens (top-right).
 class AuthLanguageButton extends StatelessWidget {
   const AuthLanguageButton({super.key});
 
-  static const _accent = Color.fromARGB(255, 199, 160, 34);
-  static const _surface = Color(0xFF1E1E1E);
-  static const _border = Color(0xFF2A2A2A);
-  static const _text = Color(0xFFEDEDED);
+  static const _accent = AppColors.accent;
+  static const _surface = AppColors.surface;
+  static const _border = AppColors.border;
+  static const _text = AppColors.text;
 
   @override
   Widget build(BuildContext context) {

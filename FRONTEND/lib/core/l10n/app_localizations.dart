@@ -264,6 +264,13 @@ class AppLocalizations {
         'tt': 'Ашамлыклар яки категорияләр эзләү',
       });
 
+  String get nothingFound => _t({
+        'ru': 'Ничего не найдено',
+        'en': 'Nothing found',
+        'ar': 'لا توجد نتائج',
+        'tt': 'Бернәрсә дә табылмады',
+      });
+
   String get menuLoadError => _t({
         'ru': 'Ошибка при загрузке меню',
         'en': 'Failed to load menu',
@@ -1148,6 +1155,113 @@ class AppLocalizations {
         'tt': 'Тоташуны тикшерү...',
       });
 
+  // —— Payment success / misc UI ——
+  String get trackOrder => _t({
+        'ru': 'Отследить заказ',
+        'en': 'Track order',
+        'ar': 'تتبع الطلب',
+        'tt': 'Заказны күзәтү',
+      });
+
+  String get backToMenu => _t({
+        'ru': 'Вернуться в меню',
+        'en': 'Back to menu',
+        'ar': 'العودة إلى القائمة',
+        'tt': 'Менюга кайту',
+      });
+
+  String get orderAcceptedHint => _t({
+        'ru': 'Мы уже начали готовить. Сообщим, когда заказ будет готов.',
+        'en': "We've started preparing it. We'll let you know when it's ready.",
+        'ar': 'بدأنا تحضير طلبك. سنخبرك عندما يصبح جاهزاً.',
+        'tt': 'Без әзерли башладык. Заказ әзер булгач хәбәр итәрбез.',
+      });
+
+  String get totalPaid => _t({
+        'ru': 'Оплачено',
+        'en': 'Paid',
+        'ar': 'المدفوع',
+        'tt': 'Түләнде',
+      });
+
+  String get bonusBalance => _t({
+        'ru': 'Бонусы',
+        'en': 'Bonuses',
+        'ar': 'النقاط',
+        'tt': 'Бонуслар',
+      });
+
+  String get guestUser => _t({
+        'ru': 'Гость',
+        'en': 'Guest',
+        'ar': 'ضيف',
+        'tt': 'Кунак',
+      });
+
+  // —— Network / generic errors ——
+  String get noInternetError => _t({
+        'ru': 'Нет подключения к интернету. Проверьте сеть и попробуйте снова.',
+        'en': 'No internet connection. Check your network and try again.',
+        'ar': 'لا يوجد اتصال بالإنترنت. تحقق من الشبكة وحاول مرة أخرى.',
+        'tt': 'Интернет юк. Челтәрне тикшереп, кабат сынагыз.',
+      });
+
+  String get timeoutError => _t({
+        'ru': 'Сервер долго не отвечает. Попробуйте ещё раз.',
+        'en': 'The server is taking too long. Please try again.',
+        'ar': 'الخادم يستغرق وقتاً طويلاً. حاول مرة أخرى.',
+        'tt': 'Сервер озак җавап бирми. Кабат сынагыз.',
+      });
+
+  String get serverError => _t({
+        'ru': 'Ошибка сервера. Попробуйте позже.',
+        'en': 'Server error. Please try again later.',
+        'ar': 'خطأ في الخادم. حاول لاحقاً.',
+        'tt': 'Сервер хатасы. Соңрак сынагыз.',
+      });
+
+  String get tooManyAttempts => _t({
+        'ru': 'Слишком много попыток. Запросите новый код.',
+        'en': 'Too many attempts. Please request a new code.',
+        'ar': 'محاولات كثيرة جداً. اطلب رمزاً جديداً.',
+        'tt': 'Артык күп омтылыш. Яңа код сорагыз.',
+      });
+
+  String get codeExpired => _t({
+        'ru': 'Срок действия кода истёк. Запросите новый.',
+        'en': 'The code has expired. Request a new one.',
+        'ar': 'انتهت صلاحية الرمز. اطلب رمزاً جديداً.',
+        'tt': 'Кодның вакыты чыкты. Яңасын сорагыз.',
+      });
+
+  String get somethingWentWrong => _t({
+        'ru': 'Что-то пошло не так. Попробуйте ещё раз.',
+        'en': 'Something went wrong. Please try again.',
+        'ar': 'حدث خطأ ما. حاول مرة أخرى.',
+        'tt': 'Нидер дөрес булмады. Кабат сынагыз.',
+      });
+
+  String get deleteAccountFailed => _t({
+        'ru': 'Не удалось удалить аккаунт. Попробуйте ещё раз.',
+        'en': 'Could not delete the account. Please try again.',
+        'ar': 'تعذر حذف الحساب. حاول مرة أخرى.',
+        'tt': 'Аккаунтны бетереп булмады. Кабат сынагыз.',
+      });
+
+  String get pickupConfirmFailed => _t({
+        'ru': 'Не удалось подтвердить получение заказа',
+        'en': 'Could not confirm the order pickup',
+        'ar': 'تعذر تأكيد استلام الطلب',
+        'tt': 'Заказны алуны раслап булмады',
+      });
+
+  String get orderLoadFailed => _t({
+        'ru': 'Не удалось загрузить заказ',
+        'en': 'Could not load the order',
+        'ar': 'تعذر تحميل الطلب',
+        'tt': 'Заказны йөкләп булмады',
+      });
+
   // —— Auth extras ——
   String get errorTitle => _t({
         'ru': 'Ошибка',
@@ -1479,11 +1593,11 @@ class AppLocalizations {
         'tt': 'Ашамлыкларны яңартып булмады',
       });
 
-  String ordersLoadError(Object err) => _t({
-        'ru': 'Ошибка загрузки заказов: $err',
-        'en': 'Failed to load orders: $err',
-        'ar': 'فشل تحميل الطلبات: $err',
-        'tt': 'Заказларны йөкләү хатасы: $err',
+  String ordersLoadError(Object reason) => _t({
+        'ru': 'Ошибка загрузки заказов. $reason',
+        'en': 'Failed to load orders. $reason',
+        'ar': 'فشل تحميل الطلبات. $reason',
+        'tt': 'Заказларны йөкләү хатасы. $reason',
       });
 
   String get ordersRefreshError => _t({

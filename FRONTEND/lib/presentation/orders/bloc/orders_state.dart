@@ -6,11 +6,7 @@ class OrdersState extends Equatable {
   final String? error;
   final List<OrderModel> orders;
 
-  const OrdersState({
-    this.loading = false,
-    this.error,
-    this.orders = const [],
-  });
+  const OrdersState({this.loading = false, this.error, this.orders = const []});
 
   OrdersState copyWith({
     bool? loading,

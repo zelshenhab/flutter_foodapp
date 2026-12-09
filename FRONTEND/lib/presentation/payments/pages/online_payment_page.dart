@@ -13,6 +13,8 @@ import '../bloc/payment_event.dart';
 import '../bloc/payment_state.dart';
 import 'payment_failed_page.dart';
 import 'payment_success_page.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
+import 'package:flutter_foodapp/core/utils/money.dart';
 
 class OnlinePaymentPage extends StatefulWidget {
   final double amount;
@@ -44,7 +46,7 @@ class _OnlinePaymentPageState extends State<OnlinePaymentPage>
   bool _paymentPageOpened = false;
   bool _verificationTriggered = false;
 
-  String _money(double v) => '${v.toStringAsFixed(0)} ₽';
+  String _money(double v) => money(v);
 
   @override
   void initState() {
@@ -194,7 +196,7 @@ class _OnlinePaymentPageState extends State<OnlinePaymentPage>
                         const SizedBox(height: 12),
                         Text(
                           state.error!,
-                          style: const TextStyle(color: Colors.redAccent),
+                          style: const TextStyle(color: AppColors.error),
                         ),
                       ],
                     ],
@@ -209,15 +211,15 @@ class _OnlinePaymentPageState extends State<OnlinePaymentPage>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1A1A),
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF2A2A2A)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
           const Icon(
             Icons.restaurant,
-            color: Color.fromARGB(255, 199, 160, 34),
+            color: AppColors.accent,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -235,9 +237,9 @@ class _OnlinePaymentPageState extends State<OnlinePaymentPage>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1A1A),
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF2A2A2A)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -259,7 +261,7 @@ class _OnlinePaymentPageState extends State<OnlinePaymentPage>
           const SizedBox(height: 8),
           Text(
             l10n.onlineCardHint,
-            style: const TextStyle(color: Color(0xFFA7A7A7)),
+            style: const TextStyle(color: AppColors.textMuted),
           ),
         ],
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class PaymentInDevelopmentPage extends StatelessWidget {
   const PaymentInDevelopmentPage({super.key});
@@ -16,7 +17,7 @@ class PaymentInDevelopmentPage extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.construction,
-                  size: 64, color: Color.fromARGB(255, 236, 192, 48)),
+                  size: 64, color: AppColors.accent),
               const SizedBox(height: 16),
               Text(
                 l10n.paymentInDevTitle,
@@ -28,7 +29,7 @@ class PaymentInDevelopmentPage extends StatelessWidget {
               Text(
                 l10n.paymentInDevBody,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFFA7A7A7)),
+                style: const TextStyle(color: AppColors.textMuted),
               ),
             ],
           ),

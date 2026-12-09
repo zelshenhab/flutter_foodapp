@@ -4,6 +4,7 @@ import 'package:flutter_foodapp/core/auth/auth_session.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/presentation/auth/bloc/auth_bloc.dart';
 import 'package:flutter_foodapp/presentation/auth/pages/login_info_page.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 /// Subtle banner shown only for guests browsing the menu.
 class GuestBrowseBanner extends StatefulWidget {
@@ -39,10 +40,7 @@ class _GuestBrowseBannerState extends State<GuestBrowseBanner> {
       MaterialPageRoute(
         builder: (_) => authBloc == null
             ? const LoginInfoPage()
-            : BlocProvider.value(
-                value: authBloc,
-                child: const LoginInfoPage(),
-              ),
+            : BlocProvider.value(value: authBloc, child: const LoginInfoPage()),
       ),
     );
   }
@@ -56,25 +54,25 @@ class _GuestBrowseBannerState extends State<GuestBrowseBanner> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 10, 12),
         decoration: BoxDecoration(
-          color: const Color(0xFF1A1A1A),
+          color: AppColors.card,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF2A2A2A)),
+          border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
             const Icon(
               Icons.visibility_outlined,
               size: 20,
-              color: Color.fromARGB(255, 199, 160, 34),
+              color: AppColors.accent,
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 l10n.guestBrowseHint,
                 style: const TextStyle(
-                  color: Color(0xFFEDEDED),
+                  color: AppColors.text,
                   fontSize: 13,
                   height: 1.35,
                   fontWeight: FontWeight.w600,
@@ -86,7 +84,7 @@ class _GuestBrowseBannerState extends State<GuestBrowseBanner> {
               child: Text(
                 l10n.signIn,
                 style: const TextStyle(
-                  color: Color.fromARGB(255, 199, 160, 34),
+                  color: AppColors.accent,
                   fontWeight: FontWeight.w700,
                 ),
               ),

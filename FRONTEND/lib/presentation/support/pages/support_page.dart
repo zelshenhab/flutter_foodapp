@@ -6,6 +6,7 @@ import 'package:flutter_foodapp/core/utils/launchers.dart';
 import '../bloc/support_bloc.dart';
 import '../bloc/support_event.dart';
 import '../bloc/support_state.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class SupportPage extends StatelessWidget {
   const SupportPage({super.key});
@@ -60,7 +61,7 @@ class _SupportViewState extends State<_SupportView> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    const border = Color(0xFF2A2A2A);
+    const border = AppColors.border;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.support)),
@@ -202,7 +203,7 @@ class _SupportViewState extends State<_SupportView> {
 
   Widget _sectionCard({required String title, required Widget child}) {
     return Card(
-      color: const Color(0xFF1A1A1A),
+      color: AppColors.card,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
@@ -231,7 +232,7 @@ class _SupportViewState extends State<_SupportView> {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading:
-          Icon(icon, color: const Color.fromARGB(255, 199, 160, 34)),
+          Icon(icon, color: AppColors.accent),
       title: Text(title),
       subtitle: subtitle != null ? Text(subtitle) : null,
       trailing: const Icon(Icons.chevron_right),
@@ -249,23 +250,23 @@ class _SupportViewState extends State<_SupportView> {
       controller: c,
       maxLines: maxLines,
       onChanged: onChanged,
-      style: const TextStyle(color: Color(0xFFEDEDED)),
+      style: const TextStyle(color: AppColors.text),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFFA7A7A7)),
+        hintStyle: const TextStyle(color: AppColors.textMuted),
         filled: true,
-        fillColor: const Color(0xFF1E1E1E),
+        fillColor: AppColors.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 12,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF2A2A2A)),
+          borderSide: const BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF2A2A2A)),
+          borderSide: const BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -285,15 +286,15 @@ class _SupportViewState extends State<_SupportView> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E1E1E),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF2A2A2A)),
+        border: Border.all(color: AppColors.border),
       ),
       child: DropdownButton<String>(
         value: value,
         isExpanded: true,
         underline: const SizedBox(),
-        dropdownColor: const Color(0xFF1E1E1E),
+        dropdownColor: AppColors.surface,
         items: items
             .map((e) =>
                 DropdownMenuItem(value: e, child: Text(labelOf(e))))
@@ -313,15 +314,15 @@ class _FaqItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
-      collapsedIconColor: const Color(0xFFA7A7A7),
+      collapsedIconColor: AppColors.textMuted,
       iconColor: Theme.of(context).colorScheme.primary,
       title: Text(q, style: const TextStyle(fontWeight: FontWeight.w600)),
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(a, style: const TextStyle(color: Color(0xFFA7A7A7))),
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(a, style: const TextStyle(color: AppColors.textMuted)),
           ),
         ),
       ],

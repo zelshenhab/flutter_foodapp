@@ -3,7 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/auth/auth_session.dart';
 import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_toast.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/status_view.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/animations.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/login_required_dialog.dart';
 import 'package:flutter_foodapp/presentation/cart/widgets/loyalty_card.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/branch_selector.dart';
@@ -61,6 +64,19 @@ class _CartScaffold extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
 
+          if (state.isEmpty && state.error != null) {
+            return RefreshableStatus(
+              onRefresh: () async =>
+                  context.read<CartBloc>().add(const CartRefreshed()),
+              child: StatusView.error(
+                message: state.error!,
+                actionLabel: l10n.retry,
+                onAction: () =>
+                    context.read<CartBloc>().add(const CartRefreshed()),
+              ),
+            );
+          }
+
           if (state.isEmpty) {
             return const _EmptyCartBody();
           }
@@ -80,27 +96,46 @@ class _CartScaffold extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
                   children: [
-                    for (final ci in state.items)
-                      Dismissible(
-                        key: ValueKey(ci.item.id),
-                        direction: DismissDirection.endToStart,
-                        background: Container(
-                          alignment: Alignment.centerRight,
-                          padding: const EdgeInsets.only(right: 20),
-                          decoration: BoxDecoration(
-                            color: const Color.fromARGB(255, 255, 206, 44),
-                            borderRadius: BorderRadius.circular(12),
+                    for (final (i, ci) in state.items.indexed)
+                      FadeSlideIn(
+                        key: ValueKey('cart-${ci.item.id}'),
+                        index: i,
+                        child: Dismissible(
+                          key: ValueKey(ci.item.id),
+                          direction: DismissDirection.endToStart,
+                          background: Container(
+                            alignment: AlignmentDirectional.centerEnd,
+                            padding: const EdgeInsetsDirectional.only(end: 20),
+                            margin: const EdgeInsets.symmetric(vertical: 4),
+                            decoration: BoxDecoration(
+                              // Delete action uses the app's error red.
+                              color: AppColors.error.withValues(alpha: 0.9),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: Colors.white,
+                            ),
                           ),
-                          child:
-                              const Icon(Icons.delete, color: Colors.white),
+                          onDismissed: (_) {
+                            final bloc = context.read<CartBloc>();
+                            final removed = ci;
+                            bloc.add(CartItemRemoved(removed.item.id));
+                            // Swiped by mistake? Put it back with the same qty.
+                            AppToast.withAction(
+                              context,
+                              l10n.removedItem(removed.item.name),
+                              actionLabel: l10n.undo,
+                              onAction: () => bloc.add(
+                                CartItemAdded(
+                                  removed.item,
+                                  quantity: removed.qty,
+                                ),
+                              ),
+                            );
+                          },
+                          child: CartItemTile(cartItem: ci),
                         ),
-                        onDismissed: (_) {
-                          context
-                              .read<CartBloc>()
-                              .add(CartItemRemoved(ci.item.id));
-                          AppToast.info(context, l10n.removedItem(ci.item.name));
-                        },
-                        child: CartItemTile(cartItem: ci),
                       ),
                   ],
                 ),
@@ -109,10 +144,7 @@ class _CartScaffold extends StatelessWidget {
               const PromoField(),
               const LoyaltyCard(),
               const PaymentMethodSelector(),
-              SummaryPanel(
-                pickup: true,
-                pickupAddress: branch.fullAddress,
-              ),
+              SummaryPanel(pickup: true, pickupAddress: branch.fullAddress),
               const SizedBox(height: 80),
             ],
           );
@@ -182,14 +214,14 @@ class _EmptyCartBodyState extends State<_EmptyCartBody> {
             const Icon(
               Icons.shopping_cart_outlined,
               size: 48,
-              color: Color(0xFFA7A7A7),
+              color: AppColors.textMuted,
             ),
             const SizedBox(height: 12),
             Text(
               l10n.guestCartHint,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                color: Color(0xFFEDEDED),
+                color: AppColors.text,
                 height: 1.4,
                 fontWeight: FontWeight.w600,
               ),
@@ -207,16 +239,9 @@ class _EmptyCartBodyState extends State<_EmptyCartBody> {
       );
     }
 
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.shopping_cart_outlined,
-              size: 48, color: Color(0xFFA7A7A7)),
-          const SizedBox(height: 8),
-          Text(l10n.cartEmpty),
-        ],
-      ),
+    return StatusView(
+      icon: Icons.shopping_cart_outlined,
+      message: l10n.cartEmpty,
     );
   }
 }

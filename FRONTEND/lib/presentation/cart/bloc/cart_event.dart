@@ -23,11 +23,7 @@ class CartAddItem extends CartEvent {
   final int itemId;
   final int quantity;
   final List<int>? optionIds;
-  const CartAddItem({
-    required this.itemId,
-    this.quantity = 1,
-    this.optionIds,
-  });
+  const CartAddItem({required this.itemId, this.quantity = 1, this.optionIds});
   @override
   List<Object?> get props => [itemId, quantity, optionIds];
 }

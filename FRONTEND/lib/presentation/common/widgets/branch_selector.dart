@@ -4,6 +4,7 @@ import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
 import 'package:flutter_foodapp/core/branches/restaurant_branch.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:maps_launcher/maps_launcher.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 Future<void> showBranchPicker(BuildContext context) async {
   final l10n = context.l10n;
@@ -12,7 +13,7 @@ Future<void> showBranchPicker(BuildContext context) async {
 
   await showModalBottomSheet<void>(
     context: context,
-    backgroundColor: const Color(0xFF1A1A1A),
+    backgroundColor: AppColors.card,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -40,7 +41,7 @@ Future<void> showBranchPicker(BuildContext context) async {
                     branch.id == currentId
                         ? Icons.radio_button_checked
                         : Icons.radio_button_off,
-                    color: const Color.fromARGB(255, 199, 160, 34),
+                    color: AppColors.accent,
                   ),
                   title: Text(
                     branch.name,
@@ -48,14 +49,15 @@ Future<void> showBranchPicker(BuildContext context) async {
                   ),
                   subtitle: Text(
                     branch.street,
-                    style: const TextStyle(color: Color(0xFFA7A7A7)),
+                    style: const TextStyle(color: AppColors.textMuted),
                   ),
                   trailing: IconButton(
                     tooltip: l10n.openInMaps,
-                    icon: const Icon(Icons.map_outlined,
-                        color: Color(0xFFA7A7A7)),
-                    onPressed: () =>
-                        MapsLauncher.launchQuery(branch.mapQuery),
+                    icon: const Icon(
+                      Icons.map_outlined,
+                      color: AppColors.textMuted,
+                    ),
+                    onPressed: () => MapsLauncher.launchQuery(branch.mapQuery),
                   ),
                   onTap: () async {
                     await cubit.select(branch.id);
@@ -78,10 +80,10 @@ class BranchSelectorTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const muted = Color(0xFFA7A7A7);
-    const chipBg = Color(0xFF1E1E1E);
-    const border = Color(0xFF2A2A2A);
-    const accent = Color.fromARGB(255, 199, 160, 34);
+    const muted = AppColors.textMuted;
+    const chipBg = AppColors.surface;
+    const border = AppColors.border;
+    const accent = AppColors.accent;
 
     return BlocBuilder<BranchCubit, RestaurantBranch>(
       builder: (context, branch) {
@@ -89,8 +91,7 @@ class BranchSelectorTile extends StatelessWidget {
           return GestureDetector(
             onTap: () => showBranchPicker(context),
             child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: chipBg,
                 borderRadius: BorderRadius.circular(12),
@@ -99,8 +100,11 @@ class BranchSelectorTile extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.location_on_outlined,
-                      size: 16, color: muted),
+                  const Icon(
+                    Icons.location_on_outlined,
+                    size: 16,
+                    color: muted,
+                  ),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
@@ -111,8 +115,11 @@ class BranchSelectorTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(Icons.keyboard_arrow_down,
-                      size: 16, color: accent),
+                  const Icon(
+                    Icons.keyboard_arrow_down,
+                    size: 16,
+                    color: accent,
+                  ),
                 ],
               ),
             ),
@@ -125,10 +132,7 @@ class BranchSelectorTile extends StatelessWidget {
             branch.name,
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-          subtitle: Text(
-            branch.street,
-            style: const TextStyle(color: muted),
-          ),
+          subtitle: Text(branch.street, style: const TextStyle(color: muted)),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => showBranchPicker(context),
         );

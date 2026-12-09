@@ -4,6 +4,7 @@ import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/utils/money.dart';
 import '../bloc/cart_bloc.dart';
 import '../bloc/cart_state.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class SummaryPanel extends StatelessWidget {
   final bool pickup;
@@ -36,7 +37,7 @@ class SummaryPanel extends StatelessWidget {
                 _row(l10n.discount, '-${money(state.discount)}'),
               if (!pickup && state.deliveryFee > 0)
                 _row(l10n.serviceFee, money(state.deliveryFee)),
-              const Divider(color: Color(0xFF2A2A2A)),
+              const Divider(color: AppColors.border),
               _row(l10n.total, money(state.total), bold: true),
             ],
           ),
@@ -71,18 +72,15 @@ class SummaryPanel extends StatelessWidget {
 
   Widget _infoChip(String text) {
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: const Color(0xFF1E1E1E),
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFF2A2A2A)),
+          border: Border.all(color: AppColors.border),
         ),
-        child: Text(
-          text,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
+        child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
       ),
     );
   }

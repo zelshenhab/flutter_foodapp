@@ -4,21 +4,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/services/notification_service.dart';
+import 'package:flutter_foodapp/core/utils/api_error.dart';
 import 'package:flutter_foodapp/core/utils/money.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_toast.dart';
 import '../../../repos/orders_repository.dart';
 import '../bloc/orders_bloc.dart';
 import '../bloc/orders_event.dart';
 import '../models/order_model.dart';
+import '../widgets/order_card.dart' show OrderStatusChip;
 import '../widgets/order_item_row.dart';
+import 'package:flutter_foodapp/core/utils/date_format.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class OrderDetailsPage extends StatefulWidget {
   final OrderModel order;
 
-  const OrderDetailsPage({
-    super.key,
-    required this.order,
-  });
+  const OrderDetailsPage({super.key, required this.order});
 
   @override
   State<OrderDetailsPage> createState() => _OrderDetailsPageState();
@@ -79,13 +80,27 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
         if (initial || !silent) loading = false;
       });
 
-      _maybeNotifyReady(previous: previous, next: result.status, orderId: result.id);
+      _maybeNotifyReady(
+        previous: previous,
+        next: result.status,
+        orderId: result.id,
+      );
       _patchParentBloc(result);
       _startPollingIfNeeded(result.status);
     } catch (e) {
       debugPrint('❌ OrderDetails error: $e');
       if (!mounted) return;
-      if (initial) setState(() => loading = false);
+      if (initial) {
+        setState(() => loading = false);
+        // We still show the summary we already have, but tell the user the
+        // details could not be refreshed.
+        AppToast.error(
+          context,
+          friendlyError(e, fallback: context.l10n.orderLoadFailed),
+        );
+      } else if (!silent) {
+        AppToast.error(context, friendlyError(e));
+      }
     } finally {
       _polling = false;
     }
@@ -109,8 +124,8 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   void _patchParentBloc(OrderModel order) {
     try {
       context.read<OrdersBloc>().add(
-            OrderStatusPatched(order.id, order.status),
-          );
+        OrderStatusPatched(order.id, order.status),
+      );
     } catch (_) {
       // Details can be opened without a parent OrdersBloc.
     }
@@ -120,18 +135,19 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
     final l10n = context.l10n;
 
     try {
-      context.read<OrdersBloc>().add(OrderPickupConfirmed(order.id));
-    } catch (_) {
-      try {
-        await _repo.confirmPickup(order.id);
-      } catch (e) {
-        if (!mounted) return;
-        AppToast.error(context, l10n.ordersRefreshError);
-        return;
-      }
+      await _repo.confirmPickup(order.id);
+    } catch (e) {
+      debugPrint('❌ Confirm pickup error: $e');
+      if (!mounted) return;
+      AppToast.error(
+        context,
+        friendlyError(e, fallback: l10n.pickupConfirmFailed),
+      );
+      return;
     }
 
     if (!mounted) return;
+    _patchParentBloc(order.copyWith(status: 'completed'));
     AppToast.success(context, l10n.enjoyMeal);
     Navigator.pop(context);
   }
@@ -140,12 +156,9 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final order = fullOrder ?? widget.order;
-    final statusLabel = l10n.statusText(order.status);
 
     if (loading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return Scaffold(
@@ -155,7 +168,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () => _loadOrder(silent: true),
+          onRefresh: () => _loadOrder(),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
@@ -173,30 +186,18 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            _dateTimeString(order.createdAt),
-                            style: const TextStyle(color: Color(0xFFA7A7A7)),
+                            formatDateTime(order.createdAt),
+                            style: const TextStyle(color: AppColors.textMuted),
                           ),
                         ],
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1E1E1E),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFF2A2A2A)),
-                      ),
-                      child: Text(
-                        statusLabel,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ),
+                    OrderStatusChip(status: order.status),
                   ],
                 ),
               ),
               if (order.addressText.isNotEmpty) ...[
-                const Divider(color: Color(0xFF2A2A2A)),
+                const Divider(color: AppColors.border),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: Row(
@@ -205,7 +206,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                       const Icon(
                         Icons.location_on_outlined,
                         size: 20,
-                        color: Color.fromARGB(255, 199, 160, 34),
+                        color: AppColors.accent,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -223,7 +224,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                             Text(
                               order.addressText,
                               style: const TextStyle(
-                                color: Color(0xFFA7A7A7),
+                                color: AppColors.textMuted,
                                 height: 1.35,
                               ),
                             ),
@@ -234,7 +235,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                   ),
                 ),
               ],
-              const Divider(color: Color(0xFF2A2A2A)),
+              const Divider(color: AppColors.border),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                 child: Text(
@@ -252,8 +253,10 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                 )
               else
                 Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   child: Column(
                     children: order.items
                         .map(
@@ -265,7 +268,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                         .toList(),
                   ),
                 ),
-              const Divider(color: Color(0xFF2A2A2A)),
+              const Divider(color: AppColors.border),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 child: Column(
@@ -275,7 +278,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                       _row(l10n.serviceFee, money(order.deliveryFee)),
                     if (order.discount > 0)
                       _row(l10n.discount, '-${money(order.discount)}'),
-                    const Divider(color: Color(0xFF2A2A2A)),
+                    const Divider(color: AppColors.border),
                     _row(l10n.total, money(order.total), bold: true),
                   ],
                 ),
@@ -324,12 +327,5 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
     );
   }
 
-  String _dateTimeString(DateTime dt) {
-    final d = dt.day.toString().padLeft(2, '0');
-    final m = dt.month.toString().padLeft(2, '0');
-    final y = dt.year.toString();
-    final hh = dt.hour.toString().padLeft(2, '0');
-    final mm = dt.minute.toString().padLeft(2, '0');
-    return '$d.$m.$y • $hh:$mm';
-  }
+
 }

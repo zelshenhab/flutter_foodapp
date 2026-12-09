@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
@@ -7,7 +8,6 @@ import 'package:flutter_foodapp/presentation/auth/bloc/auth_bloc.dart';
 import 'package:flutter_foodapp/presentation/auth/bloc/auth_event.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_toast.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/branch_selector.dart';
-import 'package:flutter_foodapp/presentation/profile/widgets/bonuses_card.dart';
 import 'package:flutter_foodapp/presentation/promos/pages/promotions_page.dart';
 
 import '../../orders/pages/orders_page.dart';
@@ -17,6 +17,8 @@ import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
 import '../bloc/profile_state.dart';
 import '../widgets/profile_header.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../common/widgets/status_view.dart';
 import '../widgets/profile_section_card.dart';
 import '../widgets/settings_tile_switch.dart';
 import '../widgets/settings_tile_language.dart';
@@ -45,10 +47,14 @@ class ProfilePage extends StatelessWidget {
           }
 
           if (state.error != null && state.name.isEmpty) {
-            return Center(
-              child: Text(
-                state.error!,
-                style: const TextStyle(color: Colors.redAccent),
+            return RefreshableStatus(
+              onRefresh: () async =>
+                  context.read<ProfileBloc>().add(const ProfileStarted()),
+              child: StatusView.error(
+                message: state.error!,
+                actionLabel: l10n.retry,
+                onAction: () =>
+                    context.read<ProfileBloc>().add(const ProfileStarted()),
               ),
             );
           }
@@ -75,8 +81,11 @@ class ProfilePage extends StatelessWidget {
                 ProfileHeader(
                   profile: headerProfile,
                   onEdit: () => _showEditDataSheet(context, name, email),
+                  onViewPromos: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const PromotionsPage()),
+                  ),
                 ),
-                _BonusesCardShim(),
                 const SizedBox(height: 8),
                 ProfileSectionCard(
                   title: l10n.myData,
@@ -91,7 +100,7 @@ class ProfilePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Align(
-                      alignment: Alignment.centerRight,
+                      alignment: AlignmentDirectional.centerEnd,
                       child: TextButton.icon(
                         onPressed: () =>
                             _showEditDataSheet(context, name, email),
@@ -107,7 +116,7 @@ class ProfilePage extends StatelessWidget {
                   children: [
                     ListTile(
                       leading: const Icon(Icons.history,
-                          color: Color.fromARGB(255, 199, 160, 34)),
+                          color: AppColors.accent),
                       title: Text(l10n.viewOrders),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {
@@ -145,7 +154,7 @@ class ProfilePage extends StatelessWidget {
                   children: [
                     ListTile(
                       leading: const Icon(Icons.support_agent,
-                          color: Color.fromARGB(255, 199, 160, 34)),
+                          color: AppColors.accent),
                       title: Text(l10n.contactSupport),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {
@@ -164,7 +173,7 @@ class ProfilePage extends StatelessWidget {
                   title: l10n.account,
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.logout, color: Colors.orange),
+                      leading: const Icon(Icons.logout, color: AppColors.accent),
                       title: Text(l10n.logout),
                       onTap: () {
                         context.read<AuthBloc>().add(AuthLogoutRequested());
@@ -176,7 +185,7 @@ class ProfilePage extends StatelessWidget {
                       },
                     ),
                     ListTile(
-                      leading: const Icon(Icons.delete, color: Colors.red),
+                      leading: const Icon(Icons.delete_outline, color: AppColors.error),
                       title: Text(l10n.deleteAccount),
                       onTap: () {
                         showDialog(
@@ -190,22 +199,14 @@ class ProfilePage extends StatelessWidget {
                                 child: Text(context.l10n.cancel),
                               ),
                               TextButton(
-                                onPressed: () {
+                                onPressed: () async {
                                   Navigator.pop(context);
-
-                                  context
-                                      .read<AuthBloc>()
-                                      .add(AuthDeleteAccountRequested());
-
-                                  Navigator.of(context)
-                                      .pushNamedAndRemoveUntil(
-                                    '/login',
-                                    (route) => false,
-                                  );
+                                  await _deleteAccount(context);
                                 },
                                 child: Text(
                                   l10n.delete,
-                                  style: const TextStyle(color: Colors.red),
+                                  style:
+                                      const TextStyle(color: AppColors.error),
                                 ),
                               ),
                             ],
@@ -223,6 +224,37 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
+  /// Waits for the server before leaving the screen, so a failed delete
+  /// doesn't look like a successful one.
+  Future<void> _deleteAccount(BuildContext context) async {
+    final l10n = context.l10n;
+    final navigator = Navigator.of(context);
+    final completer = Completer<bool>();
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: Center(child: CircularProgressIndicator()),
+      ),
+    );
+
+    context
+        .read<AuthBloc>()
+        .add(AuthDeleteAccountRequested(completer: completer));
+    final ok = await completer.future;
+
+    navigator.pop(); // close progress dialog
+    if (!context.mounted) return;
+
+    if (ok) {
+      navigator.pushNamedAndRemoveUntil('/login', (route) => false);
+    } else {
+      AppToast.error(context, l10n.deleteAccountFailed);
+    }
+  }
+
   void _showEditDataSheet(
     BuildContext context,
     String currentName,
@@ -234,11 +266,11 @@ class ProfilePage extends StatelessWidget {
     final emailCtrl =
         TextEditingController(text: currentEmail != '-' ? currentEmail : '');
 
-    const fieldBg = Color(0xFF1E1E1E);
+    const fieldBg = AppColors.surface;
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF1A1A1A),
+      backgroundColor: AppColors.card,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -263,7 +295,7 @@ class ProfilePage extends StatelessWidget {
               _buildLabel(l10n.name),
               TextField(
                 controller: nameCtrl,
-                style: const TextStyle(color: Color(0xFFEDEDED)),
+                style: const TextStyle(color: AppColors.text),
                 decoration: _inputDecoration(l10n.enterName, fieldBg),
               ),
               const SizedBox(height: 12),
@@ -271,7 +303,7 @@ class ProfilePage extends StatelessWidget {
               TextField(
                 controller: emailCtrl,
                 keyboardType: TextInputType.emailAddress,
-                style: const TextStyle(color: Color(0xFFEDEDED)),
+                style: const TextStyle(color: AppColors.text),
                 decoration: _inputDecoration('john@mail.ru', fieldBg),
               ),
               const SizedBox(height: 16),
@@ -306,7 +338,7 @@ class ProfilePage extends StatelessWidget {
   }
 
   Widget _buildLabel(String text) => Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: Text(
           text,
           style: const TextStyle(
@@ -317,10 +349,10 @@ class ProfilePage extends StatelessWidget {
       );
 
   InputDecoration _inputDecoration(String hint, Color fieldBg) {
-    const borderColor = Color(0xFF2A2A2A);
+    const borderColor = AppColors.border;
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFFA7A7A7)),
+      hintStyle: const TextStyle(color: AppColors.textMuted),
       filled: true,
       fillColor: fieldBg,
       contentPadding:
@@ -332,22 +364,8 @@ class ProfilePage extends StatelessWidget {
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide:
-            const BorderSide(color: Color.fromARGB(255, 199, 160, 34)),
+            const BorderSide(color: AppColors.accent),
       ),
-    );
-  }
-}
-
-class _BonusesCardShim extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return BonusesCard(
-      onViewPromos: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const PromotionsPage()),
-        );
-      },
     );
   }
 }

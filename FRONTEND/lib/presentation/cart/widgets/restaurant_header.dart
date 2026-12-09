@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class RestaurantHeader extends StatelessWidget {
   final bool showName;
@@ -24,12 +25,14 @@ class RestaurantHeader extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: const Color(0xFF1E1E1E),
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFF2A2A2A)),
+                border: Border.all(color: AppColors.border),
               ),
-              child: Text(l10n.pickup,
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              child: Text(
+                l10n.pickup,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
             const SizedBox(width: 10),
           ],
@@ -38,12 +41,16 @@ class RestaurantHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (showName)
-                  Text(l10n.appName,
-                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(
+                    l10n.appName,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
                 if (pickupAddress != null) ...[
                   const SizedBox(height: 4),
-                  Text(pickupAddress!,
-                      style: const TextStyle(color: Color(0xFFA7A7A7))),
+                  Text(
+                    pickupAddress!,
+                    style: const TextStyle(color: AppColors.textMuted),
+                  ),
                 ],
               ],
             ),

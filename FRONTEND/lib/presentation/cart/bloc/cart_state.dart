@@ -8,15 +8,15 @@ class CartState extends Equatable {
   final String? error;
   final List<CartItem> items;
   final double subtotal;
-  final double discount;        // Promo discount
-  final double pointsDiscount;  // Loyalty points discount
+  final double discount; // Promo discount
+  final double pointsDiscount; // Loyalty points discount
   final double deliveryFee;
   final double total;
   final String? promoCode;
   final String? promoError;
   final bool promoApplying;
-  final int? appliedPoints;     // Points used in this cart
-  final int? availablePoints;   // User's total available points
+  final int? appliedPoints; // Points used in this cart
+  final int? availablePoints; // User's total available points
   final PaymentMethod paymentMethod;
 
   const CartState({
@@ -37,9 +37,10 @@ class CartState extends Equatable {
   });
 
   bool get isEmpty => items.isEmpty;
-  bool get hasValidPromo => promoCode != null && discount > 0 && promoError == null;
+  bool get hasValidPromo =>
+      promoCode != null && discount > 0 && promoError == null;
   bool get hasPointsDiscount => pointsDiscount > 0;
-  
+
   double get grandTotal => total;
   double get subtotalAfterPromo => subtotal - discount;
   int get maxRedeemablePoints => (subtotalAfterPromo * 0.3).floor();
@@ -53,8 +54,10 @@ class CartState extends Equatable {
     double? pointsDiscount,
     double? deliveryFee,
     double? total,
-    String? promoCode,
-    String? promoError,
+    // Object? + sentinel so callers can explicitly set these back to null
+    // (e.g. after removing a promo code the server returns promoCode: null).
+    Object? promoCode = _keep,
+    Object? promoError = _keep,
     bool? promoApplying,
     int? appliedPoints,
     int? availablePoints,
@@ -69,8 +72,12 @@ class CartState extends Equatable {
       pointsDiscount: pointsDiscount ?? this.pointsDiscount,
       deliveryFee: deliveryFee ?? this.deliveryFee,
       total: total ?? this.total,
-      promoCode: promoCode ?? this.promoCode,
-      promoError: promoError ?? this.promoError,
+      promoCode: identical(promoCode, _keep)
+          ? this.promoCode
+          : promoCode as String?,
+      promoError: identical(promoError, _keep)
+          ? this.promoError
+          : promoError as String?,
       promoApplying: promoApplying ?? this.promoApplying,
       appliedPoints: appliedPoints ?? this.appliedPoints,
       availablePoints: availablePoints ?? this.availablePoints,
@@ -80,19 +87,21 @@ class CartState extends Equatable {
 
   @override
   List<Object?> get props => [
-        loading,
-        error,
-        items,
-        subtotal,
-        discount,
-        pointsDiscount,
-        deliveryFee,
-        total,
-        promoCode,
-        promoError,
-        promoApplying,
-        appliedPoints,
-        availablePoints,
-        paymentMethod,
-      ];
+    loading,
+    error,
+    items,
+    subtotal,
+    discount,
+    pointsDiscount,
+    deliveryFee,
+    total,
+    promoCode,
+    promoError,
+    promoApplying,
+    appliedPoints,
+    availablePoints,
+    paymentMethod,
+  ];
 }
+
+const Object _keep = Object();

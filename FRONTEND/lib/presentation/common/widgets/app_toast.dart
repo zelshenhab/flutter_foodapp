@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 enum AppToastType { error, success, info }
 
@@ -20,11 +21,31 @@ class AppToast {
     show(context, message, type: AppToastType.info);
   }
 
+  /// Info toast with an action button (e.g. "Undo").
+  static void withAction(
+    BuildContext context,
+    String message, {
+    required String actionLabel,
+    required VoidCallback onAction,
+    Duration duration = const Duration(seconds: 4),
+  }) {
+    show(
+      context,
+      message,
+      type: AppToastType.info,
+      duration: duration,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    );
+  }
+
   static void show(
     BuildContext context,
     String message, {
     AppToastType type = AppToastType.error,
     Duration duration = const Duration(seconds: 3),
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
     final text = message.trim();
     if (text.isEmpty) return;
@@ -41,6 +62,8 @@ class AppToast {
         type: type,
         duration: duration,
         onDismiss: dismiss,
+        actionLabel: actionLabel,
+        onAction: onAction,
       ),
     );
 
@@ -57,6 +80,8 @@ class AppToast {
 class _TopToastHost extends StatefulWidget {
   const _TopToastHost({
     required this.message,
+    this.actionLabel,
+    this.onAction,
     required this.type,
     required this.duration,
     required this.onDismiss,
@@ -66,6 +91,8 @@ class _TopToastHost extends StatefulWidget {
   final AppToastType type;
   final Duration duration;
   final VoidCallback onDismiss;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   State<_TopToastHost> createState() => _TopToastHostState();
@@ -79,8 +106,8 @@ class _TopToastHostState extends State<_TopToastHost>
   Timer? _autoClose;
   bool _closing = false;
 
-  static const _accent = Color.fromARGB(255, 199, 160, 34);
-  static const _text = Color(0xFFEDEDED);
+  static const _accent = AppColors.accent;
+  static const _text = AppColors.text;
 
   @override
   void initState() {
@@ -90,14 +117,14 @@ class _TopToastHostState extends State<_TopToastHost>
       duration: const Duration(milliseconds: 280),
       reverseDuration: const Duration(milliseconds: 220),
     );
-    _slide = Tween<Offset>(
-      begin: const Offset(0, -1.2),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    ));
+    _slide = Tween<Offset>(begin: const Offset(0, -1.2), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          ),
+        );
     _fade = CurvedAnimation(
       parent: _controller,
       curve: Curves.easeOut,
@@ -125,9 +152,9 @@ class _TopToastHostState extends State<_TopToastHost>
   Color get _iconColor {
     switch (widget.type) {
       case AppToastType.error:
-        return const Color(0xFFFF6B6B);
+        return AppColors.error;
       case AppToastType.success:
-        return const Color(0xFF4CAF50);
+        return AppColors.success;
       case AppToastType.info:
         return _accent;
     }
@@ -147,9 +174,9 @@ class _TopToastHostState extends State<_TopToastHost>
   Color get _glow {
     switch (widget.type) {
       case AppToastType.error:
-        return const Color(0xFFFF6B6B).withValues(alpha: 0.18);
+        return AppColors.error.withValues(alpha: 0.18);
       case AppToastType.success:
-        return const Color(0xFF4CAF50).withValues(alpha: 0.18);
+        return AppColors.success.withValues(alpha: 0.18);
       case AppToastType.info:
         return _accent.withValues(alpha: 0.18);
     }
@@ -162,7 +189,7 @@ class _TopToastHostState extends State<_TopToastHost>
     return Positioned(
       top: 0,
       left: 0,
-      right: 0,
+      right: 0, // full width — symmetric, fine for RTL
       child: Material(
         color: Colors.transparent,
         child: SlideTransition(
@@ -180,9 +207,9 @@ class _TopToastHostState extends State<_TopToastHost>
                 },
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1A1A1A),
+                    color: AppColors.card,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFF2A2A2A)),
+                    border: Border.all(color: AppColors.border),
                     boxShadow: [
                       BoxShadow(
                         color: _glow,
@@ -226,18 +253,34 @@ class _TopToastHostState extends State<_TopToastHost>
                           ),
                         ),
                         const SizedBox(width: 8),
-                        InkWell(
-                          onTap: _close,
-                          borderRadius: BorderRadius.circular(8),
-                          child: const Padding(
-                            padding: EdgeInsets.all(4),
-                            child: Icon(
-                              Icons.close_rounded,
-                              size: 18,
-                              color: Color(0xFFA7A7A7),
+                        if (widget.actionLabel != null &&
+                            widget.onAction != null)
+                          TextButton(
+                            onPressed: () {
+                              widget.onAction!();
+                              _close();
+                            },
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 36),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                            ),
+                            child: Text(widget.actionLabel!),
+                          )
+                        else
+                          InkWell(
+                            onTap: _close,
+                            borderRadius: BorderRadius.circular(8),
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: AppColors.textMuted,
+                              ),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ),

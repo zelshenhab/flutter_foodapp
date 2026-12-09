@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'core/theme/app_colors.dart';
+import 'core/theme/app_theme.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_foodapp/core/services/vpn_service.dart';
 import 'core/l10n/app_localizations.dart';
@@ -22,6 +27,8 @@ final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Date names (months, etc.) for ru/en/ar used by core/utils/date_format.dart
+  await initializeDateFormatting();
 
   setupInterceptors(navigatorKey: appNavigatorKey);
 
@@ -61,11 +68,6 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const bg = Color(0xFF121212);
-    const surface = Color(0xFF1E1E1E);
-    const text = Color(0xFFEDEDED);
-    const accent = Color.fromARGB(255, 199, 160, 34);
-
     return BlocBuilder<LocaleCubit, Locale>(
       builder: (context, locale) {
         return MaterialApp(
@@ -87,36 +89,7 @@ class MyApp extends StatelessWidget {
             '/login': (_) => const LoginInfoPage(),
             '/home': (_) => const AppShell(),
           },
-          theme: ThemeData.dark().copyWith(
-            scaffoldBackgroundColor: bg,
-            cardColor: const Color(0xFF1A1A1A),
-            colorScheme: const ColorScheme.dark(
-              primary: accent,
-              secondary: accent,
-              surface: surface,
-            ),
-            appBarTheme: const AppBarTheme(
-              backgroundColor: bg,
-              elevation: 0,
-              titleTextStyle: TextStyle(
-                color: text,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
-              iconTheme: IconThemeData(color: text),
-            ),
-            bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-              backgroundColor: surface,
-              selectedItemColor: accent,
-              unselectedItemColor: Colors.grey,
-              type: BottomNavigationBarType.fixed,
-              showUnselectedLabels: false,
-            ),
-            textTheme: ThemeData.dark().textTheme.apply(
-                  bodyColor: text,
-                  displayColor: text,
-                ),
-          ),
+          theme: buildAppTheme(),
           home: const SplashScreen(),
         );
       },
@@ -134,7 +107,6 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> {
   bool _isChecking = true;
-  bool _showVpnDialog = false;
 
   @override
   void initState() {
@@ -143,30 +115,34 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _initialize() async {
-    // First, check network status
-    final networkStatus = await VpnService.checkNetworkStatus();
+    // dart:io DNS lookups are not available on web — skip the check there.
+    if (kIsWeb) {
+      await _navigateToNextScreen();
+      return;
+    }
+
+    Map<String, bool> networkStatus;
+    try {
+      networkStatus = await VpnService.checkNetworkStatus();
+    } catch (e) {
+      debugPrint('Network check failed: $e');
+      networkStatus = const {'canReachSupabase': false, 'isVpn': false};
+    }
 
     if (!mounted) return;
 
-    // If no internet or VPN issue, show dialog
-    if (!networkStatus['canReachSupabase']!) {
-      setState(() {
-        _isChecking = false;
-        _showVpnDialog = true;
+    // Server not reachable (no internet / blocked) → show the help dialog.
+    // Note: before, the dialog was only triggered from didChangeDependencies,
+    // which does not run after setState — so users got stuck on a blank
+    // splash. An active VPN that *can* reach the server is fine: continue.
+    if (networkStatus['canReachSupabase'] != true) {
+      setState(() => _isChecking = false);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showVpnRequiredDialog();
       });
       return;
     }
 
-    // If VPN is active, show info dialog (optional)
-    if (networkStatus['isVpn']!) {
-      setState(() {
-        _isChecking = false;
-        _showVpnDialog = true;
-      });
-      return;
-    }
-
-    // Proceed with normal flow
     await _navigateToNextScreen();
   }
 
@@ -213,9 +189,9 @@ class _SplashScreenState extends State<SplashScreen> {
           title: Row(
             children: [
               const Icon(Icons.warning_amber_rounded,
-                  color: Colors.orange, size: 28),
+                  color: AppColors.accent, size: 28),
               const SizedBox(width: 12),
-              Text(l10n.vpnRequired),
+              Flexible(child: Text(l10n.vpnRequired)),
             ],
           ),
           content: Column(
@@ -231,21 +207,21 @@ class _SplashScreenState extends State<SplashScreen> {
                 l10n.vpnCheckHint,
                 style: const TextStyle(
                   fontSize: 13,
-                  color: Colors.grey,
+                  color: AppColors.textMuted,
                 ),
               ),
               const SizedBox(height: 8),
               Row(
                 children: [
                   const Icon(Icons.check_circle_outline,
-                      size: 16, color: Colors.grey),
+                      size: 16, color: AppColors.textMuted),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       l10n.vpnCheckInternet,
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Colors.grey,
+                        color: AppColors.textMuted,
                       ),
                     ),
                   ),
@@ -255,14 +231,14 @@ class _SplashScreenState extends State<SplashScreen> {
               Row(
                 children: [
                   const Icon(Icons.check_circle_outline,
-                      size: 16, color: Colors.grey),
+                      size: 16, color: AppColors.textMuted),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       l10n.vpnEnableRestart,
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Colors.grey,
+                        color: AppColors.textMuted,
                       ),
                     ),
                   ),
@@ -272,14 +248,14 @@ class _SplashScreenState extends State<SplashScreen> {
               Row(
                 children: [
                   const Icon(Icons.check_circle_outline,
-                      size: 16, color: Colors.grey),
+                      size: 16, color: AppColors.textMuted),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       l10n.vpnTryLater,
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Colors.grey,
+                        color: AppColors.textMuted,
                       ),
                     ),
                   ),
@@ -292,32 +268,26 @@ class _SplashScreenState extends State<SplashScreen> {
               onPressed: () {
                 // Try again
                 Navigator.pop(context);
-                setState(() {
-                  _isChecking = true;
-                  _showVpnDialog = false;
-                });
+                setState(() => _isChecking = true);
                 _initialize();
               },
               child: Text(l10n.checkAgain),
             ),
             ElevatedButton.icon(
               onPressed: () {
-                // Close app
                 Navigator.pop(context);
-                // Optionally show a message before closing
-                AppToast.info(context, l10n.pleaseEnableVpnRestart);
-                // Delay exit to show snackbar
+                AppToast.info(this.context, l10n.pleaseEnableVpnRestart);
+                // Android can close the app; iOS does not allow it, so the
+                // user just sees the hint and the retry button below.
                 Future.delayed(const Duration(seconds: 1), () {
-                  if (!context.mounted) return;
-                  // For Android
-                  if (Navigator.canPop(context)) {
-                    Navigator.pop(context);
+                  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+                    SystemNavigator.pop();
                   }
-                  // For iOS, we can't force close, but we can show alert
                 });
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
+                backgroundColor: AppColors.error,
+                foregroundColor: Colors.white,
               ),
               icon: const Icon(Icons.close),
               label: Text(l10n.closeApp),
@@ -329,22 +299,10 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Show VPN dialog if needed
-    if (_showVpnDialog) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _showVpnRequiredDialog();
-      });
-      _showVpnDialog = false; // Prevent multiple dialogs
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      backgroundColor: const Color(0xFF121212),
+      backgroundColor: AppColors.background,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -353,7 +311,7 @@ class _SplashScreenState extends State<SplashScreen> {
             Text(
               l10n.appName,
               style: const TextStyle(
-                color: Color.fromARGB(255, 199, 160, 34),
+                color: AppColors.accent,
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
               ),
@@ -362,29 +320,34 @@ class _SplashScreenState extends State<SplashScreen> {
             Text(
               l10n.foodDelivery,
               style: const TextStyle(
-                color: Colors.grey,
+                color: AppColors.textMuted,
                 fontSize: 14,
               ),
             ),
             const SizedBox(height: 40),
             if (_isChecking) ...[
               const CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  Color.fromARGB(255, 199, 160, 34),
-                ),
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.accent),
               ),
               const SizedBox(height: 16),
               Text(
                 l10n.checkingConnection,
                 style: const TextStyle(
-                  color: Colors.grey,
+                  color: AppColors.textMuted,
                   fontSize: 14,
                 ),
               ),
             ],
-            if (_showVpnDialog) ...[
-              // Auto-show dialog when _showVpnDialog is true
-              // We use a callback to show it after build
+            if (!_isChecking) ...[
+              // Visible behind/after the dialog so the screen is never blank.
+              TextButton.icon(
+                onPressed: () {
+                  setState(() => _isChecking = true);
+                  _initialize();
+                },
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(l10n.checkAgain),
+              ),
             ],
           ],
         ),

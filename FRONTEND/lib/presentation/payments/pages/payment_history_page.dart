@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
+import 'package:flutter_foodapp/core/utils/date_format.dart';
+import 'package:flutter_foodapp/core/utils/money.dart';
 
 enum PaymentStatus { success, failed, pending }
 
@@ -79,56 +82,51 @@ class _PaymentTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final dateStr =
-        '${p.createdAt.day.toString().padLeft(2, '0')}.${p.createdAt.month.toString().padLeft(2, '0')}.${p.createdAt.year} '
-        '• ${p.createdAt.hour.toString().padLeft(2, '0')}:${p.createdAt.minute.toString().padLeft(2, '0')}';
+    final dateStr = formatDateTime(p.createdAt);
 
-    return InkWell(
-      onTap: () {},
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: const Color(0xFF1A1A1A),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF2A2A2A)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    p.id,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ),
-                _statusChip(context, p.status),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(dateStr, style: const TextStyle(color: Color(0xFFA7A7A7))),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(child: Text(p.method)),
-                Text(
-                  '${p.amount.toStringAsFixed(0)} ₽',
+    // Not tappable (no ripple with nothing behind it).
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  p.id,
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
-              ],
-            ),
-            if (p.orderId != null) ...[
-              const SizedBox(height: 6),
+              ),
+              _statusChip(context, p.status),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(dateStr, style: const TextStyle(color: AppColors.textMuted)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: Text(p.method)),
               Text(
-                l10n.orderNumber(p.orderId!),
-                style: const TextStyle(color: Color(0xFFA7A7A7)),
+                money(p.amount),
+                style: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ],
+          ),
+          if (p.orderId != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              l10n.orderNumber(p.orderId!),
+              style: const TextStyle(color: AppColors.textMuted),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -139,15 +137,15 @@ class _PaymentTile extends StatelessWidget {
     late final String text;
     switch (s) {
       case PaymentStatus.success:
-        c = Colors.greenAccent.withValues(alpha: .15);
+        c = AppColors.success.withValues(alpha: .15);
         text = l10n.paymentSuccessStatus;
         break;
       case PaymentStatus.failed:
-        c = Colors.redAccent.withValues(alpha: .15);
+        c = AppColors.error.withValues(alpha: .15);
         text = l10n.paymentErrorStatus;
         break;
       case PaymentStatus.pending:
-        c = const Color.fromARGB(255, 199, 160, 34).withValues(alpha: .15);
+        c = AppColors.accent.withValues(alpha: .15);
         text = l10n.paymentPendingStatus;
         break;
     }
@@ -156,7 +154,7 @@ class _PaymentTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: c,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF2A2A2A)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Text(text, style: const TextStyle(fontSize: 12)),
     );

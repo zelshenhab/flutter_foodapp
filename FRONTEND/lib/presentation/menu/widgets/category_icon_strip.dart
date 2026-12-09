@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
+
+import '../../common/widgets/animations.dart';
 import '../models/category.dart';
 
-class CategoryIconStrip extends StatelessWidget {
+/// Horizontal category chips.
+/// - selection animates (border, background tint, icon/label colour, scale)
+/// - the selected chip is scrolled into view automatically.
+class CategoryIconStrip extends StatefulWidget {
   final List<Category> categories;
   final String? selectedId;
   final Map<String, String>? iconAssetByCategoryId; // id -> asset path
   final ValueChanged<String> onSelected;
-  
-  // Add subtitle map parameter
   final Map<String, String>? subtitleByCategoryId; // id -> subtitle text
 
   const CategoryIconStrip({
@@ -16,84 +21,186 @@ class CategoryIconStrip extends StatelessWidget {
     required this.selectedId,
     required this.onSelected,
     this.iconAssetByCategoryId,
-    this.subtitleByCategoryId, // New parameter
+    this.subtitleByCategoryId,
+  });
+
+  @override
+  State<CategoryIconStrip> createState() => _CategoryIconStripState();
+}
+
+class _CategoryIconStripState extends State<CategoryIconStrip> {
+  static const _chipWidth = 88.0;
+  static const _gap = 12.0;
+  static const _sidePadding = 16.0;
+
+  final _controller = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSelected(false));
+  }
+
+  @override
+  void didUpdateWidget(CategoryIconStrip old) {
+    super.didUpdateWidget(old);
+    if (old.selectedId != widget.selectedId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSelected(true));
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Centers the selected chip. Only the horizontal list moves
+  /// (Scrollable.ensureVisible would also scroll the whole menu vertically).
+  void _scrollToSelected(bool animate) {
+    if (!mounted || !_controller.hasClients) return;
+    final index = widget.categories.indexWhere((c) => c.id == widget.selectedId);
+    if (index < 0) return;
+
+    final pos = _controller.position;
+    final chipStart = _sidePadding + index * (_chipWidth + _gap);
+    final target = (chipStart - (pos.viewportDimension - _chipWidth) / 2)
+        .clamp(pos.minScrollExtent, pos.maxScrollExtent);
+
+    if (animate) {
+      _controller.animateTo(target, duration: Motion.slow, curve: Motion.curve);
+    } else {
+      _controller.jumpTo(target);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 110,
+      child: ListView.separated(
+        controller: _controller,
+        padding: const EdgeInsets.symmetric(
+          horizontal: _sidePadding,
+          vertical: 4,
+        ),
+        scrollDirection: Axis.horizontal,
+        itemCount: widget.categories.length,
+        separatorBuilder: (_, __) => const SizedBox(width: _gap),
+        itemBuilder: (_, i) {
+          final c = widget.categories[i];
+          return _CategoryChip(
+            title: c.title,
+            subtitle: widget.subtitleByCategoryId?[c.id],
+            iconPath: widget.iconAssetByCategoryId?[c.id],
+            selected: c.id == widget.selectedId,
+            onTap: () {
+              if (c.id != widget.selectedId) HapticFeedback.selectionClick();
+              widget.onSelected(c.id);
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _CategoryChip extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final String? iconPath;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _CategoryChip({
+
+    required this.title,
+    required this.subtitle,
+    required this.iconPath,
+    required this.selected,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    const card = Color(0xFF1E1E1E);
-    const border = Color(0xFF2A2A2A);
-    final accent = Theme.of(context).colorScheme.primary;
+    final radius = BorderRadius.circular(16);
 
-    return SizedBox(
-      height: 110, // Increased height to accommodate subtitle
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        scrollDirection: Axis.horizontal,
-        itemCount: categories.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (_, i) {
-          final c = categories[i];
-          final sel = c.id == selectedId;
-          final iconPath = iconAssetByCategoryId?[c.id];
-          final subtitle = subtitleByCategoryId?[c.id]; // Get subtitle
-
-          return InkWell(
-            onTap: () => onSelected(c.id),
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              width: 88,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: card,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: sel ? accent : border, width: sel ? 2 : 1),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Icon
-                  if (iconPath != null)
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.asset(iconPath, width: 28, height: 28, fit: BoxFit.cover),
-                    )
-                  else
-                    Icon(Icons.category_outlined,
-                        size: 26, color: sel ? accent : const Color(0xFFA7A7A7)),
-                  const SizedBox(height: 6),
-                  
-                  // Category name
-                  Text(
-                    c.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: sel ? Colors.white : const Color(0xFFEDEDED),
-                    ),
-                  ),
-                  
-                  // Subtitle (if provided)
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w400,
-                        color: Color(0xFF888888), // Gray color
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+    return PressableScale(
+      onTap: onTap,
+      pressedScale: 0.92,
+      child: AnimatedScale(
+        scale: selected ? 1.0 : 0.95,
+        duration: Motion.normal,
+        curve: Curves.easeOutBack,
+        child: AnimatedContainer(
+          duration: Motion.normal,
+          curve: Motion.curve,
+          width: _CategoryIconStripState._chipWidth,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: selected
+                ? Color.alphaBlend(
+                    AppColors.accent.withValues(alpha: 0.12),
+                    AppColors.surface,
+                  )
+                : AppColors.surface,
+            borderRadius: radius,
+            border: Border.all(
+              color: selected ? AppColors.accent : AppColors.border,
+              width: selected ? 2 : 1,
             ),
-          );
-        },
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (iconPath != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.asset(
+                    iconPath!,
+                    width: 28,
+                    height: 28,
+                    fit: BoxFit.cover,
+                  ),
+                )
+              else
+                TweenAnimationBuilder<Color?>(
+                  tween: ColorTween(
+                    end: selected ? AppColors.accent : AppColors.textMuted,
+                  ),
+                  duration: Motion.normal,
+                  builder: (_, color, __) =>
+                      Icon(Icons.category_outlined, size: 26, color: color),
+                ),
+              const SizedBox(height: 6),
+              AnimatedDefaultTextStyle(
+                duration: Motion.normal,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: selected ? AppColors.accent : AppColors.text,
+                ),
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

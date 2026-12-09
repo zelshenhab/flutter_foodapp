@@ -121,20 +121,20 @@ class OrderModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'userId': userId,
-        'status': status,
-        'paymentMethod': paymentMethod,
-        'paymentStatus': paymentStatus,
-        'subtotal': subtotal,
-        'discount': discount,
-        'deliveryFee': deliveryFee,
-        'total': total,
-        'promoCode': promoCode,
-        'notes': notes,
-        'addressText': addressText,
-        'branchId': branchId,
-        'createdAt': createdAt.toIso8601String(),
-        'items': items.map((i) => i.toJson()).toList(),
-      };
+    'id': id,
+    'userId': userId,
+    'status': status,
+    'paymentMethod': paymentMethod,
+    'paymentStatus': paymentStatus,
+    'subtotal': subtotal,
+    'discount': discount,
+    'deliveryFee': deliveryFee,
+    'total': total,
+    'promoCode': promoCode,
+    'notes': notes,
+    'addressText': addressText,
+    'branchId': branchId,
+    'createdAt': createdAt.toIso8601String(),
+    'items': items.map((i) => i.toJson()).toList(),
+  };
 }

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
 import 'package:flutter_foodapp/core/branches/restaurant_branch.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/branch_selector.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class AddressBox extends StatelessWidget {
   const AddressBox({super.key});
@@ -15,9 +16,9 @@ class AddressBox extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0xFF1A1A1A),
+              color: AppColors.card,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF2A2A2A)),
+              border: Border.all(color: AppColors.border),
             ),
             child: const BranchSelectorTile(),
           ),

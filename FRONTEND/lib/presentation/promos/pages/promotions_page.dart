@@ -8,6 +8,8 @@ import '../models/promo.dart';
 import '../bloc/promos_bloc.dart';
 import '../bloc/promos_event.dart';
 import '../bloc/promos_state.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
+import 'package:flutter_foodapp/core/utils/money.dart';
 
 class PromotionsPage extends StatelessWidget {
   const PromotionsPage({super.key});
@@ -69,13 +71,13 @@ class _PromoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    const color = Color(0xFF1A1A1A);
-    const border = Color(0xFF2A2A2A);
+    const color = AppColors.card;
+    const border = AppColors.border;
 
     String subtitle() {
       final typeText = p.type == PromoType.percent
           ? '${p.amount.toStringAsFixed(0)}%'
-          : '${p.amount.toStringAsFixed(0)} ₽';
+          : money(p.amount);
       final until = p.validTo == null
           ? ''
           : l10n.validUntil(
@@ -95,7 +97,7 @@ class _PromoCard extends StatelessWidget {
             Text(p.title, style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text(p.description,
-                style: const TextStyle(color: Color(0xFFA7A7A7))),
+                style: const TextStyle(color: AppColors.textMuted)),
             const SizedBox(height: 8),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
@@ -110,7 +112,7 @@ class _PromoCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1E1E1E),
+                        color: AppColors.surface,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: border),
                       ),
@@ -120,7 +122,7 @@ class _PromoCard extends StatelessWidget {
                       ),
                     ),
                     Text(subtitle(),
-                        style: const TextStyle(color: Color(0xFFA7A7A7))),
+                        style: const TextStyle(color: AppColors.textMuted)),
                   ],
                 ),
                 ConstrainedBox(

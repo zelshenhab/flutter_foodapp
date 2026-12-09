@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class PaymentFailedPage extends StatelessWidget {
   final String? reason;
@@ -12,8 +13,8 @@ class PaymentFailedPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    const text = Color(0xFFEDEDED);
-    const hint = Color(0xFFA7A7A7);
+    const text = AppColors.text;
+    const hint = AppColors.textMuted;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.paymentError)),
@@ -28,10 +29,10 @@ class PaymentFailedPage extends StatelessWidget {
                 height: 86,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.red.withValues(alpha: .12),
+                  color: AppColors.error.withValues(alpha: .12),
                 ),
                 child: const Icon(Icons.error_outline,
-                    size: 42, color: Colors.redAccent),
+                    size: 42, color: AppColors.error),
               ),
               const SizedBox(height: 16),
               Text(

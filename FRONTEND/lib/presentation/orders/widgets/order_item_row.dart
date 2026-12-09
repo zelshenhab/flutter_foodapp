@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/core/utils/money.dart';
 import '../models/order_item.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class OrderItemRow extends StatelessWidget {
   final OrderItem item;
@@ -47,7 +48,7 @@ class OrderItemRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Color(0xFFA7A7A7),
+                    color: AppColors.textMuted,
                   ),
                 ),
             ],
@@ -58,7 +59,7 @@ class OrderItemRow extends StatelessWidget {
         Text(
           '× ${item.quantity}  ·  ${money(item.lineTotal)}',
           style: const TextStyle(
-            color: Color(0xFFA7A7A7),
+            color: AppColors.textMuted,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -67,9 +68,9 @@ class OrderItemRow extends StatelessWidget {
   }
 
   Widget _placeholder() => Container(
-        width: 40,
-        height: 40,
-        color: const Color(0xFF2A2A2A),
-        child: const Icon(Icons.fastfood, size: 20, color: Color(0xFFA7A7A7)),
-      );
+    width: 40,
+    height: 40,
+    color: AppColors.border,
+    child: const Icon(Icons.fastfood, size: 20, color: AppColors.textMuted),
+  );
 }

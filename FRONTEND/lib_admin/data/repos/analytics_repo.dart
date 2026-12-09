@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import '../admin_api_client.dart';
 
 class AnalyticsRepo {
@@ -8,9 +7,11 @@ class AnalyticsRepo {
 
   String _buildQuery(DateTime? from, DateTime? to) {
     if (from == null && to == null) return "";
-    final f = from?.toIso8601String();
-    final t = to?.toIso8601String();
-    return "?from=$f&to=$t";
+    final params = <String, String>{
+      if (from != null) 'from': from.toIso8601String(),
+      if (to != null) 'to': to.toIso8601String(),
+    };
+    return '?${Uri(queryParameters: params).query}';
   }
 
   Future<List<dynamic>> dailyRevenue({DateTime? from, DateTime? to}) async {
@@ -27,7 +28,7 @@ class AnalyticsRepo {
     final res = await api.get(
       "/analytics/orders-by-status${_buildQuery(from, to)}",
     );
-    return res["data"];
+    return Map<String, dynamic>.from(res["data"] as Map);
   }
 
   Future<List<dynamic>> bestSelling({DateTime? from, DateTime? to}) async {
@@ -45,12 +46,6 @@ Future<Map<String, dynamic>> summary({
     "/analytics/dashboard-stats${_buildQuery(from, to)}",
   );
 
-  debugPrint("📊 RAW RESPONSE (repo): $res"); // 👈 ADD HERE
-
-  final data = res["data"];
-
-  debugPrint("📊 PARSED DATA (repo): $data"); // 👈 ADD HERE
-
-  return data;
+  return Map<String, dynamic>.from(res["data"] as Map);
 }
 }

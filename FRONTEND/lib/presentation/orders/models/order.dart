@@ -9,7 +9,7 @@ import 'package:equatable/equatable.dart';
 enum OrderStatus { pending, preparing, ready, completed, cancelled }
 
 class OrderItem extends Equatable {
-  final String id;        // menu item id
+  final String id; // menu item id
   final String name;
   final double price;
   final int qty;
@@ -74,6 +74,13 @@ class OrderEntity extends Equatable {
   }
 
   @override
-  List<Object?> get props =>
-      [id, createdAt, restaurant, items, deliveryFee, discount, status];
+  List<Object?> get props => [
+    id,
+    createdAt,
+    restaurant,
+    items,
+    deliveryFee,
+    discount,
+    status,
+  ];
 }

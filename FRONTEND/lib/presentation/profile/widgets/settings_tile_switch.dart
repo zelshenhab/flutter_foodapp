@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class SettingsTileSwitch extends StatelessWidget {
   final String title;
@@ -17,7 +18,7 @@ class SettingsTileSwitch extends StatelessWidget {
       title: Text(title),
       value: value,
       onChanged: onChanged,
-      activeThumbColor: Color.fromARGB(255, 199, 160, 34),
+      activeThumbColor: AppColors.accent,
     );
   }
 }

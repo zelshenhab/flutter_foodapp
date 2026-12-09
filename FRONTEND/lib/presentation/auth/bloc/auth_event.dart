@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:equatable/equatable.dart';
 
 abstract class AuthEvent extends Equatable {
@@ -44,4 +45,9 @@ class AuthResendTick extends AuthEvent {
 
 class AuthLogoutRequested extends AuthEvent {}
 
-class AuthDeleteAccountRequested extends AuthEvent {}
+class AuthDeleteAccountRequested extends AuthEvent {
+  /// Completes with `true` when the account was deleted on the server,
+  /// `false` when the request failed (the user stays signed in).
+  final Completer<bool>? completer;
+  const AuthDeleteAccountRequested({this.completer});
+}
