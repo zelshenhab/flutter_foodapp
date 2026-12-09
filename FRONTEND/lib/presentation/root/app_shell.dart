@@ -7,6 +7,7 @@ import 'package:flutter_foodapp/presentation/common/widgets/app_toast.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/login_required_dialog.dart';
 
 import 'widgets/animated_bottom_bar.dart';
+import 'widgets/live_sync.dart';
 import '../menu/pages/menu_page.dart';
 import '../cart/pages/cart_page.dart';
 import '../profile/pages/profile_page.dart';
@@ -120,44 +121,46 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
           final l10n = context.l10n;
 
-          return BlocListener<CartBloc, CartState>(
-            listenWhen: (p, c) => p.error != c.error && c.error != null,
-            listener: (context, state) {
-              if (state.error != null) {
-                AppToast.error(context, state.error!);
-              }
-            },
-            child: Scaffold(
-              body: FadeIndexedStack(index: _index, children: _pages),
-              bottomNavigationBar: Builder(
-                builder: (context) {
-                  final cartCount = context.select<CartBloc, int>(
-                    (b) => b.state.items.fold<int>(0, (s, x) => s + x.qty),
-                  );
+          return LiveSync(
+            child: BlocListener<CartBloc, CartState>(
+              listenWhen: (p, c) => p.error != c.error && c.error != null,
+              listener: (context, state) {
+                if (state.error != null) {
+                  AppToast.error(context, state.error!);
+                }
+              },
+              child: Scaffold(
+                body: FadeIndexedStack(index: _index, children: _pages),
+                bottomNavigationBar: Builder(
+                  builder: (context) {
+                    final cartCount = context.select<CartBloc, int>(
+                      (b) => b.state.items.fold<int>(0, (s, x) => s + x.qty),
+                    );
 
-                  return AnimatedBottomBar(
-                    currentIndex: _index,
-                    onTap: _handleTabTap,
-                    items: [
-                      AnimatedNavItem(
-                        icon: Icons.restaurant_menu_outlined,
-                        activeIcon: Icons.restaurant_menu,
-                        label: l10n.navMenu,
-                      ),
-                      AnimatedNavItem(
-                        icon: Icons.shopping_cart_outlined,
-                        activeIcon: Icons.shopping_cart,
-                        label: l10n.navCart,
-                        badge: cartCount,
-                      ),
-                      AnimatedNavItem(
-                        icon: Icons.person_outline_rounded,
-                        activeIcon: Icons.person_rounded,
-                        label: l10n.navProfile,
-                      ),
-                    ],
-                  );
-                },
+                    return AnimatedBottomBar(
+                      currentIndex: _index,
+                      onTap: _handleTabTap,
+                      items: [
+                        AnimatedNavItem(
+                          icon: Icons.restaurant_menu_outlined,
+                          activeIcon: Icons.restaurant_menu,
+                          label: l10n.navMenu,
+                        ),
+                        AnimatedNavItem(
+                          icon: Icons.shopping_cart_outlined,
+                          activeIcon: Icons.shopping_cart,
+                          label: l10n.navCart,
+                          badge: cartCount,
+                        ),
+                        AnimatedNavItem(
+                          icon: Icons.person_outline_rounded,
+                          activeIcon: Icons.person_rounded,
+                          label: l10n.navProfile,
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           );

@@ -1,3 +1,4 @@
+import '../widgets/announcement_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
@@ -108,6 +109,7 @@ class MenuPage extends StatelessWidget {
                 slivers: [
                   const SliverToBoxAdapter(child: MenuHeader()),
                   const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                  const SliverToBoxAdapter(child: AnnouncementBanner()),
                   const SliverToBoxAdapter(child: GuestBrowseBanner()),
                   SliverToBoxAdapter(
                     child: MenuSearchBar(

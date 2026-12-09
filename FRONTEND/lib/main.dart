@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:flutter_foodapp/core/app_config/app_config_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -46,8 +48,13 @@ Future<void> main() async {
   final localeCubit = LocaleCubit();
   await localeCubit.load();
 
-  final branchCubit = BranchCubit();
+  // Branches, maintenance mode, contacts… come from the admin dashboard.
+  final appConfigCubit = AppConfigCubit();
+  await appConfigCubit.loadCached();
+  final branchCubit = BranchCubit()..setBranches(appConfigCubit.state.branches);
   await branchCubit.load();
+  appConfigCubit.stream.listen((c) => branchCubit.setBranches(c.branches));
+  unawaited(appConfigCubit.refresh());
 
   runApp(
     MultiBlocProvider(
@@ -57,6 +64,7 @@ Future<void> main() async {
         ),
         BlocProvider.value(value: localeCubit),
         BlocProvider.value(value: branchCubit),
+        BlocProvider.value(value: appConfigCubit),
       ],
       child: const MyApp(),
     ),

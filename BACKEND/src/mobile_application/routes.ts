@@ -8,6 +8,7 @@ import { supportRouter } from "./modules/support/support.routes";
 import { userRouter } from "./modules/users/user.routes";
 import { paymentRouter } from "./modules/payment/payment.routes";
 import { loyaltyRouter } from "./modules/loyalty/loyalty.routes";
+import { appRouter } from "./modules/app/app.routes";
 
 export const router = Router();
 
@@ -18,7 +19,8 @@ router.use("/cart", cartRouter);
 router.use("/orders", orderRouter);
 router.use("/support", supportRouter);
 router.use("/promos", promoRouter);
-router.use("/loyalty", loyaltyRouter)
+router.use("/loyalty", loyaltyRouter);
+router.use("/app", appRouter);
 
 router.get("/health", (_, res) => res.json({ ok: true }));
 

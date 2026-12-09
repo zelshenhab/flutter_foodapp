@@ -209,6 +209,9 @@ async function verifyOtp(email, requestId, code, userAgent, ipAddress) {
 // SESSION ISSUING (shared by OTP verify + trusted-device login)
 // --------------------
 async function issueSession(user, userAgent, ipAddress) {
+    if (user.blocked) {
+        throw { status: 403, message: "Account is blocked" };
+    }
     const payload = { id: user.id, email: user.email };
     const accessToken = (0, jwt_1.signAccess)(payload);
     const refreshToken = (0, jwt_1.signRefresh)(payload);

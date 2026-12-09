@@ -1,0 +1,87 @@
+import { Router } from "express";
+import { supabase } from "../../core/config/supabase";
+import { HttpError } from "../../core/middlewares/errorHandler";
+import { compact, idParam, run, str } from "../util";
+
+export const ordersRouter = Router();
+
+export const ORDER_STATUSES = ["pending", "preparing", "ready", "completed", "cancelled"];
+export const PAYMENT_STATUSES = ["unpaid", "pending", "paid", "failed", "refunded", "cancelled"];
+
+const SELECT = `
+  *,
+  User(id, email, name, avatarUrl),
+  OrderItem!OrderItem_orderId_fkey(id, menuItemId, titleSnap, optionsSnap, unitPrice, quantity, lineTotal)
+`;
+
+ordersRouter.get("/", async (req, res) => {
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 25));
+
+  let q = supabase.from("Order").select(SELECT, { count: "exact" }).order("createdAt", { ascending: false });
+
+  const status = String(req.query.status ?? "");
+  if (status === "active") q = q.in("status", ["pending", "preparing", "ready"]);
+  else if (ORDER_STATUSES.includes(status)) q = q.eq("status", status);
+
+  if (req.query.from) q = q.gte("createdAt", String(req.query.from));
+  if (req.query.to) q = q.lte("createdAt", String(req.query.to));
+
+  const search = String(req.query.search ?? "").trim().replace(/^#/, "");
+  if (search) {
+    if (/^\d+$/.test(search)) q = q.eq("id", Number(search));
+    else {
+      const users = await run<{ id: number }[]>(
+        supabase
+          .from("User")
+          .select("id")
+          .or(`email.ilike.%${search.replace(/[,()%_\\]/g, "")}%,name.ilike.%${search.replace(/[,()%_\\]/g, "")}%`)
+          .limit(200)
+      );
+      q = q.in("userId", users.length ? users.map((u) => u.id) : [-1]);
+    }
+  }
+
+  q = q.range((page - 1) * limit, page * limit - 1);
+  const { data, error, count } = await q;
+  if (error) throw error;
+
+  // Count of orders the kitchen still has to handle — shown as a badge.
+  const { count: activeCount } = await supabase
+    .from("Order")
+    .select("id", { count: "exact", head: true })
+    .in("status", ["pending", "preparing", "ready"]);
+
+  res.json({
+    data,
+    activeCount: activeCount ?? 0,
+    pagination: { total: count ?? 0, page, limit, totalPages: Math.max(1, Math.ceil((count ?? 0) / limit)) },
+  });
+});
+
+ordersRouter.get("/:id", async (req, res) => {
+  const data = await run(supabase.from("Order").select(SELECT).eq("id", idParam(req)).maybeSingle());
+  if (!data) throw new HttpError(404, "Order not found");
+  res.json({ data });
+});
+
+ordersRouter.patch("/:id", async (req, res) => {
+  const id = idParam(req);
+  const { status, paymentStatus } = req.body || {};
+  if (status !== undefined && !ORDER_STATUSES.includes(status)) throw new HttpError(400, "Unknown order status");
+  if (paymentStatus !== undefined && !PAYMENT_STATUSES.includes(paymentStatus)) throw new HttpError(400, "Unknown payment status");
+
+  const patch = compact({ status, paymentStatus, notes: str(req.body?.notes, "Notes", { max: 1000 }) });
+  if (Object.keys(patch).length === 0) throw new HttpError(400, "Nothing to update");
+
+  const data = await run(supabase.from("Order").update(patch).eq("id", id).select(SELECT).single(), "order");
+  res.json({ data });
+});
+
+// Backwards compatible with the old dashboard.
+ordersRouter.put("/:id/status", async (req, res) => {
+  const status = req.body?.status;
+  if (!ORDER_STATUSES.includes(status)) throw new HttpError(400, "Unknown order status");
+  const data = await run(supabase.from("Order").update({ status }).eq("id", idParam(req)).select().single(), "order");
+  res.json({ data });
+});

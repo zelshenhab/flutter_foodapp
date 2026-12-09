@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
@@ -14,6 +15,7 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
     on<MenuStarted>(_onStarted);
     on<MenuCategorySelected>(_onCategorySelected);
     on<MenuRefreshed>(_onRefreshed);
+    on<MenuSynced>(_onSynced);
     on<MenuSearchChanged>(_onSearchChanged);
   }
 
@@ -32,6 +34,7 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
           .toList();
 
       final itemsRes = await dio.get('/menu/items');
+      _lastSyncSig = jsonEncode([catsRes.data, itemsRes.data]);
 
       _allItems = (itemsRes.data['data'] as List)
           .map((e) => MenuItemModel.fromJson(Map<String, dynamic>.from(e)))
@@ -91,6 +94,47 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
     );
 
     emit(state.copyWith(searchQuery: e.query, items: filtered));
+  }
+
+  // ================= LIVE SYNC =================
+
+  bool _syncing = false;
+  String? _lastSyncSig;
+
+  Future<void> _onSynced(MenuSynced e, Emitter<MenuState> emit) async {
+    if (_syncing || state.loading || state.categories.isEmpty) return;
+    _syncing = true;
+    try {
+      final catsRes = await dio.get('/menu/categories');
+      final itemsRes = await dio.get('/menu/items');
+
+      // Nothing changed in the dashboard → don't rebuild (no flicker).
+      final sig = jsonEncode([catsRes.data, itemsRes.data]);
+      if (sig == _lastSyncSig) return;
+      _lastSyncSig = sig;
+
+      final cats = (catsRes.data['data'] as List)
+          .map((e) => Category.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      _allItems = (itemsRes.data['data'] as List)
+          .map((e) => MenuItemModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+
+      // Keep the customer's category if it still exists.
+      final selected = cats.any((c) => c.id == state.selectedCategoryId)
+          ? state.selectedCategoryId
+          : (cats.isNotEmpty ? cats.first.id : null);
+
+      emit(state.copyWith(
+        categories: cats,
+        selectedCategoryId: selected,
+        items: _applyFilters(categoryId: selected, query: state.searchQuery),
+      ));
+    } catch (err) {
+      debugPrint('Menu sync skipped: $err');
+    } finally {
+      _syncing = false;
+    }
   }
 
   // ================= REFRESH =================

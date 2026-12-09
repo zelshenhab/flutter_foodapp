@@ -19,7 +19,9 @@ export function createApp(): Express {
   }));
 
   app.use(morgan("dev"));
-  app.use(express.json({ limit: "1mb" }));
+  // Image uploads parse their own (bigger) body; everything else is capped at 1 MB.
+  const json = express.json({ limit: "1mb" });
+  app.use((req, res, next) => (req.path.startsWith("/api/admin/uploads") ? next() : json(req, res, next)));
 
   app.get("/health", (_req, res) => res.json({ ok: true }));
 

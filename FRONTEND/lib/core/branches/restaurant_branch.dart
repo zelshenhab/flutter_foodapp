@@ -2,20 +2,53 @@ class RestaurantBranch {
   final String id;
   final String name;
   final String street;
+  final String city;
+  final String? phone;
+  final String? hours;
 
   const RestaurantBranch({
     required this.id,
     required this.name,
     required this.street,
+    this.city = 'Казань',
+    this.phone,
+    this.hours,
   });
+
+  factory RestaurantBranch.fromJson(Map<String, dynamic> j) {
+    String? opt(dynamic v) {
+      final s = v?.toString().trim() ?? '';
+      return s.isEmpty ? null : s;
+    }
+
+    return RestaurantBranch(
+      id: j['id'].toString(),
+      name: (j['name'] ?? '').toString(),
+      street: (j['street'] ?? '').toString(),
+      city: opt(j['city']) ?? 'Казань',
+      phone: opt(j['phone']),
+      hours: opt(j['hours']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'street': street,
+        'city': city,
+        'phone': phone,
+        'hours': hours,
+      };
 
   /// Full display line: "Name, street"
   String get fullAddress => '$name, $street';
 
-  /// Query for maps (Kazan)
-  String get mapQuery => '$fullAddress, Казань';
+  /// Query for maps
+  String get mapQuery => '$fullAddress, $city';
 
-  static const List<RestaurantBranch> all = [
+  /// Used until the server's list arrives (and if it can't be reached).
+  /// The live list is managed from the admin dashboard → Branches.
+  static const List<RestaurantBranch> defaults = [
     RestaurantBranch(
       id: 'moskovsky',
       name: 'Московский рынок',
@@ -33,7 +66,16 @@ class RestaurantBranch {
     ),
   ];
 
-  static RestaurantBranch byId(String id) {
-    return all.firstWhere((b) => b.id == id, orElse: () => all.first);
-  }
+  @override
+  bool operator ==(Object other) =>
+      other is RestaurantBranch &&
+      other.id == id &&
+      other.name == name &&
+      other.street == street &&
+      other.city == city &&
+      other.phone == phone &&
+      other.hours == hours;
+
+  @override
+  int get hashCode => Object.hash(id, name, street, city, phone, hours);
 }
