@@ -1,106 +1,161 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/animations.dart';
 import 'package:flutter_foodapp/presentation/profile/models/user_profile.dart';
 
+import '../bloc/profile_bloc.dart';
+
+/// Profile header: initials avatar, name + email, and the bonus balance
+/// (previously a separate card) with a shortcut to promotions.
 class ProfileHeader extends StatelessWidget {
   final UserProfile profile;
   final VoidCallback onEdit;
-  final VoidCallback onChangeAvatar;
+  final VoidCallback? onViewPromos;
 
   const ProfileHeader({
     super.key,
     required this.profile,
     required this.onEdit,
-    required this.onChangeAvatar,
+    this.onViewPromos,
   });
+
+  static String initials(String name, String? email) {
+    final parts =
+        name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty && p != '-');
+    if (parts.isNotEmpty) {
+      return parts.take(2).map((p) => p.characters.first.toUpperCase()).join();
+    }
+    final e = (email ?? '').trim();
+    return e.isNotEmpty && e != '-' ? e.characters.first.toUpperCase() : '?';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final bool hasAvatar = profile.avatarPath != null;
-    final ImageProvider? imgProvider =
-        hasAvatar ? FileImage(File(profile.avatarPath!)) : null;
+    final l10n = context.l10n;
+    final name = (profile.name ?? '').trim();
+    final displayName = name.isEmpty || name == '-' ? l10n.guestUser : name;
+    final points = context.select<ProfileBloc, int>(
+      (b) => b.state.loyaltyPoints,
+    );
 
-    // ✅ SIMPLE: Just combine name + surname for display
-    final String displayName = [
-      profile.name?.trim(),
-    ].where((part) => part != null && part.isNotEmpty).join(' ');
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      color: const Color(0xFF1A1A1A),
-      child: Row(
-        children: [
-          Stack(
-            children: [
-              GestureDetector(
-                onTap: onChangeAvatar,
-                child: CircleAvatar(
-                  radius: 32,
-                  backgroundImage: imgProvider,
-                  backgroundColor: Colors.grey[800],
-                  child: !hasAvatar
-                      ? const Icon(
-                          Icons.person,
-                          size: 32,
-                          color: Colors.white70,
-                        )
-                      : null,
-                ),
-              ),
-              Positioned(
-                bottom: 0,
-                right: 0,
-                child: InkWell(
-                  onTap: onChangeAvatar,
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF121212),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF2A2A2A)),
-                    ),
-                    child: const Icon(
-                      Icons.camera_alt,
-                      size: 16,
-                      color: Color.fromARGB(255, 199, 160, 34),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return FadeSlideIn(
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          children: [
+            Row(
               children: [
-                Text(
-                  displayName.isEmpty ? '-' : displayName,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: Colors.white,
+                // Initials avatar with a thin gold ring.
+                Container(
+                  width: 64,
+                  height: 64,
+                  padding: const EdgeInsets.all(2),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.accent,
+                  ),
+                  child: Container(
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.surface,
+                    ),
+                    child: Text(
+                      initials(name, profile.email),
+                      style: const TextStyle(
+                        color: AppColors.accent,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  profile.email ?? '',
-                  style: const TextStyle(color: Colors.grey),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
+                          color: AppColors.text,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        profile.email ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: AppColors.textMuted),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.edit,
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_outlined, color: AppColors.accent),
                 ),
               ],
             ),
-          ),
-          IconButton(
-            onPressed: onEdit,
-            icon: const Icon(Icons.edit, color: Color.fromARGB(255, 199, 160, 34)),
-          ),
-        ],
+            const SizedBox(height: 14),
+            const Divider(),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(Icons.stars_rounded, color: AppColors.accent, size: 22),
+                const SizedBox(width: 8),
+                Text(
+                  l10n.bonusBalance,
+                  style: const TextStyle(color: AppColors.textMuted),
+                ),
+                const SizedBox(width: 8),
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(end: points.toDouble()),
+                  duration: Motion.slow,
+                  curve: Motion.curve,
+                  builder: (_, v, __) => Text(
+                    '${v.round()}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 18,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                if (onViewPromos != null)
+                  TextButton(
+                    onPressed: onViewPromos,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(l10n.viewPromos),
+                        const Icon(Icons.chevron_right_rounded, size: 18),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
-
-  // ❌ DELETE THIS ENTIRE METHOD
-  // String _buildFullName(String? name, String? surname) { ... }
 }

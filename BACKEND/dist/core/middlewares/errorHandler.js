@@ -1,43 +1,67 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.HttpError = void 0;
 exports.errorHandler = errorHandler;
+exports.notFoundHandler = notFoundHandler;
+const jsonwebtoken_1 = require("jsonwebtoken");
+/**
+ * Error with an HTTP status. Throw it from services/controllers:
+ *   throw new HttpError(404, "Order not found");
+ * Plain objects `{ status, message }` are still supported for older code.
+ */
+class HttpError extends Error {
+    constructor(status, message) {
+        super(message);
+        this.status = status;
+        this.name = "HttpError";
+    }
+}
+exports.HttpError = HttpError;
+const isProd = process.env.NODE_ENV === "production";
+function resolveStatus(err) {
+    const raw = Number(err?.status ?? err?.statusCode);
+    if (Number.isInteger(raw) && raw >= 400 && raw <= 599)
+        return raw;
+    return 500;
+}
 function errorHandler(err, req, res, _next) {
-    const status = err.status || 500;
-    const message = err.message || "Internal server error";
-    // Don't convert JSON parsing errors to token errors
-    const isJsonParseError = err.type === 'entity.parse.failed' ||
-        err.name === 'SyntaxError' &&
-            message.includes('JSON');
-    if (!isJsonParseError && message.toLowerCase().includes("token")) {
-        if (message.toLowerCase().includes("expired")) {
-            return res.status(401).json({
-                success: false,
-                error: "Your session has expired. Please log in again.",
-            });
-        }
-        return res.status(401).json({
-            success: false,
-            error: "Invalid or missing token.",
-        });
+    // Response already started (e.g. streaming) — let Express close it.
+    if (res.headersSent) {
+        return _next(err);
     }
-    // Handle JSON parsing errors properly
-    if (isJsonParseError) {
-        return res.status(400).json({
-            success: false,
-            error: "Invalid JSON in request body",
-        });
+    const send = (status, message) => 
+    // `error` is used by the admin app, `message` by the mobile app — send both.
+    res.status(status).json({ success: false, error: message, message });
+    // Malformed JSON body
+    if (err?.type === "entity.parse.failed") {
+        return send(400, "Invalid JSON in request body");
     }
-    // Handle common cases
-    if (status === 400) {
-        return res.status(400).json({ success: false, error: message });
+    // Body too large
+    if (err?.type === "entity.too.large") {
+        return send(413, "Request body is too large");
     }
-    if (status === 401) {
-        return res.status(401).json({ success: false, error: message || "Unauthorized" });
+    // Real JWT errors only (not any message that happens to contain "token")
+    if (err instanceof jsonwebtoken_1.TokenExpiredError) {
+        return send(401, "Your session has expired. Please log in again.");
     }
-    console.error("❌ Unhandled error:", err);
-    return res.status(status).json({
+    if (err instanceof jsonwebtoken_1.JsonWebTokenError) {
+        return send(401, "Invalid or missing token.");
+    }
+    const status = resolveStatus(err);
+    const message = typeof err?.message === "string" && err.message ? err.message : "Internal server error";
+    if (status >= 500) {
+        console.error(`❌ ${req.method} ${req.originalUrl} →`, err);
+        // Don't leak database / internal details to clients in production.
+        return send(status, isProd ? "Internal server error" : message);
+    }
+    return send(status, message);
+}
+/** 404 for unknown routes (mount after all routers, before errorHandler). */
+function notFoundHandler(req, res) {
+    res.status(404).json({
         success: false,
-        error: message,
+        error: `Route not found: ${req.method} ${req.originalUrl}`,
+        message: "Not found",
     });
 }
 //# sourceMappingURL=errorHandler.js.map

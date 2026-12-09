@@ -15,7 +15,6 @@ import 'data/repos/settings_repo.dart';
 
 // blocs
 import 'presentation/dashboard/bloc/analytics_bloc.dart';
-import 'presentation/dashboard/bloc/analytics_event.dart';
 import 'presentation/menu/bloc/menu_admin_bloc.dart';
 import 'presentation/menu/bloc/menu_admin_event.dart';
 
@@ -76,7 +75,7 @@ class AdminApp extends StatelessWidget {
           BlocProvider<AnalyticsBloc>(
             create: (ctx) => AnalyticsBloc(
               ctx.read<AnalyticsRepo>(),
-            )..add(const AnalyticsLoad()),
+            ), // AnalyticsPage triggers the first load itself
           ),
         ],
         child: MaterialApp(

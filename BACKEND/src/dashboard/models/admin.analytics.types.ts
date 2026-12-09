@@ -11,6 +11,7 @@ export interface DailyRevenue {
 export interface OrdersByStatus {
   pending: number;
   preparing: number;
+  ready: number;
   delivering: number;
   completed: number;
   cancelled: number;

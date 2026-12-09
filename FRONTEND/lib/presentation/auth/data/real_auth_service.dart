@@ -33,12 +33,28 @@ class RealAuthService implements IAuthService {
       'code': code,
     });
 
-    final d = res.data as Map<String, dynamic>;
+    return _parseSession(res.data);
+  }
 
+  @override
+  Future<VerifyOtpResult> deviceLogin({
+    required String email,
+    required String deviceToken,
+  }) async {
+    final res = await dio.post('/auth/device-login', data: {
+      'email': email,
+      'deviceToken': deviceToken,
+    });
+    return _parseSession(res.data);
+  }
+
+  VerifyOtpResult _parseSession(dynamic data) {
+    final d = data as Map<String, dynamic>;
     return VerifyOtpResult(
       accessToken: d['accessToken'],
       refreshToken: d['refreshToken'],
       user: Map<String, dynamic>.from(d['user']),
+      deviceToken: d['deviceToken'] as String?,
     );
   }
 }

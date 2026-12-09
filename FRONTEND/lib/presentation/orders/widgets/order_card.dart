@@ -1,36 +1,71 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/utils/money.dart';
-import '../models/order_model.dart'; // make sure the import points to your actual OrderModel file
+import '../models/order_model.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
+import 'package:flutter_foodapp/core/utils/date_format.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/animations.dart';
 
-// 🧩 Convert status enum-like string to readable text
-String _statusText(String status) {
+/// Status colors from the existing palette.
+/// "ready" is the one the customer must act on, so it gets the brand gold +
+/// a pulsing dot; finished orders fade back to muted grey.
+Color statusColor(String status) {
   switch (status) {
     case 'pending':
-      return 'Ожидает';
+      return AppColors.textMuted;
     case 'preparing':
-      return 'Готовится';
+      return const Color(0xFFFFB74D);
     case 'ready':
-      return 'Готов к выдаче';
+      return AppColors.accent;
     case 'completed':
-      return 'Завершён';
+      return AppColors.success;
     case 'cancelled':
-      return 'Отменён';
+      return AppColors.error;
     default:
-      return status;
+      return AppColors.textMuted;
   }
 }
 
-// 🧩 Status color helper
-Color _statusColor(String status) {
-  switch (status) {
-    case 'pending':
-      return Color.fromARGB(255, 199, 160, 34);
-    case 'completed':
-      return Colors.greenAccent;
-    case 'cancelled':
-      return Colors.redAccent;
-    default:
-      return Colors.grey;
+/// Status chip used on the order card and the details page.
+class OrderStatusChip extends StatelessWidget {
+  final String status;
+  const OrderStatusChip({super.key, required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = statusColor(status);
+    final isReady = status == 'ready';
+    final isDone = status == 'completed' || status == 'cancelled';
+
+    return AnimatedContainer(
+      duration: Motion.normal,
+      curve: Motion.curve,
+      padding: const EdgeInsetsDirectional.fromSTEB(4, 2, 10, 2),
+      decoration: BoxDecoration(
+        color: isReady ? color.withValues(alpha: 0.12) : AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isReady ? color.withValues(alpha: 0.6) : AppColors.border,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PulseDot(color: color, size: 7, animate: isReady),
+          const SizedBox(width: 2),
+          Text(
+            context.l10n.statusText(status),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: isReady ? FontWeight.w700 : FontWeight.w500,
+              color: isReady
+                  ? color
+                  : (isDone ? AppColors.textMuted : AppColors.text),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -42,135 +77,142 @@ class OrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: const Color(0xFF1A1A1A),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF2A2A2A)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ===== Header (Order ID + Date)
-            Row(
-              children: [
-                Text(
-                  'Заказ №${order.id}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  '${order.createdAt.day.toString().padLeft(2, '0')}.${order.createdAt.month.toString().padLeft(2, '0')}.${order.createdAt.year}',
-                  style: const TextStyle(color: Color(0xFFA7A7A7)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
+    final l10n = context.l10n;
 
-            // ===== Status + Payment
-            Row(
-              children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1E1E1E),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFF2A2A2A)),
-                  ),
-                  child: Row(
+    final radius = BorderRadius.circular(14);
+    final isReady = order.status == 'ready';
+
+    // Material + InkWell inside the rounded shape → the ripple stays clipped
+    // to the card corners.
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: PressableScale(
+        enabled: onTap != null,
+        pressedScale: 0.98,
+        child: Material(
+          color: AppColors.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: BorderSide(
+              color: isReady
+                  ? AppColors.accent.withValues(alpha: 0.5)
+                  : AppColors.border,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Icon(Icons.circle,
-                          size: 8, color: _statusColor(order.status)),
-                      const SizedBox(width: 6),
                       Text(
-                        _statusText(order.status),
-                        style: const TextStyle(fontSize: 12),
+                        l10n.orderNumber(order.id),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        formatDateTime(order.createdAt),
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
-                ),
-                const Spacer(),
-                Text(
-                  order.paymentMethod.toUpperCase(),
-                  style: const TextStyle(
-                    color: Color.fromARGB(255, 199, 160, 34),
-                    fontSize: 12,
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      OrderStatusChip(status: order.status),
+                      const Spacer(),
+                      Text(
+                        order.paymentMethod.toUpperCase(),
+                        style: const TextStyle(
+                          color: AppColors.accent,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-
-            // ===== Address + Promo (optional)
-            if (order.addressText.isNotEmpty)
-              Row(
-                children: [
-                  const Icon(Icons.location_on,
-                      size: 16, color: Colors.grey),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      order.addressText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.grey),
+                  const SizedBox(height: 8),
+                  if (order.addressText.isNotEmpty)
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on,
+                          size: 16,
+                          color: AppColors.textMuted,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            order.addressText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppColors.textMuted),
+                          ),
+                        ),
+                      ],
                     ),
+                  if (order.promoCode != null && order.promoCode!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        l10n.promoCodeLabel(order.promoCode!),
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.sumLabel(money(order.subtotal)),
+                              style: const TextStyle(
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                            Text(
+                              l10n.discountLabel(money(order.discount)),
+                              style: const TextStyle(
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                            Text(
+                              l10n.serviceLabel(money(order.deliveryFee)),
+                              style: const TextStyle(
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        money(order.total),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            if (order.promoCode != null && order.promoCode!.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  'Промокод: ${order.promoCode}',
-                  style: const TextStyle(color: Colors.grey, fontSize: 12),
-                ),
-              ),
-
-            const SizedBox(height: 10),
-
-            // ===== Totals section
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Сумма: ${money(order.subtotal)}',
-                        style: const TextStyle(color: Colors.grey),
-                      ),
-                      Text(
-                        'Скидка: -${money(order.discount)}',
-                        style: const TextStyle(color: Colors.grey),
-                      ),
-                      Text(
-                        'Сервис: ${money(order.deliveryFee)}',
-                        style: const TextStyle(color: Colors.grey),
-                      ),
-                    ],
-                  ),
-                ),
-                Text(
-                  money(order.total),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
             ),
-          ],
+          ),
         ),
       ),
     );

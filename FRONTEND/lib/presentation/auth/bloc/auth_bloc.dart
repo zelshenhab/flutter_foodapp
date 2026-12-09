@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
+import 'package:flutter_foodapp/core/utils/api_error.dart';
+import 'package:flutter_foodapp/repos/auth_repository.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -13,6 +16,8 @@ import '../../../core/api_client.dart'; // global dio to set Authorization heade
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final IAuthService service;
   Timer? _timer;
+
+  final AuthRepository repo = AuthRepository();
 
   AuthBloc(this.service) : super(const AuthState()) {
     super.on<AuthStarted>((e, emit) => emit(const AuthState()));
@@ -34,6 +39,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     super.on<AuthResendCode>(_onResend);
 
     super.on<AuthResendTick>(_onResendTick);
+    super.on<AuthLogoutRequested>(_onLogout);
+    super.on<AuthDeleteAccountRequested>(_onDeleteAccount);
   }
 
   // Request OTP
@@ -44,7 +51,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (!state.canGetCode) return;
 
     emit(state.copyWith(loading: true, error: null));
-    
+
+    // Trusted device: this phone already logged in to this email with a code,
+    // so skip the OTP and sign straight in.
+    if (await _tryDeviceLogin(emit)) return;
+
     try {
       final res = await service.requestCode(
         email: state.email,
@@ -63,8 +74,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       );
 
       _startTimer();
-    } catch (_) {
-      emit(state.copyWith(loading: false, error: 'Не удалось отправить код'));
+    } catch (err) {
+      debugPrint('❌ Request OTP error: $err');
+      emit(state.copyWith(
+        loading: false,
+        error: friendlyError(err, fallback: LocaleCubit.l10n.sendCodeFailed),
+      ));
     }
   }
 
@@ -109,12 +124,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       );
 
       _startTimer();
-    } catch (_) {
+    } catch (err) {
+      debugPrint('❌ Resend OTP error: $err');
       emit(
         state.copyWith(
           loading: false,
           codeSent: false,
-          error: 'Не удалось отправить код',
+          error: friendlyError(err, fallback: LocaleCubit.l10n.sendCodeFailed),
         ),
       );
     }
@@ -124,7 +140,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 Future<void> _onVerify(AuthVerifyPressed e, Emitter<AuthState> emit) async {
     if (!state.canVerify) return;
     if (state.requestId == null || state.requestId!.isEmpty) {
-      emit(state.copyWith(error: 'Нет requestId. Получите код заново.'));
+      emit(state.copyWith(error: LocaleCubit.l10n.noRequestId));
       return;
     }
 
@@ -137,17 +153,7 @@ Future<void> _onVerify(AuthVerifyPressed e, Emitter<AuthState> emit) async {
         code: state.otp,
       );
 
-      // ✅ Save tokens securely for future API calls
-      const storage = FlutterSecureStorage();
-      await storage.write(key: 'auth_token', value: res.accessToken);
-      await storage.write(key: 'refresh_token', value: res.refreshToken);
-      await storage.write(key: 'user_email', value: state.email);
-
-      // ✅ Set Authorization header for the global dio instance (for immediate use)
-      dio.options.headers['Authorization'] = 'Bearer ${res.accessToken}';
-
-      debugPrint('✅ Token saved: ${res.accessToken.substring(0, 20)}...');
-
+      await _saveSession(res);
       _timer?.cancel();
       emit(
         state.copyWith(
@@ -156,7 +162,115 @@ Future<void> _onVerify(AuthVerifyPressed e, Emitter<AuthState> emit) async {
         ),
       );
     } catch (err) {
-      emit(state.copyWith(loading: false, error: 'Неверный код'));
+      debugPrint('❌ Verify OTP error: $err');
+      emit(state.copyWith(loading: false, error: _verifyErrorMessage(err)));
+    }
+  }
+
+  static String _deviceKey(String email) =>
+      'trusted_device:${email.trim().toLowerCase()}';
+
+  /// Returns true when the user was signed in (or a network error was shown)
+  /// and the OTP request should be skipped.
+  Future<bool> _tryDeviceLogin(Emitter<AuthState> emit) async {
+    const storage = FlutterSecureStorage();
+    final key = _deviceKey(state.email);
+    final deviceToken = await storage.read(key: key);
+    if (deviceToken == null || deviceToken.isEmpty) return false;
+
+    try {
+      final res = await service.deviceLogin(
+        email: state.email.trim(),
+        deviceToken: deviceToken,
+      );
+      await _saveSession(res);
+      emit(state.copyWith(loading: false, step: AuthStep.success));
+      return true;
+    } catch (err) {
+      debugPrint('Trusted-device login failed: $err');
+      if (isNetworkError(err)) {
+        emit(state.copyWith(loading: false, error: friendlyError(err)));
+        return true;
+      }
+      // Not trusted any more (expired, account deleted/blocked, server
+      // without this feature...) — forget it and fall back to the code.
+      await storage.delete(key: key);
+      return false;
+    }
+  }
+
+  Future<void> _saveSession(VerifyOtpResult res) async {
+    const storage = FlutterSecureStorage();
+    await storage.write(key: 'auth_token', value: res.accessToken);
+    await storage.write(key: 'refresh_token', value: res.refreshToken);
+    await storage.write(key: 'user_email', value: state.email);
+    final deviceToken = res.deviceToken;
+    if (deviceToken != null && deviceToken.isNotEmpty) {
+      await storage.write(key: _deviceKey(state.email), value: deviceToken);
+    }
+
+    // Set Authorization header for the global dio instance (for immediate use)
+    dio.options.headers['Authorization'] = 'Bearer ${res.accessToken}';
+    resetAuthRedirectFlag();
+  }
+
+  /// Maps the verify-OTP failure to the right message instead of always
+  /// saying "invalid code" (e.g. no internet, expired code, too many tries).
+  String _verifyErrorMessage(Object err) {
+    final l10n = LocaleCubit.l10n;
+    if (isNetworkError(err)) return friendlyError(err);
+
+    final status = errorStatusCode(err);
+    final msg = (serverErrorMessage(err) ?? '').toLowerCase();
+
+    if (status == 429) return l10n.tooManyAttempts;
+    if (msg.contains('expired')) return l10n.codeExpired;
+    if (status != null && status >= 500) return l10n.serverError;
+    return l10n.invalidCode;
+  }
+
+  Future<void> _clearLocalSession() async {
+    const storage = FlutterSecureStorage();
+    await storage.delete(key: 'auth_token');
+    await storage.delete(key: 'refresh_token');
+    await storage.delete(key: 'user_email');
+    dio.options.headers.remove('Authorization');
+  }
+
+  Future<void> _onLogout(
+    AuthLogoutRequested e,
+    Emitter<AuthState> emit,
+  ) async {
+    try {
+      const storage = FlutterSecureStorage();
+      final refreshToken = await storage.read(key: 'refresh_token');
+      if (refreshToken != null) {
+        // Best effort: revoke on the server. Local sign-out happens anyway.
+        await repo.logout(refreshToken);
+      }
+    } catch (err) {
+      debugPrint('Logout request failed (signing out locally): $err');
+    } finally {
+      await _clearLocalSession();
+      emit(state.copyWith(step: AuthStep.enterInfo));
+    }
+  }
+
+  Future<void> _onDeleteAccount(
+    AuthDeleteAccountRequested e,
+    Emitter<AuthState> emit,
+  ) async {
+    try {
+      const storage = FlutterSecureStorage();
+      final email = await storage.read(key: 'user_email');
+      await repo.deleteAccount();
+      if (email != null) await storage.delete(key: _deviceKey(email));
+      await _clearLocalSession();
+      emit(state.copyWith(step: AuthStep.enterInfo));
+      e.completer?.complete(true);
+    } catch (err) {
+      debugPrint('Delete account error: $err');
+      e.completer?.complete(false);
     }
   }
 

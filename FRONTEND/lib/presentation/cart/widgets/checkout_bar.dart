@@ -1,28 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_foodapp/core/auth/auth_session.dart';
+import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/login_required_dialog.dart';
+
+import 'package:flutter_foodapp/core/utils/money.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/animations.dart';
 
 import '../bloc/cart_bloc.dart';
 import '../bloc/cart_state.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class CheckoutBar extends StatelessWidget {
   final VoidCallback onCheckout;
   final bool pickup;
 
-  const CheckoutBar({
-    super.key,
-    required this.onCheckout,
-    this.pickup = true,
-  });
+  const CheckoutBar({super.key, required this.onCheckout, this.pickup = true});
 
   @override
   Widget build(BuildContext context) {
-    final label = pickup ? 'Оформить самовывоз' : 'Оформить заказ';
+    final l10n = context.l10n;
+    final label = pickup ? l10n.checkoutPickup : l10n.checkoutOrder;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+      // Respect the iPhone home indicator / Android gesture bar.
+      padding: EdgeInsets.fromLTRB(
+        16,
+        10,
+        16,
+        10 + MediaQuery.paddingOf(context).bottom.clamp(6, 34),
+      ),
       decoration: const BoxDecoration(
-        color: Color(0xFF1E1E1E),
-        border: Border(top: BorderSide(color: Color(0xFF2A2A2A))),
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: SizedBox(
         width: double.infinity,
@@ -31,22 +41,68 @@ class CheckoutBar extends StatelessWidget {
           selector: (state) => _CheckoutViewModel(
             isEmpty: state.items.isEmpty,
             isLoading: state.loading,
+            total: state.grandTotal,
           ),
           builder: (context, vm) {
-            return ElevatedButton(
-              onPressed: (vm.isEmpty || vm.isLoading)
-                  ? null
-                  : onCheckout,
-              child: vm.isLoading
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Text(label),
+            return PressableScale(
+              enabled: !(vm.isEmpty || vm.isLoading),
+              pressedScale: 0.97,
+              child: ElevatedButton(
+                onPressed: (vm.isEmpty || vm.isLoading)
+                    ? null
+                    : () async {
+                        if (!await AuthSession.isLoggedIn()) {
+                          if (!context.mounted) return;
+                          await showLoginRequiredDialog(
+                            context,
+                            message: context.l10n.loginRequiredCheckout,
+                          );
+                          return;
+                        }
+
+                        onCheckout();
+                      },
+                child: AnimatedSwitcher(
+                  duration: Motion.normal,
+                  child: vm.isLoading
+                      ? const SizedBox(
+                          key: ValueKey('loading'),
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Row(
+                          key: const ValueKey('label'),
+                          children: [
+                            Expanded(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (!vm.isEmpty) ...[
+                              const SizedBox(width: 12),
+                              // Total counts up/down smoothly when it changes.
+                              TweenAnimationBuilder<double>(
+                                tween: Tween<double>(end: vm.total),
+                                duration: Motion.slow,
+                                curve: Motion.curve,
+                                builder: (_, v, __) => Text(
+                                  money(v),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                ),
+              ),
             );
           },
         ),
@@ -55,14 +111,15 @@ class CheckoutBar extends StatelessWidget {
   }
 }
 
-/// Small immutable view model
 class _CheckoutViewModel {
   final bool isEmpty;
   final bool isLoading;
+  final double total;
 
   const _CheckoutViewModel({
     required this.isEmpty,
     required this.isLoading,
+    required this.total,
   });
 
   @override
@@ -70,8 +127,9 @@ class _CheckoutViewModel {
       identical(this, other) ||
       other is _CheckoutViewModel &&
           isEmpty == other.isEmpty &&
-          isLoading == other.isLoading;
+          isLoading == other.isLoading &&
+          total == other.total;
 
   @override
-  int get hashCode => Object.hash(isEmpty, isLoading);
+  int get hashCode => Object.hash(isEmpty, isLoading, total);
 }

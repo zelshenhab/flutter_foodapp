@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class AddressReadonlyTile extends StatelessWidget {
   final String address;
@@ -7,7 +8,7 @@ class AddressReadonlyTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: const Icon(Icons.location_on, color: Color.fromARGB(255, 199, 160, 34)),
+      leading: const Icon(Icons.location_on, color: AppColors.accent),
       title: Text(address),
     );
   }

@@ -1,19 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/utils/money.dart';
 import '../bloc/cart_bloc.dart';
 import '../bloc/cart_state.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class SummaryPanel extends StatelessWidget {
-  final bool pickup; // ✅ ملخص للـ Pickup عند الحاجة
+  final bool pickup;
   final String? pickupAddress;
 
   const SummaryPanel({super.key, this.pickup = false, this.pickupAddress});
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return BlocBuilder<CartBloc, CartState>(
-      // نعيد البناء عند تغيّر أرقام الملخص فقط
       buildWhen: (p, n) =>
           p.subtotal != n.subtotal ||
           p.discount != n.discount ||
@@ -26,25 +29,16 @@ class SummaryPanel extends StatelessWidget {
           child: Column(
             children: [
               if (pickup && pickupAddress != null) ...[
-                _infoChip('Самовывоз — $pickupAddress'),
+                _infoChip(l10n.pickupAt(pickupAddress!)),
                 const SizedBox(height: 8),
               ],
-
-              // Сумма заказа = subtotal
-              _row('Сумма заказа', money(state.subtotal)),
-
-              // Скидка (если есть)
+              _row(l10n.orderSum, money(state.subtotal)),
               if (state.discount > 0)
-                _row('Скидка', '-${money(state.discount)}'),
-
-              // Доставка (покажем только если НЕ pickup ولها قيمة > 0)
+                _row(l10n.discount, '-${money(state.discount)}'),
               if (!pickup && state.deliveryFee > 0)
-                _row('Сервис', money(state.deliveryFee)),
-
-              const Divider(color: Color(0xFF2A2A2A)),
-
-              // Итого = total القادم من الباكэнд (already subtotal - discount + deliveryFee)
-              _row('Итого', money(state.total), bold: true),
+                _row(l10n.serviceFee, money(state.deliveryFee)),
+              const Divider(color: AppColors.border),
+              _row(l10n.total, money(state.total), bold: true),
             ],
           ),
         );
@@ -78,18 +72,15 @@ class SummaryPanel extends StatelessWidget {
 
   Widget _infoChip(String text) {
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: const Color(0xFF1E1E1E),
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFF2A2A2A)),
+          border: Border.all(color: AppColors.border),
         ),
-        child: Text(
-          text,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
+        child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
       ),
     );
   }

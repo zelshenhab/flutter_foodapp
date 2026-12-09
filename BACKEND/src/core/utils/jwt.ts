@@ -1,8 +1,15 @@
 ﻿import jwt, { TokenExpiredError, JsonWebTokenError } from "jsonwebtoken";
 
+if (!process.env.JWT_SECRET) {
+  // A missing secret means anyone could forge tokens with the default value.
+  console.error("🚨 JWT_SECRET is not set — using an insecure default. Set it in the environment!");
+}
 const JWT_SECRET = process.env.JWT_SECRET || "changeme";
 const ACCESS_TTL = "1h";   // 1 hour
-const REFRESH_TTL = "30d"; // 30 days
+const REFRESH_TTL = "180d"; // 180 days
+const DEVICE_TTL = "180d"; // trusted-device token
+// Separate secret so a device token can never be used as an access token.
+const DEVICE_SECRET = `${JWT_SECRET}:trusted-device`;
 
 /**
  * Signs a short-lived access token
@@ -16,6 +23,26 @@ export function signAccess(payload: object): string {
  */
 export function signRefresh(payload: object): string {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: REFRESH_TTL });
+}
+
+/**
+ * Signs a "trusted device" token: lets this phone log back in to the same
+ * account without an OTP. Signed with its own secret.
+ */
+export function signDevice(payload: { id: number; email: string }): string {
+  return jwt.sign({ ...payload, typ: "device" }, DEVICE_SECRET, { expiresIn: DEVICE_TTL });
+}
+
+export function verifyDevice(
+  token: string
+): { id: number; email: string } | null {
+  try {
+    const p = jwt.verify(token, DEVICE_SECRET) as any;
+    if (p?.typ !== "device" || !p.id || !p.email) return null;
+    return { id: p.id, email: p.email };
+  } catch {
+    return null;
+  }
 }
 
 /**

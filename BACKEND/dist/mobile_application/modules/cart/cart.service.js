@@ -8,7 +8,11 @@ exports.removeItem = removeItem;
 exports.applyPromo = applyPromo;
 exports.clearCart = clearCart;
 exports.getCartRecord = getCartRecord;
+exports.applyLoyaltyPoints = applyLoyaltyPoints;
+exports.removeLoyaltyPoints = removeLoyaltyPoints;
 const supabase_1 = require("../../../core/config/supabase");
+const promo_service_1 = require("../promos/promo.service");
+const loyalty_service_1 = require("../loyalty/loyalty.service"); // 👈 ADD THIS LINE
 function round2(n) {
     return Math.round(n * 100) / 100;
 }
@@ -23,7 +27,6 @@ function sameNumberSets(a, b) {
     return true;
 }
 async function getOrCreateCart(userId) {
-    // Try to get existing cart
     const { data: existing, error: fetchError } = await supabase_1.supabase
         .from("Cart")
         .select("*")
@@ -32,7 +35,6 @@ async function getOrCreateCart(userId) {
     if (existing && !fetchError) {
         return existing;
     }
-    // Create new cart if doesn't exist
     const { data: newCart, error: createError } = await supabase_1.supabase
         .from("Cart")
         .insert({ userId })
@@ -43,6 +45,7 @@ async function getOrCreateCart(userId) {
     }
     return newCart;
 }
+// ✅ UPDATE getCart function to include loyalty points
 async function getCart(userId) {
     const cart = await getOrCreateCart(userId);
     const { data: items, error } = await supabase_1.supabase
@@ -59,9 +62,8 @@ async function getCart(userId) {
     const mapped = items?.map((ci) => {
         const unitPrice = Number(ci.unitPriceSnapshot ?? ci.unitPrice ?? 0);
         const lineTotal = Number(ci.lineTotal ?? unitPrice * Number(ci.quantity || 1));
-        // IMPORTANT: expose id = menuItemId to keep FE numeric id easy
         return {
-            id: ci.menuItemId, // <= menuItemId (numeric)
+            id: ci.menuItemId,
             menuItemId: ci.menuItemId,
             title: ci.MenuItem?.title ?? "Товар",
             quantity: Number(ci.quantity || 1),
@@ -73,19 +75,60 @@ async function getCart(userId) {
         };
     }) || [];
     const subtotal = mapped.reduce((s, it) => s + it.lineTotal, 0);
-    const deliveryFee = subtotal > 0 ? 1.5 : 0;
-    let discount = 0;
+    // ✅ Service fee (still called deliveryFee in API for compatibility)
+    const deliveryFee = mapped.length > 0 ? 2 : 0;
+    // Promo discount
+    let promoDiscount = 0;
+    let promoError = null;
     if (cart.promoCode) {
-        discount = await computePromoDiscount(cart.promoCode, subtotal);
+        try {
+            const validation = await (0, promo_service_1.validatePromo)(cart.promoCode, subtotal, userId);
+            promoDiscount = validation.discountAmount;
+        }
+        catch (err) {
+            promoError = err.message;
+            promoDiscount = 0;
+            await supabase_1.supabase
+                .from("Cart")
+                .update({ promoCode: null })
+                .eq("id", cart.id);
+        }
     }
-    const total = Math.max(0, subtotal - discount + deliveryFee);
+    // Loyalty points
+    const storedAppliedPoints = Math.max(0, Math.floor(Number(cart.appliedPoints ?? 0)));
+    const remainingTotal = Math.max(0, subtotal - promoDiscount);
+    const redemption = await (0, loyalty_service_1.calculatePointsRedemption)(remainingTotal, storedAppliedPoints, userId);
+    const availablePoints = Number(redemption.availablePoints ?? 0);
+    const finalAppliedPoints = Number(redemption.appliedPoints ?? 0);
+    const pointsDiscount = Number(redemption.discountAmount ?? 0);
+    // Revalidate saved points when:
+    // - cart quantity changes
+    // - promo changes
+    // - user balance changes
+    if (finalAppliedPoints !== storedAppliedPoints) {
+        const { error: normalizationError } = await supabase_1.supabase
+            .from("Cart")
+            .update({
+            appliedPoints: finalAppliedPoints,
+            updatedAt: new Date().toISOString(),
+        })
+            .eq("id", cart.id);
+        if (normalizationError) {
+            console.error("Failed to normalize applied points:", normalizationError);
+        }
+    }
+    const total = Math.max(0, subtotal - promoDiscount - pointsDiscount + deliveryFee);
     return {
         items: mapped,
         subtotal: round2(subtotal),
-        discount: round2(discount),
+        discount: round2(promoDiscount),
+        pointsDiscount: round2(pointsDiscount),
         deliveryFee: round2(deliveryFee),
         total: round2(total),
         promoCode: cart.promoCode,
+        promoError,
+        appliedPoints: finalAppliedPoints,
+        availablePoints,
     };
 }
 async function computeUnitPrice(menuItemId, optionIds) {
@@ -117,7 +160,6 @@ async function addItem(userId, input) {
     const { price } = await computeUnitPrice(itemId, optionIds);
     const unitPrice = round2(price);
     const lineTotal = round2(price * quantity);
-    // 🔁 Try to merge with an existing line that has SAME menuItemId AND SAME optionIds
     const { data: rows, error: exErr } = await supabase_1.supabase
         .from("CartItem")
         .select("*")
@@ -144,7 +186,6 @@ async function addItem(userId, input) {
             return matched.id;
         }
     }
-    // ➕ Else insert new line
     const { data: created, error } = await supabase_1.supabase
         .from("CartItem")
         .insert({
@@ -160,17 +201,14 @@ async function addItem(userId, input) {
     if (error) {
         throw { status: 500, message: "Failed to add item to cart" };
     }
-    // touch cart
     await supabase_1.supabase
         .from("Cart")
         .update({ updatedAt: new Date().toISOString() })
         .eq("id", cart.id);
     return created.id;
 }
-// NEW: set absolute quantity; if qty <= 0 remove the line
 async function updateItemQuantity(userId, menuItemId, quantity) {
     const cart = await getOrCreateCart(userId);
-    // get all matching rows (not single)
     const { data: rows, error: rowErr } = await supabase_1.supabase
         .from("CartItem")
         .select("*")
@@ -179,7 +217,6 @@ async function updateItemQuantity(userId, menuItemId, quantity) {
     if (rowErr || !rows || rows.length === 0) {
         throw { status: 404, message: "Item not in cart" };
     }
-    // merge all duplicates into one by deleting extras
     const first = rows[0];
     const totalQty = Math.max(0, quantity);
     const unitPrice = Number(first.unitPriceSnapshot ?? first.unitPrice ?? 0);
@@ -193,7 +230,6 @@ async function updateItemQuantity(userId, menuItemId, quantity) {
             throw { status: 500, message: "Failed to remove item" };
         return;
     }
-    // delete duplicates except one
     if (rows.length > 1) {
         const extraIds = rows.slice(1).map((r) => r.id);
         await supabase_1.supabase.from("CartItem").delete().in("id", extraIds);
@@ -210,7 +246,6 @@ async function updateItemQuantity(userId, menuItemId, quantity) {
         .update({ updatedAt: new Date().toISOString() })
         .eq("id", cart.id);
 }
-// NEW: remove by menu item id for this user's cart
 async function removeByMenuItem(userId, menuItemId) {
     const cart = await getOrCreateCart(userId);
     const { error } = await supabase_1.supabase
@@ -225,7 +260,6 @@ async function removeByMenuItem(userId, menuItemId) {
         .update({ updatedAt: new Date().toISOString() })
         .eq("id", cart.id);
 }
-// OLD: remove by CartItem id (kept for completeness; not used by new controller)
 async function removeItem(userId, cartItemId) {
     const cart = await getOrCreateCart(userId);
     const { data: item, error: fetchError } = await supabase_1.supabase
@@ -243,8 +277,10 @@ async function removeItem(userId, cartItemId) {
 }
 async function applyPromo(userId, code) {
     const cart = await getOrCreateCart(userId);
-    if (!code) {
-        // clear promo
+    // First get current cart to get subtotal
+    const currentCart = await getCart(userId);
+    if (!code || code.trim() === "") {
+        // Clear promo
         const { error: clearErr } = await supabase_1.supabase
             .from("Cart")
             .update({ promoCode: null })
@@ -253,58 +289,100 @@ async function applyPromo(userId, code) {
             throw { status: 500, message: "Failed to clear promo" };
         return getCart(userId);
     }
-    // Validate promo exists & active
-    const { data: promo, error } = await supabase_1.supabase
-        .from("Promo")
-        .select("*")
-        .eq("code", code)
-        .eq("active", true)
-        .single();
-    if (error || !promo) {
-        throw { status: 400, message: "Invalid promo" };
-    }
-    // Save on cart
+    // Validate promo with current subtotal
+    await (0, promo_service_1.validatePromo)(code.toUpperCase(), currentCart.subtotal, userId);
+    // Save promo on cart
     const { error: updateError } = await supabase_1.supabase
         .from("Cart")
-        .update({ promoCode: code })
+        .update({ promoCode: code.toUpperCase() })
         .eq("id", cart.id);
     if (updateError) {
         throw { status: 500, message: "Failed to apply promo" };
     }
     return getCart(userId);
 }
-async function computePromoDiscount(code, subtotal) {
-    const { data: promo, error } = await supabase_1.supabase
-        .from("Promo")
-        .select("*")
-        .eq("code", code)
-        .eq("active", true)
-        .single();
-    if (error || !promo)
-        return 0;
-    // date window check
-    const now = new Date();
-    if ((promo.validFrom && new Date(promo.validFrom) > now) ||
-        (promo.validTo && new Date(promo.validTo) < now)) {
-        return 0;
-    }
-    if (promo.minSubtotal && Number(promo.minSubtotal) > subtotal)
-        return 0;
-    const type = promo.type;
-    const value = Number(promo.value);
-    if (type === "percent") {
-        return round2((value / 100) * subtotal);
-    }
-    if (type === "fixed") {
-        return Math.min(round2(value), subtotal);
-    }
-    return 0;
-}
 async function clearCart(cartId) {
-    await supabase_1.supabase.from("CartItem").delete().eq("cartId", cartId);
-    await supabase_1.supabase.from("Cart").update({ promoCode: null }).eq("id", cartId);
+    const { error: itemsError } = await supabase_1.supabase
+        .from("CartItem")
+        .delete()
+        .eq("cartId", cartId);
+    if (itemsError) {
+        throw {
+            status: 500,
+            message: "Failed to clear cart items",
+        };
+    }
+    const { error: cartError } = await supabase_1.supabase
+        .from("Cart")
+        .update({
+        promoCode: null,
+        appliedPoints: 0,
+        updatedAt: new Date().toISOString(),
+    })
+        .eq("id", cartId);
+    if (cartError) {
+        throw {
+            status: 500,
+            message: "Failed to reset cart",
+        };
+    }
 }
 async function getCartRecord(userId) {
     return getOrCreateCart(userId);
+}
+async function applyLoyaltyPoints(userId, pointsToApply) {
+    const requestedPoints = Math.floor(Number(pointsToApply));
+    if (!Number.isFinite(requestedPoints) ||
+        requestedPoints < 100) {
+        throw {
+            status: 400,
+            message: "Minimum 100 points required",
+        };
+    }
+    const cartRecord = await getOrCreateCart(userId);
+    const currentCart = await getCart(userId);
+    const remainingTotal = Math.max(0, currentCart.subtotal - currentCart.discount);
+    const redemption = await (0, loyalty_service_1.calculatePointsRedemption)(remainingTotal, requestedPoints, userId);
+    const finalPoints = Number(redemption.appliedPoints ?? 0);
+    if (finalPoints < 100) {
+        throw {
+            status: 400,
+            message: "The requested loyalty points cannot be applied",
+        };
+    }
+    const { error } = await supabase_1.supabase
+        .from("Cart")
+        .update({
+        appliedPoints: finalPoints,
+        updatedAt: new Date().toISOString(),
+    })
+        .eq("id", cartRecord.id);
+    if (error) {
+        console.error("Failed to persist applied points:", error);
+        throw {
+            status: 500,
+            message: "Failed to apply loyalty points",
+        };
+    }
+    return getCart(userId);
+}
+// ✅ ADD NEW FUNCTION to remove loyalty points
+async function removeLoyaltyPoints(userId) {
+    const cart = await getOrCreateCart(userId);
+    const { error } = await supabase_1.supabase
+        .from("Cart")
+        .update({
+        appliedPoints: 0,
+        updatedAt: new Date().toISOString(),
+    })
+        .eq("id", cart.id);
+    if (error) {
+        console.error("Failed to remove loyalty points:", error);
+        throw {
+            status: 500,
+            message: "Failed to remove loyalty points",
+        };
+    }
+    return getCart(userId);
 }
 //# sourceMappingURL=cart.service.js.map

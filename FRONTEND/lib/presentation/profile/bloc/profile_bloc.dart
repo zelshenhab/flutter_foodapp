@@ -1,53 +1,85 @@
+// lib/presentation/profile/bloc/profile_bloc.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../repos/profile_repository.dart';
+import '../../../repos/loyalty_repository.dart'; // 👈 ADD THIS
 import 'profile_event.dart';
 import 'profile_state.dart';
 
 class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final ProfileRepository repo;
+  final LoyaltyRepository loyaltyRepo; // 👈 ADD THIS
 
-  ProfileBloc({ProfileRepository? repo})
-      : repo = repo ?? const ProfileRepository(),
+  ProfileBloc({
+    ProfileRepository? repo,
+    LoyaltyRepository? loyaltyRepo, // 👈 ADD THIS
+  })  : repo = repo ?? const ProfileRepository(),
+        loyaltyRepo = loyaltyRepo ?? const LoyaltyRepository(), // 👈 ADD THIS
         super(const ProfileState()) {
     on<ProfileStarted>(_load);
     on<ProfileNameChanged>(
         (e, emit) => emit(state.copyWith(name: e.name, error: null)));
     on<ProfileSaved>(_save);
-    on<ProfileAvatarSet>(_setAvatar);
   }
 
-  /// 🧠 Load user profile from backend
+  // Load user profile from backend
   Future<void> _load(ProfileStarted e, Emitter<ProfileState> emit) async {
-  emit(state.copyWith(loading: true, error: null));
-  try {
-    debugPrint('👤 Fetching /users/me ...');
-    final m = await repo.getMe();
-    debugPrint('✅ User loaded: ${m['name']}');
+    const storage = FlutterSecureStorage();
 
-    String name = (m['name'] as String?)?.trim() ?? '';
+    final token = await storage.read(key: 'auth_token');
 
-    emit(state.copyWith(
-      loading: false,
-      id: (m['id'] as num?)?.toInt(),
-      email: m['email'] as String?,
-      name: name,
-      avatarUrl: m['avatarUrl'] as String?,
-      createdAt: m['createdAt'] != null
-          ? DateTime.tryParse(m['createdAt'] as String)
-          : null,
-    ));
-  } catch (err) {
-    debugPrint('❌ Profile load error: $err');
-    emit(state.copyWith(
-      loading: false,
-      error: 'Не удалось загрузить профиль',
-    ));
+    // Guest user → skip API
+    if (token == null || token.isEmpty) {
+      emit(state.copyWith(
+        loading: false,
+        name: '',
+        email: null,
+        avatarUrl: null,
+        loyaltyPoints: 0,
+      ));
+      return;
+    }
+
+    emit(state.copyWith(loading: true, error: null));
+
+    try {
+      final m = await repo.getMe();
+
+      String name = (m['name'] as String?)?.trim() ?? '';
+
+      // 👈 ADD LOYALTY POINTS FETCHING
+      int loyaltyPoints = 0;
+      try {
+        final loyaltyData = await loyaltyRepo.getLoyaltyInfo();
+        loyaltyPoints = loyaltyData['points'] ?? 0;
+        debugPrint('✅ Loyalty points loaded: $loyaltyPoints');
+      } catch (e) {
+        debugPrint('❌ Failed to load loyalty points: $e');
+      }
+
+      emit(state.copyWith(
+        loading: false,
+        id: (m['id'] as num?)?.toInt(),
+        email: m['email'] as String?,
+        name: name,
+        loyaltyPoints: loyaltyPoints, // 👈 ADD THIS
+        createdAt: m['createdAt'] != null
+            ? DateTime.tryParse(m['createdAt'] as String)
+            : null,
+      ));
+    } catch (err) {
+      debugPrint('❌ Profile load error: $err');
+      emit(state.copyWith(
+        loading: false,
+        error: LocaleCubit.l10n.profileLoadFailed,
+        loyaltyPoints: 0, // 👈 ADD THIS
+      ));
+    }
   }
-}
 
-
-  /// 💾 Save profile updates
+  // Save profile updates
   Future<void> _save(ProfileSaved e, Emitter<ProfileState> emit) async {
     emit(state.copyWith(loading: true, error: null));
     try {
@@ -55,7 +87,6 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         name: state.name.trim(),
       );
 
-      // Sanitize again on save
       String name = (m['name'] as String?)?.trim() ?? '';
 
       emit(state.copyWith(
@@ -64,22 +95,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       ));
     } catch (_) {
       emit(state.copyWith(
-          loading: false, error: 'Не удалось сохранить профиль'));
-    }
-  }
-
-  /// 🖼️ Set avatar image
-  Future<void> _setAvatar(ProfileAvatarSet e, Emitter<ProfileState> emit) async {
-    emit(state.copyWith(loading: true, error: null));
-    try {
-      final m = await repo.setAvatarUrl(e.avatarUrl);
-      emit(state.copyWith(
-        loading: false,
-        avatarUrl: m['avatarUrl'] as String?,
-      ));
-    } catch (_) {
-      emit(state.copyWith(
-          loading: false, error: 'Не удалось обновить аватар'));
+          loading: false, error: LocaleCubit.l10n.profileSaveFailed));
     }
   }
 }

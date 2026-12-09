@@ -35,11 +35,14 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.requestOtp = requestOtp;
 exports.verifyOtp = verifyOtp;
+exports.deviceLogin = deviceLogin;
 exports.getMe = getMe;
 exports.postRefresh = postRefresh;
+exports.logout = logout;
+exports.deleteAccount = deleteAccount;
 const svc = __importStar(require("./auth.service"));
 const jwt_1 = require("../../../core/utils/jwt");
-async function requestOtp(req, res) {
+async function requestOtp(req, res, next) {
     try {
         const { email } = req.body || {};
         if (!email) {
@@ -50,12 +53,10 @@ async function requestOtp(req, res) {
     }
     catch (err) {
         console.error("❌ requestOtp error:", err);
-        return res.status(err?.status || 500).json({
-            message: err?.message || "Internal server error",
-        });
+        return next(err);
     }
 }
-async function verifyOtp(req, res) {
+async function verifyOtp(req, res, next) {
     try {
         const { email, requestId, code } = req.body || {};
         if (!email || !requestId || !code) {
@@ -63,17 +64,35 @@ async function verifyOtp(req, res) {
                 .status(400)
                 .json({ message: "email, requestId, code are required" });
         }
-        const data = await svc.verifyOtp(email, requestId, code);
+        // Capture device info for security
+        const userAgent = req.headers["user-agent"];
+        const ipAddress = req.ip || req.socket.remoteAddress;
+        const data = await svc.verifyOtp(email, requestId, code, userAgent, ipAddress);
         return res.status(200).json(data);
     }
     catch (err) {
         console.error("❌ verifyOtp error:", err);
-        return res.status(err?.status || 500).json({
-            message: err?.message || "Internal server error",
-        });
+        return next(err);
     }
 }
-async function getMe(req, res) {
+async function deviceLogin(req, res, next) {
+    try {
+        const { email, deviceToken } = req.body || {};
+        if (!email || !deviceToken) {
+            return res
+                .status(400)
+                .json({ message: "email and deviceToken are required" });
+        }
+        const userAgent = req.headers["user-agent"];
+        const ipAddress = req.ip || req.socket.remoteAddress;
+        const data = await svc.deviceLogin(email, deviceToken, userAgent, ipAddress);
+        return res.status(200).json(data);
+    }
+    catch (err) {
+        return next(err);
+    }
+}
+async function getMe(req, res, next) {
     try {
         const header = req.headers.authorization || "";
         const token = header.startsWith("Bearer ") ? header.slice(7) : null;
@@ -91,12 +110,10 @@ async function getMe(req, res) {
     }
     catch (err) {
         console.error("❌ getMe error:", err);
-        return res.status(err?.status || 500).json({
-            message: err?.message || "Internal server error",
-        });
+        return next(err);
     }
 }
-async function postRefresh(req, res) {
+async function postRefresh(req, res, next) {
     try {
         const { refreshToken } = req.body || {};
         if (!refreshToken) {
@@ -104,14 +121,48 @@ async function postRefresh(req, res) {
                 .status(400)
                 .json({ message: "refreshToken is required" });
         }
-        const data = await svc.refresh(refreshToken);
+        // Capture device info
+        const userAgent = req.headers["user-agent"];
+        const ipAddress = req.ip || req.socket.remoteAddress;
+        const data = await svc.refresh(refreshToken, userAgent, ipAddress);
         return res.status(200).json(data);
     }
     catch (err) {
         console.error("❌ refresh error:", err);
-        return res.status(err?.status || 500).json({
-            message: err?.message || "Internal server error",
-        });
+        return next(err);
+    }
+}
+async function logout(req, res, next) {
+    try {
+        const { refreshToken } = req.body || {};
+        if (!refreshToken) {
+            return res.status(400).json({ message: "refreshToken required" });
+        }
+        const data = await svc.logout(refreshToken);
+        return res.status(200).json(data);
+    }
+    catch (err) {
+        console.error("❌ logout error:", err);
+        return next(err);
+    }
+}
+async function deleteAccount(req, res, next) {
+    try {
+        const header = req.headers.authorization || "";
+        const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+        if (!token) {
+            return res.status(401).json({ message: "Unauthorized" });
+        }
+        const { valid, payload } = (0, jwt_1.verifyTokenSafe)(token);
+        if (!valid) {
+            return res.status(401).json({ message: "Invalid token" });
+        }
+        const data = await svc.deleteAccount(payload.id);
+        return res.status(200).json(data);
+    }
+    catch (err) {
+        console.error("❌ deleteAccount error:", err);
+        return next(err);
     }
 }
 //# sourceMappingURL=auth.controller.js.map

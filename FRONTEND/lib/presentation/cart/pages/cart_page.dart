@@ -1,5 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_foodapp/core/auth/auth_session.dart';
+import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
+import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/app_toast.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/status_view.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/animations.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/login_required_dialog.dart';
+import 'package:flutter_foodapp/presentation/cart/widgets/loyalty_card.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/branch_selector.dart';
 import 'package:flutter_foodapp/presentation/payments/pages/online_payment_page.dart';
 
 import '../bloc/cart_bloc.dart';
@@ -26,7 +36,6 @@ class _CartPageState extends State<CartPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Dispatch once if you DON'T already dispatch CartStarted at app root.
     if (!_started) {
       _started = true;
       context.read<CartBloc>().add(const CartStarted());
@@ -35,14 +44,7 @@ class _CartPageState extends State<CartPage> {
 
   @override
   Widget build(BuildContext context) {
-    // If your CartBloc is provided at app root, this is enough:
     return const _CartScaffold();
-
-    // If you DON'T provide CartBloc above, wrap with a local provider instead:
-    // return BlocProvider<CartBloc>(
-    //   create: (_) => CartBloc()..add(const CartStarted()),
-    //   child: const _CartScaffold(),
-    // );
   }
 }
 
@@ -51,80 +53,98 @@ class _CartScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final branch = context.watch<BranchCubit>().state;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Корзина')),
+      appBar: AppBar(title: Text(l10n.cart)),
       body: BlocBuilder<CartBloc, CartState>(
         builder: (context, state) {
           if (state.loading && state.items.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (state.isEmpty) {
-            return const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.shopping_cart_outlined, size: 48, color: Color(0xFFA7A7A7)),
-                  SizedBox(height: 8),
-                  Text('Корзина пуста'),
-                ],
+          if (state.isEmpty && state.error != null) {
+            return RefreshableStatus(
+              onRefresh: () async =>
+                  context.read<CartBloc>().add(const CartRefreshed()),
+              child: StatusView.error(
+                message: state.error!,
+                actionLabel: l10n.retry,
+                onAction: () =>
+                    context.read<CartBloc>().add(const CartRefreshed()),
               ),
             );
           }
 
+          if (state.isEmpty) {
+            return const _EmptyCartBody();
+          }
+
           return ListView(
             children: [
-              const RestaurantHeader(
+              RestaurantHeader(
                 showName: true,
                 showPickupBadge: true,
-                pickupAddress: 'ул. Пушкина 15',
+                pickupAddress: branch.fullAddress,
               ),
-
-              // Use the BlocBuilder's reactive state here 👇
-              // inside BlocBuilder<CartBloc, CartState> builder:
+              const Padding(
+                padding: EdgeInsets.fromLTRB(8, 0, 8, 0),
+                child: BranchSelectorTile(),
+              ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
                   children: [
-                    for (final ci in state.items)  // <— use state.items
-                      Dismissible(
-                        key: ValueKey(ci.item.id),
-                        direction: DismissDirection.endToStart,
-                        background: Container(
-                          alignment: Alignment.centerRight,
-                          padding: const EdgeInsets.only(right: 20),
-                          decoration: BoxDecoration(
-                            color: Color.fromARGB(255, 255, 206, 44),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(Icons.delete, color: Colors.white),
-                        ),
-                        onDismissed: (_) {
-                          context.read<CartBloc>().add(CartItemRemoved(ci.item.id));
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Удалено: ${ci.item.name}'),
-                              action: SnackBarAction(
-                                label: 'Отменить',
-                                onPressed: () {
-                                  context.read<CartBloc>().add(CartItemAdded(ci.item));
-                                },
-                              ),
+                    for (final (i, ci) in state.items.indexed)
+                      FadeSlideIn(
+                        key: ValueKey('cart-${ci.item.id}'),
+                        index: i,
+                        child: Dismissible(
+                          key: ValueKey(ci.item.id),
+                          direction: DismissDirection.endToStart,
+                          background: Container(
+                            alignment: AlignmentDirectional.centerEnd,
+                            padding: const EdgeInsetsDirectional.only(end: 20),
+                            margin: const EdgeInsets.symmetric(vertical: 4),
+                            decoration: BoxDecoration(
+                              // Delete action uses the app's error red.
+                              color: AppColors.error.withValues(alpha: 0.9),
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                          );
-                        },
-                        child: CartItemTile(cartItem: ci),
+                            child: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: Colors.white,
+                            ),
+                          ),
+                          onDismissed: (_) {
+                            final bloc = context.read<CartBloc>();
+                            final removed = ci;
+                            bloc.add(CartItemRemoved(removed.item.id));
+                            // Swiped by mistake? Put it back with the same qty.
+                            AppToast.withAction(
+                              context,
+                              l10n.removedItem(removed.item.name),
+                              actionLabel: l10n.undo,
+                              onAction: () => bloc.add(
+                                CartItemAdded(
+                                  removed.item,
+                                  quantity: removed.qty,
+                                ),
+                              ),
+                            );
+                          },
+                          child: CartItemTile(cartItem: ci),
+                        ),
                       ),
                   ],
                 ),
               ),
-
               const SizedBox(height: 8),
-
               const PromoField(),
+              const LoyaltyCard(),
               const PaymentMethodSelector(),
-              const SummaryPanel(pickup: true, pickupAddress: 'ул. Пушкина 15'),
-
+              SummaryPanel(pickup: true, pickupAddress: branch.fullAddress),
               const SizedBox(height: 80),
             ],
           );
@@ -134,20 +154,94 @@ class _CartScaffold extends StatelessWidget {
         onCheckout: () {
           final state = context.read<CartBloc>().state;
           final amount = state.grandTotal;
+          final selected = context.read<BranchCubit>().state;
           Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => BlocProvider.value(
-              value: context.read<CartBloc>(), // 🔥 PASS SAME INSTANCE
-              child: OnlinePaymentPage(
-                amount: amount,
-                description: 'Самовывоз: заказ из корзины',
+            context,
+            MaterialPageRoute(
+              builder: (_) => BlocProvider.value(
+                value: context.read<CartBloc>(),
+                child: OnlinePaymentPage(
+                  amount: amount,
+                  description: context.l10n.cartCheckoutDescription,
+                  addressText: selected.fullAddress,
+                  branchId: selected.id,
+                ),
               ),
             ),
-          ),
-        );
+          );
         },
       ),
+    );
+  }
+}
+
+class _EmptyCartBody extends StatefulWidget {
+  const _EmptyCartBody();
+
+  @override
+  State<_EmptyCartBody> createState() => _EmptyCartBodyState();
+}
+
+class _EmptyCartBodyState extends State<_EmptyCartBody> {
+  bool? _isGuest;
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  Future<void> _check() async {
+    final loggedIn = await AuthSession.isLoggedIn();
+    if (!mounted) return;
+    setState(() => _isGuest = !loggedIn);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
+    if (_isGuest == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_isGuest == true) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.shopping_cart_outlined,
+              size: 48,
+              color: AppColors.textMuted,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              l10n.guestCartHint,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.text,
+                height: 1.4,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => showLoginRequiredDialog(
+                context,
+                message: l10n.loginRequiredAddToCart,
+              ),
+              child: Text(l10n.signIn),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return StatusView(
+      icon: Icons.shopping_cart_outlined,
+      message: l10n.cartEmpty,
     );
   }
 }

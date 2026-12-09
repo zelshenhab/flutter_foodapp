@@ -35,12 +35,21 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.signAccess = signAccess;
 exports.signRefresh = signRefresh;
+exports.signDevice = signDevice;
+exports.verifyDevice = verifyDevice;
 exports.verifyTokenSafe = verifyTokenSafe;
 exports.verifyToken = verifyToken;
 const jsonwebtoken_1 = __importStar(require("jsonwebtoken"));
+if (!process.env.JWT_SECRET) {
+    // A missing secret means anyone could forge tokens with the default value.
+    console.error("🚨 JWT_SECRET is not set — using an insecure default. Set it in the environment!");
+}
 const JWT_SECRET = process.env.JWT_SECRET || "changeme";
 const ACCESS_TTL = "1h"; // 1 hour
-const REFRESH_TTL = "30d"; // 30 days
+const REFRESH_TTL = "180d"; // 180 days
+const DEVICE_TTL = "180d"; // trusted-device token
+// Separate secret so a device token can never be used as an access token.
+const DEVICE_SECRET = `${JWT_SECRET}:trusted-device`;
 /**
  * Signs a short-lived access token
  */
@@ -52,6 +61,24 @@ function signAccess(payload) {
  */
 function signRefresh(payload) {
     return jsonwebtoken_1.default.sign(payload, JWT_SECRET, { expiresIn: REFRESH_TTL });
+}
+/**
+ * Signs a "trusted device" token: lets this phone log back in to the same
+ * account without an OTP. Signed with its own secret.
+ */
+function signDevice(payload) {
+    return jsonwebtoken_1.default.sign({ ...payload, typ: "device" }, DEVICE_SECRET, { expiresIn: DEVICE_TTL });
+}
+function verifyDevice(token) {
+    try {
+        const p = jsonwebtoken_1.default.verify(token, DEVICE_SECRET);
+        if (p?.typ !== "device" || !p.id || !p.email)
+            return null;
+        return { id: p.id, email: p.email };
+    }
+    catch {
+        return null;
+    }
 }
 /**
  * Verifies a token safely — never throws.

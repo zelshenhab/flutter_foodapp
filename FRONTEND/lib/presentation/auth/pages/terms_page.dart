@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class TermsPage extends StatelessWidget {
   const TermsPage({
@@ -22,7 +23,7 @@ class TermsPage extends StatelessWidget {
             style: const TextStyle(
               fontSize: 14,
               height: 1.4,
-              color: Color(0xFFEDEDED),
+              color: AppColors.text,
             ),
           ),
         ),

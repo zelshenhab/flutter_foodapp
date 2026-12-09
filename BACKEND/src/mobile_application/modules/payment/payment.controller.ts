@@ -14,13 +14,13 @@ export class PaymentController {
         return res.status(401).json({ error: "Unauthorized" });
       }
 
-      const { orderId } = req.body;
+      const orderId = Number(req.body?.orderId);
 
-      if (!orderId) {
+      if (!Number.isInteger(orderId) || orderId <= 0) {
         return res.status(400).json({ error: "orderId required" });
       }
 
-      const result = await paymentService.createPayment(Number(orderId), userId);
+      const result = await paymentService.createPayment(orderId, userId);
 
       return res.json(result);
     } catch (e) {
@@ -29,7 +29,7 @@ export class PaymentController {
     }
   }
 
-  static async getStatus(req: Request, res: Response) {
+  static async getStatus(req: Request, res: Response, next: NextFunction) {
     try {
       const { paymentId } = req.params;
 
@@ -37,12 +37,12 @@ export class PaymentController {
         return res.status(400).json({ error: "paymentId required" });
       }
 
-      const status = await paymentService.syncOrderWithPayment(paymentId);
+      const status = await paymentService.syncOrderWithPayment(String(paymentId));
 
       return res.json({ status });
     } catch (e) {
       console.error("❌ STATUS ERROR:", e);
-      return res.status(500).json({ error: "Failed to get payment status" });
+      next(e);
     }
   }
 

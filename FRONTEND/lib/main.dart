@@ -1,16 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'core/theme/app_colors.dart';
+import 'core/theme/app_theme.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_foodapp/core/services/vpn_service.dart';
+import 'core/l10n/app_localizations.dart';
+import 'core/l10n/locale_cubit.dart';
+import 'core/l10n/tt_material_fallback.dart';
+import 'core/branches/branch_cubit.dart';
 import 'core/services/notification_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'core/api_client.dart';
 import 'presentation/auth/pages/login_info_page.dart';
+import 'presentation/common/widgets/app_toast.dart';
 import 'presentation/root/app_shell.dart';
+import 'presentation/auth/bloc/auth_bloc.dart';
+import 'presentation/auth/bloc/auth_event.dart';
+import 'presentation/auth/data/real_auth_service.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Date names (months, etc.) for ru/en/ar used by core/utils/date_format.dart
+  await initializeDateFormatting();
 
   setupInterceptors(navigatorKey: appNavigatorKey);
 
@@ -25,7 +43,24 @@ Future<void> main() async {
   }
   await NotificationService.init();
 
-  runApp(const MyApp());
+  final localeCubit = LocaleCubit();
+  await localeCubit.load();
+
+  final branchCubit = BranchCubit();
+  await branchCubit.load();
+
+  runApp(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => AuthBloc(RealAuthService())..add(AuthStarted()),
+        ),
+        BlocProvider.value(value: localeCubit),
+        BlocProvider.value(value: branchCubit),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -33,57 +68,36 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const bg = Color(0xFF121212);
-    const surface = Color(0xFF1E1E1E);
-    const text = Color(0xFFEDEDED);
-    const accent = Color.fromARGB(255, 199, 160, 34);
-
-    return MaterialApp(
-      navigatorKey: appNavigatorKey,
-      debugShowCheckedModeBanner: false,
-      title: 'Адам и Ева',
-
-      routes: {
-        '/login': (_) => const LoginInfoPage(),
-        '/home': (_) => const AppShell(),
+    return BlocBuilder<LocaleCubit, Locale>(
+      builder: (context, locale) {
+        return MaterialApp(
+          navigatorKey: appNavigatorKey,
+          debugShowCheckedModeBanner: false,
+          title: 'Adam & Eve',
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            TtMaterialLocalizationsDelegate(),
+            TtCupertinoLocalizationsDelegate(),
+            TtWidgetsLocalizationsDelegate(),
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          routes: {
+            '/login': (_) => const LoginInfoPage(),
+            '/home': (_) => const AppShell(),
+          },
+          theme: buildAppTheme(),
+          home: const SplashScreen(),
+        );
       },
-
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: bg,
-        cardColor: const Color(0xFF1A1A1A),
-        colorScheme: const ColorScheme.dark(
-          primary: accent,
-          secondary: accent,
-          surface: surface,
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: bg,
-          elevation: 0,
-          titleTextStyle: TextStyle(
-            color: text,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-          ),
-          iconTheme: IconThemeData(color: text),
-        ),
-        bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-          backgroundColor: surface,
-          selectedItemColor: accent,
-          unselectedItemColor: Colors.grey,
-          type: BottomNavigationBarType.fixed,
-          showUnselectedLabels: false,
-        ),
-        textTheme: ThemeData.dark().textTheme.apply(
-              bodyColor: text,
-              displayColor: text,
-            ),
-      ),
-
-      home: const SplashScreen(),
     );
   }
 }
 
+// main.dart (updated SplashScreen)
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -92,6 +106,8 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  bool _isChecking = true;
+
   @override
   void initState() {
     super.initState();
@@ -99,17 +115,63 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _initialize() async {
+    // dart:io DNS lookups are not available on web — skip the check there.
+    if (kIsWeb) {
+      await _navigateToNextScreen();
+      return;
+    }
+
+    Map<String, bool> networkStatus;
+    try {
+      networkStatus = await VpnService.checkNetworkStatus();
+    } catch (e) {
+      debugPrint('Network check failed: $e');
+      networkStatus = const {'canReachSupabase': false, 'isVpn': false};
+    }
+
+    if (!mounted) return;
+
+    // Server not reachable (no internet / blocked) → show the help dialog.
+    // Note: before, the dialog was only triggered from didChangeDependencies,
+    // which does not run after setState — so users got stuck on a blank
+    // splash. An active VPN that *can* reach the server is fine: continue.
+    if (networkStatus['canReachSupabase'] != true) {
+      setState(() => _isChecking = false);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showVpnRequiredDialog();
+      });
+      return;
+    }
+
+    await _navigateToNextScreen();
+  }
+
+  Future<void> _navigateToNextScreen() async {
     const storage = FlutterSecureStorage();
 
     try {
-      final token = await storage.read(key: 'auth_token');
+      final refreshToken = await storage.read(key: 'refresh_token');
+      final accessToken = await storage.read(key: 'auth_token');
 
       if (!mounted) return;
 
-      if (token != null && token.isNotEmpty) {
+      // Renew access token on cold start when we still have a refresh token.
+      if (refreshToken != null && refreshToken.isNotEmpty) {
+        final ok = await ensureFreshSession();
+        if (!mounted) return;
+        if (ok) {
+          Navigator.pushReplacementNamed(context, '/home');
+          return;
+        }
+        // Refresh failed — fall through to guest/home without forcing login
+        // if we somehow still have a usable access token; otherwise home as guest.
+      }
+
+      if (accessToken != null && accessToken.isNotEmpty) {
         Navigator.pushReplacementNamed(context, '/home');
       } else {
-        Navigator.pushReplacementNamed(context, '/login');
+        // Guest mode
+        Navigator.pushReplacementNamed(context, '/home');
       }
     } catch (e) {
       if (!mounted) return;
@@ -117,12 +179,178 @@ class _SplashScreenState extends State<SplashScreen> {
     }
   }
 
+  void _showVpnRequiredDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        final l10n = context.l10n;
+        return AlertDialog(
+          title: Row(
+            children: [
+              const Icon(Icons.warning_amber_rounded,
+                  color: AppColors.accent, size: 28),
+              const SizedBox(width: 12),
+              Flexible(child: Text(l10n.vpnRequired)),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.vpnRequiredBody,
+                style: const TextStyle(fontSize: 15),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                l10n.vpnCheckHint,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textMuted,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(Icons.check_circle_outline,
+                      size: 16, color: AppColors.textMuted),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.vpnCheckInternet,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Icon(Icons.check_circle_outline,
+                      size: 16, color: AppColors.textMuted),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.vpnEnableRestart,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Icon(Icons.check_circle_outline,
+                      size: 16, color: AppColors.textMuted),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.vpnTryLater,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                // Try again
+                Navigator.pop(context);
+                setState(() => _isChecking = true);
+                _initialize();
+              },
+              child: Text(l10n.checkAgain),
+            ),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.pop(context);
+                AppToast.info(this.context, l10n.pleaseEnableVpnRestart);
+                // Android can close the app; iOS does not allow it, so the
+                // user just sees the hint and the retry button below.
+                Future.delayed(const Duration(seconds: 1), () {
+                  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+                    SystemNavigator.pop();
+                  }
+                });
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.error,
+                foregroundColor: Colors.white,
+              ),
+              icon: const Icon(Icons.close),
+              label: Text(l10n.closeApp),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Color(0xFF121212),
+    final l10n = context.l10n;
+    return Scaffold(
+      backgroundColor: AppColors.background,
       body: Center(
-        child: CircularProgressIndicator(),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // App logo or name
+            Text(
+              l10n.appName,
+              style: const TextStyle(
+                color: AppColors.accent,
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.foodDelivery,
+              style: const TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 40),
+            if (_isChecking) ...[
+              const CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.accent),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.checkingConnection,
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+            if (!_isChecking) ...[
+              // Visible behind/after the dialog so the screen is never blank.
+              TextButton.icon(
+                onPressed: () {
+                  setState(() => _isChecking = true);
+                  _initialize();
+                },
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(l10n.checkAgain),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

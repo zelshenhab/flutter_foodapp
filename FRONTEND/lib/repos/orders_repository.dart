@@ -1,29 +1,25 @@
 import 'dart:convert';
 
-import 'package:dio/dio.dart';
 import 'package:flutter_foodapp/presentation/orders/models/order_model.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../core/api_client.dart';
+
+/// Uses the shared [dio] client so requests get the auth header and the
+/// automatic token refresh on 401 (the old private Dio skipped both, so the
+/// orders screen broke once the 1h access token expired).
 class OrdersRepository {
   const OrdersRepository();
 
   static const _storage = FlutterSecureStorage();
-  static const _baseUrl = 'https://adam-eve-ebon.vercel.app/api';
 
-  Dio _createDio(String token) {
-    return Dio(
-      BaseOptions(
-        baseUrl: _baseUrl,
-        connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 20),
-        responseType: ResponseType.json, // ✅ prefer JSON decoding
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Accept': 'application/json',
-          'Content-Type': 'application/json',
-        },
-      ),
-    );
+  Future<void> _ensureLoggedIn() async {
+    final refresh = await _storage.read(key: 'refresh_token');
+    final token = await _storage.read(key: 'auth_token');
+    if ((token == null || token.isEmpty) &&
+        (refresh == null || refresh.isEmpty)) {
+      throw StateError('Not authenticated');
+    }
   }
 
   dynamic _normalizeBody(dynamic body) {
@@ -63,18 +59,8 @@ class OrdersRepository {
 
   /// 🔹 Get all orders for current user
   Future<List<OrderModel>> getUserOrders() async {
-    final token = await _storage.read(key: 'auth_token');
-    if (token == null || token.isEmpty) {
-      throw Exception('Not authenticated');
-    }
-
-    final dio = _createDio(token);
+    await _ensureLoggedIn();
     final response = await dio.get('/orders');
-
-    if (response.statusCode != 200) {
-      throw Exception('Failed to fetch orders (status: ${response.statusCode})');
-    }
-
     final list = _extractList(response.data);
 
     return list
@@ -84,38 +70,14 @@ class OrdersRepository {
 
   /// 🔹 Get single order detail
   Future<OrderModel> getOrderDetail(int id) async {
-    final token = await _storage.read(key: 'auth_token');
-    if (token == null || token.isEmpty) {
-      throw Exception('Not authenticated');
-    }
-
-    final dio = _createDio(token);
+    await _ensureLoggedIn();
     final response = await dio.get('/orders/$id');
-
-    if (response.statusCode != 200) {
-      throw Exception(
-          'Failed to fetch order detail (status: ${response.statusCode})');
-    }
-
-    final map = _extractMap(response.data);
-    return OrderModel.fromJson(map);
+    return OrderModel.fromJson(_extractMap(response.data));
   }
 
   /// 🔹 Confirm pickup (mark order as completed)
   Future<void> confirmPickup(int orderId) async {
-    final token = await _storage.read(key: 'auth_token');
-    if (token == null || token.isEmpty) {
-      throw Exception('Not authenticated');
-    }
-
-    final dio = _createDio(token);
-    final response = await dio.put('/orders/$orderId/complete');
-
-    // backend returns 200 with json {data} (in your controller)
-    // but we accept 200/204 to be safe
-    if (response.statusCode != 200 && response.statusCode != 204) {
-      throw Exception(
-          'Failed to confirm pickup (status: ${response.statusCode})');
-    }
+    await _ensureLoggedIn();
+    await dio.put('/orders/$orderId/complete');
   }
 }

@@ -1,4 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
+import 'package:flutter_foodapp/core/utils/api_error.dart';
 import 'package:flutter_foodapp/presentation/menu/models/menu_item.dart';
 import '../models/category.dart';
 import 'menu_event.dart';
@@ -36,10 +39,7 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
 
       final first = catsList.isNotEmpty ? catsList.first.id : null;
 
-      final filtered = _applyFilters(
-        categoryId: first,
-        query: '',
-      );
+      final filtered = _applyFilters(categoryId: first, query: '');
 
       emit(
         state.copyWith(
@@ -49,33 +49,37 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
           items: filtered,
         ),
       );
-    } catch (_) {
-      emit(state.copyWith(
-        loading: false,
-        error: 'Не удалось загрузить меню',
-      ));
+    } catch (err) {
+      debugPrint('❌ Menu load error: $err');
+      emit(
+        state.copyWith(
+          loading: false,
+          error: friendlyError(err, fallback: LocaleCubit.l10n.menuLoadFailed),
+        ),
+      );
     }
   }
 
   // ================= CATEGORY =================
 
   Future<void> _onCategorySelected(
-      MenuCategorySelected e, Emitter<MenuState> emit) async {
-    emit(state.copyWith(
-      loading: true,
-      selectedCategoryId: e.categoryId,
-      error: null,
-    ));
+    MenuCategorySelected e,
+    Emitter<MenuState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        loading: true,
+        selectedCategoryId: e.categoryId,
+        error: null,
+      ),
+    );
 
     final filtered = _applyFilters(
       categoryId: e.categoryId,
       query: state.searchQuery,
     );
 
-    emit(state.copyWith(
-      loading: false,
-      items: filtered,
-    ));
+    emit(state.copyWith(loading: false, items: filtered));
   }
 
   // ================= SEARCH =================
@@ -86,15 +90,17 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
       query: e.query,
     );
 
-    emit(state.copyWith(
-      searchQuery: e.query,
-      items: filtered,
-    ));
+    emit(state.copyWith(searchQuery: e.query, items: filtered));
   }
 
   // ================= REFRESH =================
 
   Future<void> _onRefreshed(MenuRefreshed e, Emitter<MenuState> emit) async {
+    // If the first load failed there are no categories yet → do a full load.
+    if (state.categories.isEmpty) {
+      return _onStarted(MenuStarted(), emit);
+    }
+
     final id = state.selectedCategoryId;
 
     emit(state.copyWith(loading: true, error: null));
@@ -106,40 +112,35 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
           .map((e) => MenuItemModel.fromJson(Map<String, dynamic>.from(e)))
           .toList();
 
-      final filtered = _applyFilters(
-        categoryId: id,
-        query: state.searchQuery,
-      );
+      final filtered = _applyFilters(categoryId: id, query: state.searchQuery);
 
-      emit(state.copyWith(
-        loading: false,
-        items: filtered,
-      ));
-    } catch (_) {
-      emit(state.copyWith(
-        loading: false,
-        error: 'Не удалось обновить блюда',
-      ));
+      emit(state.copyWith(loading: false, items: filtered));
+    } catch (err) {
+      debugPrint('❌ Menu refresh error: $err');
+      emit(
+        state.copyWith(
+          loading: false,
+          error: friendlyError(
+            err,
+            fallback: LocaleCubit.l10n.dishesRefreshFailed,
+          ),
+        ),
+      );
     }
   }
 
   // ================= FILTER ENGINE =================
 
-  List<MenuItemModel> _applyFilters({
-    String? categoryId,
-    String query = '',
-  }) {
+  List<MenuItemModel> _applyFilters({String? categoryId, String query = ''}) {
     final q = query.toLowerCase();
 
     return _allItems.where((item) {
-      final categoryMatch =
-          categoryId == null || item.categoryId == categoryId;
+      final categoryMatch = categoryId == null || item.categoryId == categoryId;
 
       final name = item.name.toLowerCase();
       final desc = (item.description ?? '').toLowerCase();
 
-      final searchMatch =
-          q.isEmpty || name.contains(q) || desc.contains(q);
+      final searchMatch = q.isEmpty || name.contains(q) || desc.contains(q);
 
       return categoryMatch && searchMatch;
     }).toList();

@@ -7,6 +7,7 @@ abstract class OrdersEvent extends Equatable {
 }
 
 class OrdersStarted extends OrdersEvent {}
+
 class OrdersRefreshed extends OrdersEvent {}
 
 /// يضغطها العميل عندما يستلم الطلب الجاهز من الكاشير
@@ -19,7 +20,7 @@ class OrderPickupConfirmed extends OrdersEvent {
 
 /// (اختياري) تحديث حالة معين من الداشبورد الريلتايم
 class OrderStatusPatched extends OrdersEvent {
-  final String orderId;
+  final int orderId;
   final String status;
   const OrderStatusPatched(this.orderId, this.status);
   @override

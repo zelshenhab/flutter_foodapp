@@ -1,3 +1,5 @@
+import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
+
 class OrderItem {
   final int id;
   final int orderId;
@@ -23,16 +25,19 @@ class OrderItem {
 
   factory OrderItem.fromJson(Map<String, dynamic> json) {
     return OrderItem(
-      id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
+      id: json['id'] is int
+          ? json['id']
+          : int.tryParse(json['id'].toString()) ?? 0,
       orderId: json['orderId'] is int
           ? json['orderId']
           : int.tryParse(json['orderId'].toString()) ?? 0,
       menuItemId: json['menuItemId'] is int
           ? json['menuItemId']
           : int.tryParse(json['menuItemId'].toString()) ?? 0,
-      title: json['title'] ??
+      title:
+          json['title'] ??
           json['titleSnap'] ??
-          'Без названия', // fallback if backend uses titleSnap
+          LocaleCubit.l10n.untitled, // fallback if backend uses titleSnap
       options: json['optionsSnap']?.toString() ?? json['options']?.toString(),
       unitPrice: double.tryParse(json['unitPrice'].toString()) ?? 0,
       quantity: int.tryParse(json['quantity'].toString()) ?? 0,
@@ -42,14 +47,14 @@ class OrderItem {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'orderId': orderId,
-        'menuItemId': menuItemId,
-        'title': title,
-        'options': options,
-        'unitPrice': unitPrice,
-        'quantity': quantity,
-        'lineTotal': lineTotal,
-        'image': image,
-      };
+    'id': id,
+    'orderId': orderId,
+    'menuItemId': menuItemId,
+    'title': title,
+    'options': options,
+    'unitPrice': unitPrice,
+    'quantity': quantity,
+    'lineTotal': lineTotal,
+    'image': image,
+  };
 }

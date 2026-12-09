@@ -23,11 +23,7 @@ class CartAddItem extends CartEvent {
   final int itemId;
   final int quantity;
   final List<int>? optionIds;
-  const CartAddItem({
-    required this.itemId,
-    this.quantity = 1,
-    this.optionIds,
-  });
+  const CartAddItem({required this.itemId, this.quantity = 1, this.optionIds});
   @override
   List<Object?> get props => [itemId, quantity, optionIds];
 }
@@ -84,4 +80,15 @@ class CartPaymentMethodChanged extends CartEvent {
 /// Clear local state after successful checkout
 class CartCleared extends CartEvent {
   const CartCleared();
+}
+
+class CartPointsApplied extends CartEvent {
+  final int points;
+  const CartPointsApplied(this.points);
+  @override
+  List<Object?> get props => [points];
+}
+
+class CartPointsRemoved extends CartEvent {
+  const CartPointsRemoved();
 }

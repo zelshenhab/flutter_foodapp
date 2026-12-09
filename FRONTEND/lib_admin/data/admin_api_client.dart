@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
@@ -8,15 +9,21 @@ class AdminApiClient {
     this.baseUrl = "https://adam-eve-ebon.vercel.app/api/admin",
   });
 
-  Future<dynamic> get(String endpoint) async {
-    final url = Uri.parse("$baseUrl$endpoint");
-    final res = await http.get(url);
+Future<dynamic> get(String endpoint) async {
+  final url = Uri.parse("$baseUrl$endpoint");
 
-    if (res.statusCode >= 400) {
-      throw Exception("GET $endpoint failed: ${res.body}");
-    }
-    return jsonDecode(res.body);
+  debugPrint("🌐 GET REQUEST: $url"); // 👈 ADD HERE
+
+  final res = await http.get(url);
+
+  debugPrint("📦 RESPONSE (${res.statusCode}): ${res.body}"); // 👈 ADD HERE
+
+  if (res.statusCode >= 400) {
+    throw Exception("GET $endpoint failed: ${res.body}");
   }
+
+  return jsonDecode(res.body);
+}
 
   Future<dynamic> post(String endpoint, {Map<String, dynamic>? body}) async {
     final url = Uri.parse("$baseUrl$endpoint");
