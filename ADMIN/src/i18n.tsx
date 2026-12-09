@@ -23,7 +23,6 @@ const D: Record<string, [string, string, string]> = {
   prev: ["Назад", "Previous", "السابق"],
   next: ["Далее", "Next", "التالي"],
   pageOf: ["Стр. {page} из {total}", "Page {page} of {total}", "صفحة {page} من {total}"],
-  logout: ["Выйти", "Sign out", "تسجيل الخروج"],
   email: ["E-mail", "Email", "البريد الإلكتروني"],
   name: ["Имя", "Name", "الاسم"],
   title: ["Название", "Title", "الاسم"],
@@ -56,7 +55,6 @@ const D: Record<string, [string, string, string]> = {
   needsMigration: ["Нужна миграция базы: выполните BACKEND/supabase/migrations/001_admin_dashboard.sql в Supabase.", "Database migration needed: run BACKEND/supabase/migrations/001_admin_dashboard.sql in Supabase.", "محتاج تشغيل ملف الـ SQL: BACKEND/supabase/migrations/001_admin_dashboard.sql في Supabase."],
 
   "err.network": ["Нет связи с сервером", "Can't reach the server", "مفيش اتصال بالسيرفر"],
-  "err.forbidden": ["Нет доступа", "You don't have access", "معندكش صلاحية"],
   "err.server": ["Ошибка сервера, попробуйте ещё раз", "Server error, try again", "خطأ في السيرفر، جرّب تاني"],
   "err.generic": ["Что-то пошло не так", "Something went wrong", "حصل خطأ"],
 
@@ -69,14 +67,6 @@ const D: Record<string, [string, string, string]> = {
   "nav.support": ["Поддержка", "Support", "الدعم"],
   "nav.settings": ["Настройки", "Settings", "الإعدادات"],
 
-  "login.title": ["Вход в админку", "Admin sign in", "دخول لوحة التحكم"],
-  "login.subtitle": ["Введите e-mail администратора — пришлём код", "Enter an admin email — we'll send a code", "اكتب إيميل الأدمن وهنبعتلك كود"],
-  "login.codeSent": ["Код отправлен на {email}", "Code sent to {email}", "الكود اتبعت على {email}"],
-  "login.getCode": ["Получить код", "Get code", "ابعت الكود"],
-  "login.signIn": ["Войти", "Sign in", "دخول"],
-  "login.changeEmail": ["Другой e-mail", "Change email", "تغيير الإيميل"],
-  "login.resend": ["Отправить ещё раз", "Resend code", "إعادة الإرسال"],
-  "login.notAdmin": ["У этого e-mail нет доступа к админке", "This email doesn't have admin access", "الإيميل ده معندوش صلاحية أدمن"],
 
   "overview.sub": ["Продажи и заказы за период", "Sales and orders for the period", "المبيعات والطلبات خلال الفترة"],
   "overview.revenueChart": ["Выручка", "Revenue", "الإيرادات"],
@@ -181,7 +171,7 @@ const D: Record<string, [string, string, string]> = {
   "users.lastSeen": ["Был в приложении", "Last active", "آخر نشاط"],
   "users.earned": ["Начислено", "Earned", "اتكسب"],
   "users.spent": ["Списано", "Redeemed", "اتصرف"],
-  "users.roleHint": ["Менеджер и администратор могут входить в эту панель", "Managers and admins can sign in to this panel", "المدير والأدمن يقدروا يدخلوا اللوحة دي"],
+  "users.roleHint": ["Только пометка для вас — на приложение не влияет", "Just a label for you — doesn't change the app", "مجرد علامة ليك — مش بتأثر على التطبيق"],
   "users.block": ["Заблокировать", "Block user", "حظر المستخدم"],
   "users.unblock": ["Разблокировать", "Unblock user", "فك الحظر"],
   "users.blockQ": ["Заблокировать {email}?", "Block {email}?", "حظر {email}؟"],

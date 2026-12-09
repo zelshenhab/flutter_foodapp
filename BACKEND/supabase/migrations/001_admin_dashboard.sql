@@ -56,12 +56,9 @@ update admin_settings set "supportPhone" = '+7 (987) 291-33-66'     where id = 1
 -- 4) Loyalty: configurable welcome bonus
 alter table "LoyaltySettings" add column if not exists welcomebonus integer default 100;
 
--- 5) Admin access: roles + blocking
+-- 5) Customer roles (label only) + blocking
 alter table "User" add column if not exists role    text default 'customer';
 alter table "User" add column if not exists blocked boolean default false;
-
--- Give yourself admin access (change the e-mail):
--- update "User" set role = 'admin' where email = 'you@example.com';
 
 -- These tables are only reached through the backend (service key). Keep the
 -- public anon key out of them:

@@ -2,7 +2,6 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.adminRouter = void 0;
 const express_1 = require("express");
-const auth_1 = require("./modules/auth");
 const menu_1 = require("./modules/menu");
 const orders_1 = require("./modules/orders");
 const users_1 = require("./modules/users");
@@ -13,10 +12,7 @@ const support_1 = require("./modules/support");
 const uploads_1 = require("./modules/uploads");
 const analytics_1 = require("./modules/analytics");
 exports.adminRouter = (0, express_1.Router)();
-// Login (email + one-time code, admins/managers only)
-exports.adminRouter.use("/auth", auth_1.adminAuthRouter);
-// Everything below requires an admin access token.
-exports.adminRouter.use(auth_1.requireAdmin);
+// No login: the dashboard is open to anyone who has its link (owner's choice).
 exports.adminRouter.use("/analytics", analytics_1.analyticsRouter);
 exports.adminRouter.use("/orders", orders_1.ordersRouter);
 exports.adminRouter.use("/menu", menu_1.menuRouter);

@@ -29,10 +29,9 @@ async function getTicket(id: number) {
 supportRouter.post("/:id/reply", async (req, res) => {
   const id = idParam(req);
   const message = str(req.body?.message, "Message", { required: true, max: 4000 })!;
-  const admin = (req as any).admin;
   const t = await getTicket(id);
 
-  const messages: Msg[] = [...(t.messages ?? []), { sender: "admin", message, createdAt: new Date().toISOString(), author: admin?.name || admin?.email }];
+  const messages: Msg[] = [...(t.messages ?? []), { sender: "admin", message, createdAt: new Date().toISOString() }];
 
   // The app has no inbox, so the answer goes to the customer's e-mail.
   let emailed = false;

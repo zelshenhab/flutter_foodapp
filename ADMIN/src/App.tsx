@@ -1,8 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { api, session, setLogoutHandler, User } from "./api";
+import { api } from "./api";
 import { Lang, useLang, useT } from "./i18n";
-import { Avatar, Icon, Loading } from "./ui";
-import Login from "./pages/Login";
+import { Icon, Loading } from "./ui";
 
 const Overview = lazy(() => import("./pages/Overview"));
 const Orders = lazy(() => import("./pages/Orders"));
@@ -41,24 +40,10 @@ function useHashPage(): [PageId, (p: PageId) => void] {
 }
 
 export default function App() {
-  const [me, setMe] = useState<User | null>(null);
-  const [checking, setChecking] = useState(!!session.access);
-
-  useEffect(() => {
-    setLogoutHandler(() => setMe(null));
-    if (!session.access) return;
-    api.get<{ user: User }>("/admin/auth/me")
-      .then((r) => setMe(r.user))
-      .catch(() => session.clear())
-      .finally(() => setChecking(false));
-  }, []);
-
-  if (checking) return <Loading />;
-  if (!me) return <Login onDone={setMe} />;
-  return <Shell me={me} onLogout={() => { session.clear(); setMe(null); }} />;
+  return <Shell />;
 }
 
-function Shell({ me, onLogout }: { me: User; onLogout: () => void }) {
+function Shell() {
   const t = useT();
   const { lang, setLang } = useLang();
   const [page, go] = useHashPage();
@@ -107,14 +92,6 @@ function Shell({ me, onLogout }: { me: User; onLogout: () => void }) {
               <option value="ar">العربية</option>
             </select>
           </div>
-          <div className="me">
-            <Avatar name={me.name} email={me.email} />
-            <div>
-              <b>{me.name || t("admin")}</b>
-              <span>{me.email}</span>
-            </div>
-          </div>
-          <button className="nav-item" onClick={onLogout}><Icon name="logout" />{t("logout")}</button>
         </div>
       </aside>
       {navOpen && <div className="overlay" style={{ zIndex: 35 }} onClick={() => setNavOpen(false)} />}

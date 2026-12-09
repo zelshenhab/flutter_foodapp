@@ -1,6 +1,6 @@
 # Adam&Eva — Admin dashboard (React)
 
-Replaces the old Flutter admin. Talks to the Node backend (`BACKEND`, routes under `/api/admin`).
+Replaces the old Flutter admin. No login. Talks to the Node backend (`BACKEND`, routes under `/api/admin`).
 
 ## Run locally
 
@@ -21,10 +21,8 @@ Optional env var: `VITE_API_URL`.
 
 1. Run `BACKEND/supabase/migrations/001_admin_dashboard.sql` once in Supabase → SQL editor
    (branches, support tickets, settings columns, `role`/`blocked`).
-2. Give yourself access — either
-   - `update "User" set role = 'admin' where email = 'you@example.com';`, or
-   - set `ADMIN_EMAILS=you@example.com` on the backend (comma-separated).
-3. Sign in with that e-mail; the login code arrives by e-mail like in the app.
+2. Open the dashboard link — there is no login (owner's decision): anyone
+   who has the link, or calls `/api/admin/*` directly, can change everything.
 
 ## What it controls (and how it reaches the app)
 

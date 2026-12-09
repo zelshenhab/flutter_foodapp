@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { adminAuthRouter, requireAdmin } from "./modules/auth";
 import { menuRouter } from "./modules/menu";
 import { ordersRouter } from "./modules/orders";
 import { usersRouter } from "./modules/users";
@@ -12,11 +11,7 @@ import { analyticsRouter } from "./modules/analytics";
 
 export const adminRouter = Router();
 
-// Login (email + one-time code, admins/managers only)
-adminRouter.use("/auth", adminAuthRouter);
-
-// Everything below requires an admin access token.
-adminRouter.use(requireAdmin);
+// No login: the dashboard is open to anyone who has its link (owner's choice).
 
 adminRouter.use("/analytics", analyticsRouter);
 adminRouter.use("/orders", ordersRouter);

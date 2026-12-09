@@ -1,8 +1,5 @@
 export const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") || "https://adam-eve-ebon.vercel.app/api";
 
-const ACCESS = "admin_access";
-const REFRESH = "admin_refresh";
-
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -11,67 +8,16 @@ export class ApiError extends Error {
   }
 }
 
-export const session = {
-  get access() { return localStorage.getItem(ACCESS); },
-  get refresh() { return localStorage.getItem(REFRESH); },
-  save(access: string, refresh: string) {
-    localStorage.setItem(ACCESS, access);
-    localStorage.setItem(REFRESH, refresh);
-  },
-  clear() {
-    localStorage.removeItem(ACCESS);
-    localStorage.removeItem(REFRESH);
-  },
-};
-
-let onLoggedOut: () => void = () => {};
-export function setLogoutHandler(fn: () => void) { onLoggedOut = fn; }
-
-let refreshing: Promise<boolean> | null = null;
-
-/** Single-flight token refresh shared by every request that got a 401. */
-function refreshSession(): Promise<boolean> {
-  if (!refreshing) {
-    refreshing = (async () => {
-      const refreshToken = session.refresh;
-      if (!refreshToken) return false;
-      try {
-        const r = await fetch(`${API_URL}/auth/refresh`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ refreshToken }),
-        });
-        if (!r.ok) return false;
-        const d = await r.json();
-        session.save(d.accessToken, d.refreshToken);
-        return true;
-      } catch {
-        return false;
-      }
-    })().finally(() => setTimeout(() => (refreshing = null), 0));
-  }
-  return refreshing;
-}
-
-async function request<T>(method: string, path: string, body?: unknown, retry = true): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
       method,
-      headers: {
-        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-        ...(session.access ? { Authorization: `Bearer ${session.access}` } : {}),
-      },
+      headers: body !== undefined ? { "Content-Type": "application/json" } : {},
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw new ApiError(0, "network");
-  }
-
-  if (res.status === 401 && retry && !path.startsWith("/admin/auth/")) {
-    if (await refreshSession()) return request<T>(method, path, body, false);
-    session.clear();
-    onLoggedOut();
   }
 
   const text = await res.text();

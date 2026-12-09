@@ -87,7 +87,6 @@ export function useToast() {
 export function errorText(e: unknown, t: (k: string) => string) {
   if (e instanceof ApiError) {
     if (e.status === 0) return t("err.network");
-    if (e.status === 403) return t("err.forbidden");
     if (e.status >= 500 && e.status !== 503) return t("err.server");
     return e.message;
   }

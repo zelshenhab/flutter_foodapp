@@ -47,14 +47,10 @@ usersRouter.get("/:id", async (req, res) => {
 
 usersRouter.patch("/:id", async (req, res) => {
   const id = idParam(req);
-  const admin = (req as any).admin;
   const role = req.body?.role;
   if (role !== undefined && !ROLES.includes(role)) throw new HttpError(400, "Unknown role");
 
   const blocked = bool(req.body?.blocked, "Blocked");
-  if (id === admin?.id && (blocked === true || (role !== undefined && role === "customer"))) {
-    throw new HttpError(400, "You can't block yourself or remove your own admin access");
-  }
 
   const patch = compact({ name: str(req.body?.name, "Name", { max: 80 }), role, blocked });
   if (Object.keys(patch).length === 0) throw new HttpError(400, "Nothing to update");
