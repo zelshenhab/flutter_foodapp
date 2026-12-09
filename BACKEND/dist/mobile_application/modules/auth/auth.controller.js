@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.requestOtp = requestOtp;
 exports.verifyOtp = verifyOtp;
+exports.deviceLogin = deviceLogin;
 exports.getMe = getMe;
 exports.postRefresh = postRefresh;
 exports.logout = logout;
@@ -71,6 +72,23 @@ async function verifyOtp(req, res, next) {
     }
     catch (err) {
         console.error("❌ verifyOtp error:", err);
+        return next(err);
+    }
+}
+async function deviceLogin(req, res, next) {
+    try {
+        const { email, deviceToken } = req.body || {};
+        if (!email || !deviceToken) {
+            return res
+                .status(400)
+                .json({ message: "email and deviceToken are required" });
+        }
+        const userAgent = req.headers["user-agent"];
+        const ipAddress = req.ip || req.socket.remoteAddress;
+        const data = await svc.deviceLogin(email, deviceToken, userAgent, ipAddress);
+        return res.status(200).json(data);
+    }
+    catch (err) {
         return next(err);
     }
 }

@@ -51,7 +51,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (!state.canGetCode) return;
 
     emit(state.copyWith(loading: true, error: null));
-    
+
+    // Trusted device: this phone already logged in to this email with a code,
+    // so skip the OTP and sign straight in.
+    if (await _tryDeviceLogin(emit)) return;
+
     try {
       final res = await service.requestCode(
         email: state.email,
@@ -149,17 +153,7 @@ Future<void> _onVerify(AuthVerifyPressed e, Emitter<AuthState> emit) async {
         code: state.otp,
       );
 
-      // Save tokens securely for future API calls
-      const storage = FlutterSecureStorage();
-      await storage.write(key: 'auth_token', value: res.accessToken);
-      await storage.write(key: 'refresh_token', value: res.refreshToken);
-      await storage.write(key: 'user_email', value: state.email);
-
-      // Set Authorization header for the global dio instance (for immediate use)
-      dio.options.headers['Authorization'] = 'Bearer ${res.accessToken}';
-      resetAuthRedirectFlag();
-
-      
+      await _saveSession(res);
       _timer?.cancel();
       emit(
         state.copyWith(
@@ -171,6 +165,53 @@ Future<void> _onVerify(AuthVerifyPressed e, Emitter<AuthState> emit) async {
       debugPrint('❌ Verify OTP error: $err');
       emit(state.copyWith(loading: false, error: _verifyErrorMessage(err)));
     }
+  }
+
+  static String _deviceKey(String email) =>
+      'trusted_device:${email.trim().toLowerCase()}';
+
+  /// Returns true when the user was signed in (or a network error was shown)
+  /// and the OTP request should be skipped.
+  Future<bool> _tryDeviceLogin(Emitter<AuthState> emit) async {
+    const storage = FlutterSecureStorage();
+    final key = _deviceKey(state.email);
+    final deviceToken = await storage.read(key: key);
+    if (deviceToken == null || deviceToken.isEmpty) return false;
+
+    try {
+      final res = await service.deviceLogin(
+        email: state.email.trim(),
+        deviceToken: deviceToken,
+      );
+      await _saveSession(res);
+      emit(state.copyWith(loading: false, step: AuthStep.success));
+      return true;
+    } catch (err) {
+      debugPrint('Trusted-device login failed: $err');
+      if (isNetworkError(err)) {
+        emit(state.copyWith(loading: false, error: friendlyError(err)));
+        return true;
+      }
+      // Not trusted any more (expired, account deleted/blocked, server
+      // without this feature...) — forget it and fall back to the code.
+      await storage.delete(key: key);
+      return false;
+    }
+  }
+
+  Future<void> _saveSession(VerifyOtpResult res) async {
+    const storage = FlutterSecureStorage();
+    await storage.write(key: 'auth_token', value: res.accessToken);
+    await storage.write(key: 'refresh_token', value: res.refreshToken);
+    await storage.write(key: 'user_email', value: state.email);
+    final deviceToken = res.deviceToken;
+    if (deviceToken != null && deviceToken.isNotEmpty) {
+      await storage.write(key: _deviceKey(state.email), value: deviceToken);
+    }
+
+    // Set Authorization header for the global dio instance (for immediate use)
+    dio.options.headers['Authorization'] = 'Bearer ${res.accessToken}';
+    resetAuthRedirectFlag();
   }
 
   /// Maps the verify-OTP failure to the right message instead of always
@@ -220,7 +261,10 @@ Future<void> _onVerify(AuthVerifyPressed e, Emitter<AuthState> emit) async {
     Emitter<AuthState> emit,
   ) async {
     try {
+      const storage = FlutterSecureStorage();
+      final email = await storage.read(key: 'user_email');
       await repo.deleteAccount();
+      if (email != null) await storage.delete(key: _deviceKey(email));
       await _clearLocalSession();
       emit(state.copyWith(step: AuthStep.enterInfo));
       e.completer?.complete(true);

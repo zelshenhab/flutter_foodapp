@@ -9,7 +9,16 @@ class VerifyOtpResult {
   final String accessToken;
   final String refreshToken;
   final Map<String, dynamic> user;
-  VerifyOtpResult({required this.accessToken, required this.refreshToken, required this.user});
+
+  /// Lets this phone log back in to the same account without an OTP.
+  /// Null when the server doesn't support trusted devices yet.
+  final String? deviceToken;
+  VerifyOtpResult({
+    required this.accessToken,
+    required this.refreshToken,
+    required this.user,
+    this.deviceToken,
+  });
 }
 
 abstract class IAuthService {
@@ -22,6 +31,13 @@ abstract class IAuthService {
     required String email,
     required String requestId,
     required String code,
+  });
+
+  /// Logs in without an OTP using the token this device got on its first
+  /// OTP login. Throws (401) if the device is no longer trusted.
+  Future<VerifyOtpResult> deviceLogin({
+    required String email,
+    required String deviceToken,
   });
 }
 

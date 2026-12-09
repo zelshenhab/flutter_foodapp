@@ -9,6 +9,8 @@ import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import 'login_otp_page.dart';
+import '../../../core/services/notification_service.dart';
+import '../../root/app_shell.dart';
 import 'terms_page.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
@@ -77,9 +79,31 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
           children: [
             BlocConsumer<AuthBloc, AuthState>(
               listenWhen: (p, c) => p.step != c.step || p.error != c.error,
-              listener: (context, state) {
+              listener: (context, state) async {
                 if (state.error != null) {
                   _showError(state.error!);
+                }
+
+                // Trusted device signed in without a code. Only react while
+                // this page is on top — the OTP page handles its own success.
+                if (state.step == AuthStep.success &&
+                    (ModalRoute.of(context)?.isCurrent ?? false)) {
+                  await NotificationService.showLoginNotification(
+                    title: context.l10n.appName,
+                    body: context.l10n.loginNotificationBody,
+                  );
+                  if (!context.mounted) return;
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AppShell(
+                        initialName: state.name.trim(),
+                        initialEmail: state.email,
+                      ),
+                    ),
+                    (_) => false,
+                  );
+                  return;
                 }
 
                 if (state.step == AuthStep.verifyOtp) {

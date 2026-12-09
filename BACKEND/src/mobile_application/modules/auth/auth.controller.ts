@@ -42,6 +42,26 @@ export async function verifyOtp(req: Request, res: Response, next: NextFunction)
   }
 }
 
+export async function deviceLogin(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { email, deviceToken } = req.body || {};
+
+    if (!email || !deviceToken) {
+      return res
+        .status(400)
+        .json({ message: "email and deviceToken are required" });
+    }
+
+    const userAgent = req.headers["user-agent"];
+    const ipAddress = req.ip || req.socket.remoteAddress;
+
+    const data = await svc.deviceLogin(email, deviceToken, userAgent, ipAddress);
+    return res.status(200).json(data);
+  } catch (err: any) {
+    return next(err);
+  }
+}
+
 export async function getMe(req: Request, res: Response, next: NextFunction) {
   try {
     const header = req.headers.authorization || "";

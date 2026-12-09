@@ -1,15 +1,15 @@
 ﻿import { supabase } from "../../../core/config/supabase";
 import { randomBytes } from "crypto";
 import { addMinutes, isBefore, differenceInDays } from "date-fns";
-import { signAccess, signRefresh } from "../../../core/utils/jwt";
+import { signAccess, signRefresh, signDevice, verifyDevice } from "../../../core/utils/jwt";
 import { sendOtpEmail } from "../../../core/config/sendgrid";
 import { sendOtpEmailSMTP } from "../../../core/config/smtp";
 import { awardWelcomeBonus } from "../loyalty/loyalty.service";
 
 const OTP_TTL_MIN = 15;
 const MAX_ATTEMPTS = 5;
-const INACTIVITY_LIMIT_DAYS = 30; // Force re-login after 30 days of inactivity
-const SESSION_EXTEND_DAYS = 30; // Extend session by 30 days when active
+const INACTIVITY_LIMIT_DAYS = 180; // Force re-login after 180 days of inactivity
+const SESSION_EXTEND_DAYS = 180; // Extend session by 180 days when active
 
 // --------------------
 // REQUEST OTP
@@ -151,31 +151,7 @@ export async function verifyOtp(
       }
     }
 
-    const payload = { id: user.id, email: user.email };
-    const accessToken = signAccess(payload);
-    const refreshToken = signRefresh(payload);
-
-    // Update user activity
-    await supabase
-      .from("User")
-      .update({
-        lastActiveAt: new Date().toISOString(),
-        lastRefreshAt: new Date().toISOString(),
-      })
-      .eq("id", user.id);
-
-    await supabase.from("RefreshToken").insert({
-      userId: user.id,
-      token: refreshToken,
-      expiresAt: new Date(
-        Date.now() + SESSION_EXTEND_DAYS * 24 * 60 * 60 * 1000
-      ).toISOString(),
-      userAgent,
-      ipAddress,
-      lastUsedAt: new Date().toISOString(),
-    });
-
-    return { accessToken, refreshToken, user };
+    return issueSession(user, userAgent, ipAddress);
   }
 
   // Normal OTP verification
@@ -258,17 +234,22 @@ export async function verifyOtp(
     }
   }
 
+  return issueSession(user, userAgent, ipAddress);
+}
+
+// --------------------
+// SESSION ISSUING (shared by OTP verify + trusted-device login)
+// --------------------
+async function issueSession(user: any, userAgent?: string, ipAddress?: string) {
   const payload = { id: user.id, email: user.email };
   const accessToken = signAccess(payload);
   const refreshToken = signRefresh(payload);
+  const deviceToken = signDevice(payload);
+  const now = new Date().toISOString();
 
-  // Update user activity
   await supabase
     .from("User")
-    .update({
-      lastActiveAt: new Date().toISOString(),
-      lastRefreshAt: new Date().toISOString(),
-    })
+    .update({ lastActiveAt: now, lastRefreshAt: now })
     .eq("id", user.id);
 
   await supabase.from("RefreshToken").insert({
@@ -279,10 +260,46 @@ export async function verifyOtp(
     ).toISOString(),
     userAgent,
     ipAddress,
-    lastUsedAt: new Date().toISOString(),
+    lastUsedAt: now,
   });
 
-  return { accessToken, refreshToken, user };
+  return { accessToken, refreshToken, deviceToken, user };
+}
+
+// --------------------
+// TRUSTED DEVICE LOGIN (no OTP)
+// The phone got a deviceToken after its first OTP login; if the same email is
+// typed again on that phone, it logs straight in.
+// --------------------
+export async function deviceLogin(
+  email: string,
+  deviceToken: string,
+  userAgent?: string,
+  ipAddress?: string
+) {
+  const claims = verifyDevice(deviceToken);
+  if (
+    !claims ||
+    claims.email.trim().toLowerCase() !== email.trim().toLowerCase()
+  ) {
+    throw { status: 401, message: "Device not trusted" };
+  }
+
+  const { data: user } = await supabase
+    .from("User")
+    .select("*")
+    .eq("id", claims.id)
+    .maybeSingle();
+
+  if (
+    !user ||
+    user.blocked ||
+    String(user.email).toLowerCase() !== claims.email.toLowerCase()
+  ) {
+    throw { status: 401, message: "Device not trusted" };
+  }
+
+  return issueSession(user, userAgent, ipAddress);
 }
 
 // --------------------

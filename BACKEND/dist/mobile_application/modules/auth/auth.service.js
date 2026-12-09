@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.requestOtp = requestOtp;
 exports.verifyOtp = verifyOtp;
+exports.deviceLogin = deviceLogin;
 exports.me = me;
 exports.refresh = refresh;
 exports.logout = logout;
@@ -15,8 +16,8 @@ const smtp_1 = require("../../../core/config/smtp");
 const loyalty_service_1 = require("../loyalty/loyalty.service");
 const OTP_TTL_MIN = 15;
 const MAX_ATTEMPTS = 5;
-const INACTIVITY_LIMIT_DAYS = 30; // Force re-login after 30 days of inactivity
-const SESSION_EXTEND_DAYS = 30; // Extend session by 30 days when active
+const INACTIVITY_LIMIT_DAYS = 180; // Force re-login after 180 days of inactivity
+const SESSION_EXTEND_DAYS = 180; // Extend session by 180 days when active
 // --------------------
 // REQUEST OTP
 // --------------------
@@ -131,26 +132,7 @@ async function verifyOtp(email, requestId, code, userAgent, ipAddress) {
                 console.error("❌ Failed to award welcome bonus:", error);
             }
         }
-        const payload = { id: user.id, email: user.email };
-        const accessToken = (0, jwt_1.signAccess)(payload);
-        const refreshToken = (0, jwt_1.signRefresh)(payload);
-        // Update user activity
-        await supabase_1.supabase
-            .from("User")
-            .update({
-            lastActiveAt: new Date().toISOString(),
-            lastRefreshAt: new Date().toISOString(),
-        })
-            .eq("id", user.id);
-        await supabase_1.supabase.from("RefreshToken").insert({
-            userId: user.id,
-            token: refreshToken,
-            expiresAt: new Date(Date.now() + SESSION_EXTEND_DAYS * 24 * 60 * 60 * 1000).toISOString(),
-            userAgent,
-            ipAddress,
-            lastUsedAt: new Date().toISOString(),
-        });
-        return { accessToken, refreshToken, user };
+        return issueSession(user, userAgent, ipAddress);
     }
     // Normal OTP verification
     const { data: rec, error: fetchError } = await supabase_1.supabase
@@ -221,16 +203,20 @@ async function verifyOtp(email, requestId, code, userAgent, ipAddress) {
             console.error("❌ Failed to award welcome bonus:", error);
         }
     }
+    return issueSession(user, userAgent, ipAddress);
+}
+// --------------------
+// SESSION ISSUING (shared by OTP verify + trusted-device login)
+// --------------------
+async function issueSession(user, userAgent, ipAddress) {
     const payload = { id: user.id, email: user.email };
     const accessToken = (0, jwt_1.signAccess)(payload);
     const refreshToken = (0, jwt_1.signRefresh)(payload);
-    // Update user activity
+    const deviceToken = (0, jwt_1.signDevice)(payload);
+    const now = new Date().toISOString();
     await supabase_1.supabase
         .from("User")
-        .update({
-        lastActiveAt: new Date().toISOString(),
-        lastRefreshAt: new Date().toISOString(),
-    })
+        .update({ lastActiveAt: now, lastRefreshAt: now })
         .eq("id", user.id);
     await supabase_1.supabase.from("RefreshToken").insert({
         userId: user.id,
@@ -238,9 +224,32 @@ async function verifyOtp(email, requestId, code, userAgent, ipAddress) {
         expiresAt: new Date(Date.now() + SESSION_EXTEND_DAYS * 24 * 60 * 60 * 1000).toISOString(),
         userAgent,
         ipAddress,
-        lastUsedAt: new Date().toISOString(),
+        lastUsedAt: now,
     });
-    return { accessToken, refreshToken, user };
+    return { accessToken, refreshToken, deviceToken, user };
+}
+// --------------------
+// TRUSTED DEVICE LOGIN (no OTP)
+// The phone got a deviceToken after its first OTP login; if the same email is
+// typed again on that phone, it logs straight in.
+// --------------------
+async function deviceLogin(email, deviceToken, userAgent, ipAddress) {
+    const claims = (0, jwt_1.verifyDevice)(deviceToken);
+    if (!claims ||
+        claims.email.trim().toLowerCase() !== email.trim().toLowerCase()) {
+        throw { status: 401, message: "Device not trusted" };
+    }
+    const { data: user } = await supabase_1.supabase
+        .from("User")
+        .select("*")
+        .eq("id", claims.id)
+        .maybeSingle();
+    if (!user ||
+        user.blocked ||
+        String(user.email).toLowerCase() !== claims.email.toLowerCase()) {
+        throw { status: 401, message: "Device not trusted" };
+    }
+    return issueSession(user, userAgent, ipAddress);
 }
 // --------------------
 // ME
