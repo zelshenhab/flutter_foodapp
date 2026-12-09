@@ -5,7 +5,9 @@ import { useLang, useT } from "../i18n";
 import { Avatar, Drawer, Empty, ErrorBox, Icon, SearchBox, Seg, STATUS_COLORS, StatusChip, useAsync, useDebounced, useToast } from "../ui";
 
 const STATUSES: OrderStatus[] = ["pending", "preparing", "ready", "completed", "cancelled"];
-const PAY_STATUSES = ["unpaid", "pending", "paid", "failed", "refunded", "cancelled"];
+// Stored capitalised by the payment flow ("Pending", "Paid", "Cancelled").
+const PAY_STATUSES = ["Pending", "Paid", "Cancelled", "Failed", "Refunded"];
+const payKey = (s?: string | null) => (s ?? "pending").toLowerCase();
 /** What the kitchen normally does next. */
 const NEXT: Partial<Record<OrderStatus, OrderStatus>> = { pending: "preparing", preparing: "ready", ready: "completed" };
 
@@ -177,11 +179,12 @@ export default function Orders() {
 
 function PayChip({ o }: { o: Order }) {
   const t = useT();
-  const paid = o.paymentStatus === "paid";
-  const bad = o.paymentStatus === "failed" || o.paymentStatus === "cancelled" || o.paymentStatus === "refunded";
+  const k = payKey(o.paymentStatus);
+  const paid = k === "paid";
+  const bad = k === "failed" || k === "cancelled" || k === "refunded";
   return (
     <span className="chip" style={{ ["--c" as any]: paid ? "var(--success)" : bad ? "var(--error)" : "var(--muted)" }}>
-      {t(`pay.${o.paymentMethod}`)} · {t(`payStatus.${o.paymentStatus ?? "pending"}`)}
+      {t(`pay.${o.paymentMethod}`)} · {t(`payStatus.${k}`)}
     </span>
   );
 }
@@ -234,8 +237,10 @@ function OrderDrawer({ o, onClose, onPatch }: { o: Order; onClose: () => void; o
           <dt>{t("payment")}</dt><dd>{t(`pay.${o.paymentMethod}`)}</dd>
           <dt>{t("paymentStatus")}</dt>
           <dd>
-            <select className="select" style={{ height: 34 }} value={o.paymentStatus ?? "pending"} onChange={(e) => onPatch(o, { paymentStatus: e.target.value })}>
-              {PAY_STATUSES.map((s) => <option key={s} value={s}>{t(`payStatus.${s}`)}</option>)}
+            <select className="select" style={{ height: 34 }} value={o.paymentStatus ?? "Pending"} onChange={(e) => onPatch(o, { paymentStatus: e.target.value })}>
+              {/* keep an old/unknown value selectable so it is shown as-is */}
+              {!PAY_STATUSES.includes(o.paymentStatus ?? "Pending") && <option value={o.paymentStatus!}>{t(`payStatus.${payKey(o.paymentStatus)}`)}</option>}
+              {PAY_STATUSES.map((s) => <option key={s} value={s}>{t(`payStatus.${payKey(s)}`)}</option>)}
             </select>
           </dd>
           {addr && <><dt>{t("pickup")}</dt><dd>{addr}</dd></>}

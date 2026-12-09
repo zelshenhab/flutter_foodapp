@@ -6,7 +6,8 @@ import { compact, idParam, run, str } from "../util";
 export const ordersRouter = Router();
 
 export const ORDER_STATUSES = ["pending", "preparing", "ready", "completed", "cancelled"];
-export const PAYMENT_STATUSES = ["unpaid", "pending", "paid", "failed", "refunded", "cancelled"];
+// Same spelling the payment flow writes (payment.service: "Pending" / "Paid" / "Cancelled").
+export const PAYMENT_STATUSES = ["Pending", "Paid", "Cancelled", "Failed", "Refunded"];
 
 const SELECT = `
   *,
