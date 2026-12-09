@@ -2,10 +2,12 @@
 // whose imageUrl is an app asset ("assets/images/…"), and lists them so the
 // admin can pick one.
 import { cpSync, existsSync, readdirSync, statSync, writeFileSync, mkdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const src = new URL("../../FRONTEND/assets/images", import.meta.url).pathname;
-const dest = new URL("../public/assets/images", import.meta.url).pathname;
+// fileURLToPath (not .pathname) so Windows paths like E:\\… work too.
+const src = fileURLToPath(new URL("../../FRONTEND/assets/images", import.meta.url));
+const dest = fileURLToPath(new URL("../public/assets/images", import.meta.url));
 
 if (!existsSync(src)) {
   console.warn("App images not found, skipping:", src);
@@ -22,7 +24,7 @@ const walk = (dir) => {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) walk(p);
     else if (/\.(jpe?g|png|webp)$/i.test(name) && !/^icon|logo/i.test(name)) {
-      list.push("assets/images/" + relative(dest, p).split("\\").join("/"));
+      list.push("assets/images/" + relative(dest, p).split(sep).join("/"));
     }
   }
 };
