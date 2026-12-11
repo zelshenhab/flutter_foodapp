@@ -28,7 +28,7 @@ class CategoryIconStrip extends StatefulWidget {
   });
 
   /// Height of the strip (also used by the menu's loading skeleton).
-  static const height = 128.0;
+  static const height = 118.0;
 
   @override
   State<CategoryIconStrip> createState() => _CategoryIconStripState();
@@ -39,7 +39,7 @@ class _CategoryIconStripState extends State<CategoryIconStrip> {
   static const _pad = 5.0;
   // The photo fills the chip's width: small box, big picture.
   static const _imageW = _chipWidth - 2 * _pad;
-  static const _imageH = 64.0;
+  static const _imageH = 54.0;
   static const _gap = 12.0;
   static const _sidePadding = 16.0;
 
