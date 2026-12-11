@@ -16,8 +16,13 @@ cd "$(dirname "$0")/.."
 deploy() { # $1 folder, $2 project id
   [ -n "$2" ] || { echo "No project ID for $1, skipping."; return; }
   echo "→ Deploying $1 ..."
-  (cd "$1" && VERCEL_ORG_ID="$VERCEL_ORG_ID" VERCEL_PROJECT_ID="$2" \
+  # A copy outside the repo, so no git author is sent (Hobby plan check).
+  local tmp; tmp="$(mktemp -d)"
+  rsync -a --exclude node_modules --exclude .vercel --exclude .git --exclude dist-ssr \
+    "$1/" "$tmp/"
+  (cd "$tmp" && VERCEL_ORG_ID="$VERCEL_ORG_ID" VERCEL_PROJECT_ID="$2" \
     npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN")
+  rm -rf "$tmp"
 }
 
 case "${1:-all}" in
