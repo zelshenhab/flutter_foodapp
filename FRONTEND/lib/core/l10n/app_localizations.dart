@@ -730,6 +730,69 @@ class AppLocalizations {
     'tt': 'Түләү кире кагылды.',
   });
 
+  String get authTagline => _t({
+        'ru': 'Восточные сладости · заказ без очереди',
+        'en': 'Oriental sweets · order ahead, skip the line',
+        'ar': 'حلويات شرقية · اطلب واستلم من غير طابور',
+        'tt': 'Көнчыгыш татлылары · чиратсыз заказ',
+      });
+
+  String get haveAccountQ => _t({
+        'ru': 'Уже есть аккаунт?',
+        'en': 'Already have an account?',
+        'ar': 'عندك حساب؟',
+        'tt': 'Аккаунтыгыз бармы?',
+      });
+
+  String get signInLink => _t({
+        'ru': 'Войти',
+        'en': 'Sign in',
+        'ar': 'سجّل دخول',
+        'tt': 'Керү',
+      });
+
+  String get newHereQ => _t({
+        'ru': 'Впервые у нас?',
+        'en': 'New here?',
+        'ar': 'أول مرة؟',
+        'tt': 'Беренче тапкырмы?',
+      });
+
+  String get createAccountLink => _t({
+        'ru': 'Создать аккаунт',
+        'en': 'Create an account',
+        'ar': 'اعمل حساب',
+        'tt': 'Аккаунт булдыру',
+      });
+
+  String get changeEmail => _t({
+        'ru': 'Изменить',
+        'en': 'Change',
+        'ar': 'تغيير',
+        'tt': 'Үзгәртү',
+      });
+
+  String get checkSpamHint => _t({
+        'ru': 'Письмо может прийти через минуту. Проверьте папку «Спам».',
+        'en': 'The email can take a minute. Check your Spam folder too.',
+        'ar': 'الإيميل ممكن ياخد دقيقة. بص كمان في الـ Spam.',
+        'tt': 'Хат бер минуттан килергә мөмкин. «Спам» папкасын да карагыз.',
+      });
+
+  String get pasteCode => _t({
+        'ru': 'Вставить код',
+        'en': 'Paste code',
+        'ar': 'الصق الكود',
+        'tt': 'Кодны кую',
+      });
+
+  String get noCodeInClipboard => _t({
+        'ru': 'Скопируйте 6 цифр из письма и нажмите ещё раз.',
+        'en': 'Copy the 6 digits from the email and tap again.',
+        'ar': 'انسخ الـ 6 أرقام من الإيميل ودوس تاني.',
+        'tt': 'Хаттагы 6 санны күчереп, тагын басыгыз.',
+      });
+
   String get myMessages => _t({
         'ru': 'Мои обращения',
         'en': 'My messages',

@@ -7,10 +7,10 @@ class RealAuthService implements IAuthService {
     required String email,
     String? name,
   }) async {
-    final res = await dio.post('/auth/otp/request', data: {
-      'email': email,
-      if (name != null && name.isNotEmpty) 'name': name,
-    });
+    final res = await dio.post(
+      '/auth/otp/request',
+      data: {'email': email, if (name != null && name.isNotEmpty) 'name': name},
+    );
 
     final d = res.data as Map<String, dynamic>;
 
@@ -27,11 +27,10 @@ class RealAuthService implements IAuthService {
     required String requestId,
     required String code,
   }) async {
-    final res = await dio.post('/auth/otp/verify', data: {
-      'email': email,
-      'requestId': requestId,
-      'code': code,
-    });
+    final res = await dio.post(
+      '/auth/otp/verify',
+      data: {'email': email, 'requestId': requestId, 'code': code},
+    );
 
     return _parseSession(res.data);
   }
@@ -41,10 +40,10 @@ class RealAuthService implements IAuthService {
     required String email,
     required String deviceToken,
   }) async {
-    final res = await dio.post('/auth/device-login', data: {
-      'email': email,
-      'deviceToken': deviceToken,
-    });
+    final res = await dio.post(
+      '/auth/device-login',
+      data: {'email': email, 'deviceToken': deviceToken},
+    );
     return _parseSession(res.data);
   }
 

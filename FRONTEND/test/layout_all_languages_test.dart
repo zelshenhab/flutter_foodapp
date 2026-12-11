@@ -14,6 +14,12 @@ import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
 import 'package:flutter_foodapp/core/l10n/tt_material_fallback.dart';
 import 'package:flutter_foodapp/core/loyalty_rules.dart';
 import 'package:flutter_foodapp/core/theme/app_theme.dart';
+import 'package:flutter_foodapp/presentation/auth/bloc/auth_bloc.dart';
+import 'package:flutter_foodapp/presentation/auth/bloc/auth_state.dart';
+import 'package:flutter_foodapp/presentation/auth/data/auth_service_contract.dart';
+import 'package:flutter_foodapp/presentation/auth/pages/login_info_page.dart';
+import 'package:flutter_foodapp/presentation/auth/pages/login_otp_page.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_foodapp/presentation/cart/bloc/cart_bloc.dart';
 import 'package:flutter_foodapp/presentation/cart/widgets/checkout_bar.dart';
 import 'package:flutter_foodapp/presentation/menu/models/menu_item.dart';
@@ -100,7 +106,14 @@ final _ticket = SupportTicket(
   ],
 );
 
+class _NoAuth implements IAuthService {
+  @override
+  dynamic noSuchMethod(Invocation i) => throw UnimplementedError();
+}
+
 final screens = <String, Widget Function()>{
+  'login': () => const LoginInfoPage(),
+  'otp': () => const LoginOtpPage(),
   'profile': () => const ProfilePage(),
   'failed': () => const PaymentFailedPage(reason: 'Платёж был отклонён.'),
   'success': () => const PaymentSuccessPage(orderId: 100234, total: 12500),
@@ -166,6 +179,7 @@ void main() {
           skip: !_haveFonts,
           (t) async {
             SharedPreferences.setMockInitialValues({});
+            FlutterSecureStorage.setMockInitialValues({});
             LoyaltyRules.debugSetPointsPerThousand(50);
             t.view.physicalSize = const Size(320, 640);
             t.view.devicePixelRatio = 1;
@@ -210,6 +224,12 @@ void main() {
                   BlocProvider(create: (_) => FavoritesCubit()),
                   BlocProvider.value(value: pb),
                   BlocProvider(create: (_) => CartBloc()),
+                  BlocProvider(
+                    create: (_) => AuthBloc(_NoAuth())
+                      ..emit(const AuthState(
+                        email: 'alexandra.konstantinopolskaya@example.com',
+                      )),
+                  ),
                 ],
                 child: MaterialApp(
                   theme: buildAppTheme(),

@@ -22,10 +22,7 @@ class VerifyOtpResult {
 }
 
 abstract class IAuthService {
-  Future<RequestOtpResult> requestCode({
-    required String email,
-    String? name,
-  });
+  Future<RequestOtpResult> requestCode({required String email, String? name});
 
   Future<VerifyOtpResult> verifyCode({
     required String email,
@@ -40,4 +37,3 @@ abstract class IAuthService {
     required String deviceToken,
   });
 }
-

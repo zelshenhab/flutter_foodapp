@@ -4,6 +4,7 @@ import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_toast.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/slide_fade_route.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/auth_language_button.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/animations.dart';
 
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
@@ -12,6 +13,7 @@ import 'login_otp_page.dart';
 import '../../../core/services/notification_service.dart';
 import '../../root/app_shell.dart';
 import 'terms_page.dart';
+import '../widgets/auth_brand_header.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 class LoginInfoPage extends StatelessWidget {
@@ -33,8 +35,11 @@ class _LoginInfoView extends StatefulWidget {
 class _LoginInfoViewState extends State<_LoginInfoView> {
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
+  final _nameFocus = FocusNode();
+  final _emailFocus = FocusNode();
 
   bool _agreed = false;
+
   /// Returning users sign in with email only (no name).
   bool _returningUser = false;
 
@@ -42,6 +47,8 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
   void dispose() {
     _nameCtrl.dispose();
     _emailCtrl.dispose();
+    _nameFocus.dispose();
+    _emailFocus.dispose();
     super.dispose();
   }
 
@@ -62,6 +69,18 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
         builder: (_) => TermsPage(title: title, content: content),
       ),
     );
+  }
+
+  bool _fieldsOk(AuthState state) => _returningUser
+      ? state.hasValidEmail
+      : state.hasValidEmail && state.name.trim().isNotEmpty;
+
+  bool _canSubmit(AuthState state) =>
+      _fieldsOk(state) && !state.loading && _agreed;
+
+  void _submit() {
+    FocusScope.of(context).unfocus();
+    context.read<AuthBloc>().add(AuthRequestCodePressed());
   }
 
   /// Professional error toast from the top
@@ -119,153 +138,259 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
                 }
               },
               builder: (context, state) {
-                final fieldsOk = _returningUser
-                    ? state.hasValidEmail
-                    : state.hasValidEmail && state.name.trim().isNotEmpty;
-                final canPress = fieldsOk && !state.loading && _agreed;
+                final fieldsOk = _fieldsOk(state);
+                final canPress = _canSubmit(state);
 
                 return Center(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 480),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const _BrandTitle(),
-                          const SizedBox(height: 28),
-                          Text(
-                            _returningUser ? l10n.welcomeBack : l10n.welcome,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.text,
+                      child: AutofillGroup(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const FadeSlideIn(child: AuthBrandHeader()),
+                            const SizedBox(height: 24),
+                            FadeSlideIn(
+                              index: 1,
+                              child: Column(
+                                children: [
+                                  Text(
+                                    _returningUser
+                                        ? l10n.welcomeBack
+                                        : l10n.welcome,
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.text,
+                                    ),
+                                  ),
+                                  if (_returningUser) ...[
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      l10n.signInWithEmailHint,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        color: AppColors.textMuted,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
-                          ),
-                          if (_returningUser) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              l10n.signInWithEmailHint,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                color: AppColors.textMuted,
-                                height: 1.35,
+                            const SizedBox(height: 20),
+                            FadeSlideIn(
+                              index: 2,
+                              child: Column(
+                                children: [
+                                  _darkField(
+                                    controller: _emailCtrl,
+                                    focusNode: _emailFocus,
+                                    label: l10n.email,
+                                    icon: Icons.mail_outline_rounded,
+                                    keyboardType: TextInputType.emailAddress,
+                                    autofillHints: const [AutofillHints.email],
+                                    textInputAction: _returningUser
+                                        ? TextInputAction.done
+                                        : TextInputAction.next,
+                                    onSubmitted: () {
+                                      if (!_returningUser) {
+                                        _nameFocus.requestFocus();
+                                      } else if (_canSubmit(state)) {
+                                        _submit();
+                                      }
+                                    },
+                                    onChanged: (v) => context
+                                        .read<AuthBloc>()
+                                        .add(AuthEmailChanged(v)),
+                                  ),
+                                  AnimatedSize(
+                                    duration: const Duration(milliseconds: 220),
+                                    curve: Curves.easeOutCubic,
+                                    alignment: Alignment.topCenter,
+                                    child: _returningUser
+                                        ? const SizedBox(width: double.infinity)
+                                        : Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 14,
+                                            ),
+                                            child: _darkField(
+                                              controller: _nameCtrl,
+                                              focusNode: _nameFocus,
+                                              label: l10n.name,
+                                              icon:
+                                                  Icons.person_outline_rounded,
+                                              autofillHints: const [
+                                                AutofillHints.name,
+                                              ],
+                                              textCapitalization:
+                                                  TextCapitalization.words,
+                                              textInputAction:
+                                                  TextInputAction.done,
+                                              onSubmitted: () {
+                                                if (_canSubmit(state)) {
+                                                  _submit();
+                                                }
+                                              },
+                                              onChanged: (v) => context
+                                                  .read<AuthBloc>()
+                                                  .add(AuthNameChanged(v)),
+                                            ),
+                                          ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            FadeSlideIn(
+                              index: 3,
+                              child: Column(
+                                children: [
+                                  _TermsConsentRow(
+                                    agreed: _agreed,
+                                    onAgreedChanged: (v) =>
+                                        setState(() => _agreed = v),
+                                    onOpenTerms: () => _openTerms(
+                                      title: l10n.termsOfUse,
+                                      content: l10n.termsText,
+                                    ),
+                                    onOpenPrivacy: () => _openTerms(
+                                      title: l10n.privacyPolicyTitle,
+                                      content: l10n.privacyText,
+                                    ),
+                                  ),
+                                  // Only when the consent is what's missing.
+                                  AnimatedSize(
+                                    duration: const Duration(milliseconds: 200),
+                                    child: fieldsOk && !_agreed
+                                        ? Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 4,
+                                            ),
+                                            child: Text(
+                                              l10n.agreeHint,
+                                              textAlign: TextAlign.center,
+                                              style: const TextStyle(
+                                                fontSize: 12.5,
+                                                color: AppColors.accent,
+                                              ),
+                                            ),
+                                          )
+                                        : const SizedBox(
+                                            width: double.infinity,
+                                          ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 50,
+                                    child: ElevatedButton(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColors.accent,
+                                        foregroundColor: Colors.white,
+                                        // Still reads as the main button
+                                        // while waiting for the fields.
+                                        disabledBackgroundColor: AppColors
+                                            .accent
+                                            .withValues(alpha: 0.35),
+                                        disabledForegroundColor: Colors.white
+                                            .withValues(alpha: 0.75),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                      ),
+                                      onPressed: canPress ? _submit : null,
+                                      child: state.loading
+                                          ? const SizedBox(
+                                              height: 22,
+                                              width: 22,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: Colors.white,
+                                              ),
+                                            )
+                                          : Text(
+                                              l10n.getCode,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 16,
+                                              ),
+                                            ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 50,
+                                    child: OutlinedButton(
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: AppColors.accent,
+                                        side: BorderSide(
+                                          color: AppColors.accent.withValues(
+                                            alpha: 0.6,
+                                          ),
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                      ),
+                                      onPressed: () {
+                                        Navigator.pushReplacementNamed(
+                                          context,
+                                          '/home',
+                                        );
+                                      },
+                                      child: Text(
+                                        l10n.continueAsGuest,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    alignment: WrapAlignment.center,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Text(
+                                        _returningUser
+                                            ? l10n.newHereQ
+                                            : l10n.haveAccountQ,
+                                        style: const TextStyle(
+                                          color: AppColors.textMuted,
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: () =>
+                                            _setReturningUser(!_returningUser),
+                                        child: Text(
+                                          _returningUser
+                                              ? l10n.createAccountLink
+                                              : l10n.signInLink,
+                                          style: const TextStyle(
+                                            color: AppColors.accent,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 13.5,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
                             ),
                           ],
-                          const SizedBox(height: 20),
-                          AnimatedSize(
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOutCubic,
-                            alignment: Alignment.topCenter,
-                            child: _returningUser
-                                ? const SizedBox.shrink()
-                                : Padding(
-                                    padding: const EdgeInsets.only(bottom: 14),
-                                    child: _darkField(
-                                      controller: _nameCtrl,
-                                      label: l10n.name,
-                                      onChanged: (v) => context
-                                          .read<AuthBloc>()
-                                          .add(AuthNameChanged(v)),
-                                    ),
-                                  ),
-                          ),
-                          _darkField(
-                            controller: _emailCtrl,
-                            label: l10n.email,
-                            keyboardType: TextInputType.emailAddress,
-                            onChanged: (v) => context
-                                .read<AuthBloc>()
-                                .add(AuthEmailChanged(v)),
-                          ),
-                          const SizedBox(height: 18),
-                          _TermsConsentRow(
-                            agreed: _agreed,
-                            onAgreedChanged: (v) =>
-                                setState(() => _agreed = v),
-                            onOpenTerms: () => _openTerms(
-                              title: l10n.termsOfUse,
-                              content: l10n.termsText,
-                            ),
-                            onOpenPrivacy: () => _openTerms(
-                              title: l10n.privacyPolicyTitle,
-                              content: l10n.privacyText,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 48,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor:
-                                    AppColors.accent,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              onPressed: canPress
-                                  ? () => context
-                                      .read<AuthBloc>()
-                                      .add(AuthRequestCodePressed())
-                                  : null,
-                              child: state.loading
-                                  ? const SizedBox(
-                                      height: 22,
-                                      width: 22,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : Text(l10n.getCode),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextButton(
-                            onPressed: () =>
-                                _setReturningUser(!_returningUser),
-                            child: Text(
-                              _returningUser
-                                  ? l10n.createNewAccount
-                                  : l10n.alreadyHaveAccount,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: AppColors.text,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13.5,
-                              ),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () {
-                              Navigator.pushReplacementNamed(
-                                  context, '/home');
-                            },
-                            child: Text(
-                              l10n.continueAsGuest,
-                              style: const TextStyle(
-                                color: AppColors.accent,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          if (!_agreed)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 10),
-                              child: Text(
-                                l10n.agreeHint,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -285,8 +410,14 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
 
   Widget _darkField({
     required TextEditingController controller,
+    required FocusNode focusNode,
+    required IconData icon,
     String? label,
     TextInputType? keyboardType,
+    TextInputAction? textInputAction,
+    TextCapitalization textCapitalization = TextCapitalization.none,
+    Iterable<String>? autofillHints,
+    VoidCallback? onSubmitted,
     ValueChanged<String>? onChanged,
   }) {
     const fieldBg = AppColors.surface;
@@ -294,52 +425,52 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
 
     return TextField(
       controller: controller,
+      focusNode: focusNode,
       onChanged: onChanged,
       keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      textCapitalization: textCapitalization,
+      autofillHints: autofillHints,
+      autocorrect: false,
+      onSubmitted: (_) => onSubmitted?.call(),
       style: const TextStyle(color: AppColors.text),
       decoration: InputDecoration(
         labelText: label,
         labelStyle: const TextStyle(color: AppColors.textMuted),
+        prefixIcon: Icon(icon, color: AppColors.textMuted, size: 20),
+        // ✕ appears once something is typed.
+        suffixIcon: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: controller,
+          builder: (_, v, __) => v.text.isEmpty
+              ? const SizedBox.shrink()
+              : IconButton(
+                  tooltip: MaterialLocalizations.of(
+                    context,
+                  ).deleteButtonTooltip,
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 18,
+                    color: AppColors.textMuted,
+                  ),
+                  onPressed: () {
+                    controller.clear();
+                    onChanged?.call('');
+                  },
+                ),
+        ),
         filled: true,
         fillColor: fieldBg,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 16,
+        ),
         enabledBorder: const OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(12)),
           borderSide: BorderSide(color: border),
         ),
         focusedBorder: const OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide:
-              BorderSide(color: AppColors.accent),
-        ),
-      ),
-    );
-  }
-}
-
-class _BrandTitle extends StatelessWidget {
-  const _BrandTitle();
-
-  @override
-  Widget build(BuildContext context) {
-    return ShaderMask(
-      shaderCallback: (bounds) => const LinearGradient(
-        colors: [
-          AppColors.accent,
-          Color.fromARGB(255, 116, 94, 20)
-        ],
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-      ).createShader(bounds),
-      child: Text(
-        context.l10n.appName,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontSize: 34,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 0.5,
-          color: Colors.white,
+          borderSide: BorderSide(color: AppColors.accent, width: 1.5),
         ),
       ),
     );
@@ -365,10 +496,7 @@ class _TermsConsentRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Checkbox(
-          value: agreed,
-          onChanged: (v) => onAgreedChanged(v ?? false),
-        ),
+        Checkbox(value: agreed, onChanged: (v) => onAgreedChanged(v ?? false)),
         const SizedBox(width: 6),
         Expanded(
           child: Wrap(
@@ -376,7 +504,9 @@ class _TermsConsentRow extends StatelessWidget {
               Text(
                 l10n.iAccept,
                 style: const TextStyle(
-                    fontSize: 12.5, color: AppColors.textMuted),
+                  fontSize: 12.5,
+                  color: AppColors.textMuted,
+                ),
               ),
               GestureDetector(
                 onTap: onOpenTerms,
@@ -393,7 +523,9 @@ class _TermsConsentRow extends StatelessWidget {
               Text(
                 l10n.andWord,
                 style: const TextStyle(
-                    fontSize: 12.5, color: AppColors.textMuted),
+                  fontSize: 12.5,
+                  color: AppColors.textMuted,
+                ),
               ),
               GestureDetector(
                 onTap: onOpenPrivacy,
