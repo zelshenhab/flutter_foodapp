@@ -21,10 +21,7 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
   final OrderApiService _orderApi = OrderApiService();
   PaymentApiService get _paymentApi => PaymentApiService(dio);
 
-  Future<void> _onStarted(
-    PaymentStarted e,
-    Emitter<PaymentState> emit,
-  ) async {
+  Future<void> _onStarted(PaymentStarted e, Emitter<PaymentState> emit) async {
     emit(
       state.copyWith(
         step: PaymentStep.idle,
@@ -42,10 +39,7 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
     );
   }
 
-  Future<void> _onPay(
-    PaymentPayPressed e,
-    Emitter<PaymentState> emit,
-  ) async {
+  Future<void> _onPay(PaymentPayPressed e, Emitter<PaymentState> emit) async {
     if (state.loading) return;
 
     emit(
@@ -97,7 +91,10 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
           step: PaymentStep.idle,
           // A sold-out item gets its own clear message; anything else keeps
           // the generic "try again / check the cart" text.
-          error: friendlyError(e, fallback: LocaleCubit.l10n.paymentRetryCartError),
+          error: friendlyError(
+            e,
+            fallback: LocaleCubit.l10n.paymentRetryCartError,
+          ),
         ),
       );
     }
@@ -168,10 +165,7 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
     }
   }
 
-  void _onReset(
-    PaymentReset event,
-    Emitter<PaymentState> emit,
-  ) {
+  void _onReset(PaymentReset event, Emitter<PaymentState> emit) {
     emit(
       PaymentState(
         amount: state.amount,

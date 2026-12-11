@@ -56,8 +56,12 @@ class PaymentState extends Equatable {
       loading: loading ?? this.loading,
       error: identical(error, _sentinel) ? this.error : error as String?,
       orderId: orderId ?? this.orderId,
-      paymentId: identical(paymentId, _sentinel) ? this.paymentId : paymentId as String?,
-      paymentUrl: identical(paymentUrl, _sentinel) ? this.paymentUrl : paymentUrl as String?,
+      paymentId: identical(paymentId, _sentinel)
+          ? this.paymentId
+          : paymentId as String?,
+      paymentUrl: identical(paymentUrl, _sentinel)
+          ? this.paymentUrl
+          : paymentUrl as String?,
       amount: amount ?? this.amount,
       currency: currency ?? this.currency,
       description: identical(description, _sentinel)
@@ -74,18 +78,18 @@ class PaymentState extends Equatable {
 
   @override
   List<Object?> get props => [
-        step,
-        loading,
-        error,
-        orderId,
-        paymentId,
-        paymentUrl,
-        amount,
-        currency,
-        description,
-        addressText,
-        branchId,
-      ];
+    step,
+    loading,
+    error,
+    orderId,
+    paymentId,
+    paymentUrl,
+    amount,
+    currency,
+    description,
+    addressText,
+    branchId,
+  ];
 }
 
 const _sentinel = Object();

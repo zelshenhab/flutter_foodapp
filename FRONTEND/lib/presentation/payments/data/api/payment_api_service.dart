@@ -16,12 +16,7 @@ class PaymentApiService {
   PaymentApiService(this._dio);
 
   Future<PaymentCreateResult> createPayment(int orderId) async {
-    final res = await _dio.post(
-      '/payment/create',
-      data: {
-        'orderId': orderId,
-      },
-    );
+    final res = await _dio.post('/payment/create', data: {'orderId': orderId});
 
     final data = Map<String, dynamic>.from(res.data as Map);
 

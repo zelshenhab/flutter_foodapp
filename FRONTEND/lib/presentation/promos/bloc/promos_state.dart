@@ -6,17 +6,9 @@ class PromosState extends Equatable {
   final String? error;
   final List<Promo> promos;
 
-  const PromosState({
-    this.loading = false,
-    this.error,
-    this.promos = const [],
-  });
+  const PromosState({this.loading = false, this.error, this.promos = const []});
 
-  PromosState copyWith({
-    bool? loading,
-    String? error,
-    List<Promo>? promos,
-  }) {
+  PromosState copyWith({bool? loading, String? error, List<Promo>? promos}) {
     return PromosState(
       loading: loading ?? this.loading,
       error: error,

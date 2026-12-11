@@ -2,19 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-enum PaymentWebResult {
-  success,
-  failed,
-  cancelled,
-}
+enum PaymentWebResult { success, failed, cancelled }
 
 class PaymentWebViewPage extends StatefulWidget {
   final String url;
 
-  const PaymentWebViewPage({
-    super.key,
-    required this.url,
-  });
+  const PaymentWebViewPage({super.key, required this.url});
 
   @override
   State<PaymentWebViewPage> createState() => _PaymentWebViewPageState();

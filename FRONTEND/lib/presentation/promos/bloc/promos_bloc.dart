@@ -23,11 +23,13 @@ class PromosBloc extends Bloc<PromosEvent, PromosState> {
       emit(state.copyWith(loading: false, promos: list));
     } catch (error) {
       debugPrint('Error loading promos: $error');
-      emit(state.copyWith(
-        loading: false,
-        error: LocaleCubit.l10n.promosLoadError,
-        promos: [], // Empty list on error
-      ));
+      emit(
+        state.copyWith(
+          loading: false,
+          error: LocaleCubit.l10n.promosLoadError,
+          promos: [], // Empty list on error
+        ),
+      );
     }
   }
 }

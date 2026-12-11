@@ -13,6 +13,7 @@ import '../bloc/orders_state.dart';
 import '../models/order_model.dart';
 import '../widgets/order_card.dart';
 import 'order_details_page.dart';
+import '../../common/widgets/list_skeleton.dart';
 
 class OrdersPage extends StatelessWidget {
   const OrdersPage({super.key});
@@ -104,7 +105,7 @@ class _OrdersLiveBodyState extends State<_OrdersLiveBody> {
       },
       builder: (context, state) {
         if (state.loading && state.orders.isEmpty) {
-          return const Center(child: CircularProgressIndicator());
+          return const CardListSkeleton();
         }
         if (state.error != null && state.orders.isEmpty) {
           return RefreshableStatus(

@@ -42,7 +42,10 @@ class _OrderAgainButtonState extends State<OrderAgainButton> {
           missing.add(line.title);
           continue;
         }
-        await cart.repo.addItem(itemId: line.menuItemId, quantity: line.quantity);
+        await cart.repo.addItem(
+          itemId: line.menuItemId,
+          quantity: line.quantity,
+        );
         added++;
       }
     } catch (e) {

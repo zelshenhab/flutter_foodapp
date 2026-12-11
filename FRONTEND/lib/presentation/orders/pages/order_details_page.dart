@@ -257,7 +257,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                   padding: const EdgeInsets.all(16),
                   child: Text(
                     l10n.noItemsInOrder,
-                    style: const TextStyle(color: Colors.grey),
+                    style: const TextStyle(color: AppColors.textMuted),
                   ),
                 )
               else
@@ -335,6 +335,4 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
       ),
     );
   }
-
-
 }
