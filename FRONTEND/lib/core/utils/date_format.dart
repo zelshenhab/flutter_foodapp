@@ -24,3 +24,22 @@ String formatDateTime(DateTime dt) {
     return DateFormat('dd.MM.yyyy HH:mm').format(dt.toLocal());
   }
 }
+
+/// "Декабрь 2026" / "December 2026" — for grouping lists by month.
+String formatMonthYear(DateTime dt) {
+  try {
+    final s = DateFormat('LLLL y', _intlLocale()).format(dt.toLocal());
+    return s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+  } catch (_) {
+    return DateFormat('MM.yyyy').format(dt.toLocal());
+  }
+}
+
+/// "11 дек., 14:30" — day and time without the year.
+String formatDayTime(DateTime dt) {
+  try {
+    return DateFormat.MMMd(_intlLocale()).add_Hm().format(dt.toLocal());
+  } catch (_) {
+    return DateFormat('dd.MM HH:mm').format(dt.toLocal());
+  }
+}
