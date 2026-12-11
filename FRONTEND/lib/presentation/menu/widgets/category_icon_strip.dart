@@ -27,12 +27,16 @@ class CategoryIconStrip extends StatefulWidget {
     this.iconByCategoryId,
   });
 
+  /// Height of the strip (also used by the menu's loading skeleton).
+  static const height = 134.0;
+
   @override
   State<CategoryIconStrip> createState() => _CategoryIconStripState();
 }
 
 class _CategoryIconStripState extends State<CategoryIconStrip> {
-  static const _chipWidth = 88.0;
+  static const _chipWidth = 96.0;
+  static const _imageSize = 58.0;
   static const _gap = 12.0;
   static const _sidePadding = 16.0;
 
@@ -88,7 +92,7 @@ class _CategoryIconStripState extends State<CategoryIconStrip> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 110,
+      height: CategoryIconStrip.height,
       child: ListView.separated(
         controller: _controller,
         padding: const EdgeInsets.symmetric(
@@ -149,7 +153,7 @@ class _CategoryChip extends StatelessWidget {
           duration: Motion.normal,
           curve: Motion.curve,
           width: _CategoryIconStripState._chipWidth,
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
           decoration: BoxDecoration(
             color: selected
                 ? Color.alphaBlend(
@@ -168,9 +172,13 @@ class _CategoryChip extends StatelessWidget {
             children: [
               if (iconPath != null)
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   // Asset or uploaded photo (URL) — AppImage handles both.
-                  child: AppImage(iconPath!, width: 28, height: 28),
+                  child: AppImage(
+                    iconPath!,
+                    width: _CategoryIconStripState._imageSize,
+                    height: _CategoryIconStripState._imageSize,
+                  ),
                 )
               else
                 TweenAnimationBuilder<Color?>(
@@ -178,10 +186,15 @@ class _CategoryChip extends StatelessWidget {
                     end: selected ? AppColors.accent : AppColors.textMuted,
                   ),
                   duration: Motion.normal,
-                  builder: (_, color, __) => Icon(
-                    icon ?? Icons.category_outlined,
-                    size: 26,
-                    color: color,
+                  // Same box as a photo, so all chips line up.
+                  builder: (_, color, __) => SizedBox(
+                    width: _CategoryIconStripState._imageSize,
+                    height: _CategoryIconStripState._imageSize,
+                    child: Icon(
+                      icon ?? Icons.category_outlined,
+                      size: 34,
+                      color: color,
+                    ),
                   ),
                 ),
               const SizedBox(height: 6),
