@@ -15,7 +15,15 @@ class OfflineBanner extends StatefulWidget {
   /// For tests: start in this state and don't listen to the system.
   final bool? debugOnline;
 
-  const OfflineBanner({super.key, required this.child, this.debugOnline});
+  /// For tests: connection changes to react to instead of the system's.
+  final Stream<List<ConnectivityResult>>? debugChanges;
+
+  const OfflineBanner({
+    super.key,
+    required this.child,
+    this.debugOnline,
+    this.debugChanges,
+  });
 
   @override
   State<OfflineBanner> createState() => _OfflineBannerState();
@@ -33,8 +41,11 @@ class _OfflineBannerState extends State<OfflineBanner> {
     super.initState();
     if (widget.debugOnline != null) {
       _bar = widget.debugOnline! ? _Bar.hidden : _Bar.offline;
-      return;
     }
+    if (widget.debugChanges != null) {
+      _sub = widget.debugChanges!.listen(_onResult);
+    }
+    if (widget.debugOnline != null || widget.debugChanges != null) return;
     try {
       final c = Connectivity();
       c.checkConnectivity().then(_onResult, onError: (_) {});
@@ -47,15 +58,18 @@ class _OfflineBannerState extends State<OfflineBanner> {
   void _onResult(List<ConnectivityResult> r) {
     if (!mounted) return;
     final offline = r.isEmpty || r.every((x) => x == ConnectivityResult.none);
-    _hideTimer?.cancel();
     if (offline) {
+      _hideTimer?.cancel();
       setState(() => _bar = _Bar.offline);
     } else if (_bar == _Bar.offline) {
       setState(() => _bar = _Bar.back);
+      _hideTimer?.cancel();
       _hideTimer = Timer(const Duration(seconds: 2), () {
         if (mounted) setState(() => _bar = _Bar.hidden);
       });
     }
+    // Repeated "online" reports (Wi-Fi + mobile, etc.) while the green bar
+    // is up must not touch its timer, or it would never go away.
   }
 
   @override

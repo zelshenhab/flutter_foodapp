@@ -1,4 +1,7 @@
 // ignore_for_file: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/favorites_cubit.dart';
@@ -126,6 +129,37 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
+
+  testWidgets('green "back online" bar hides after 2s even with repeats', (
+    t,
+  ) async {
+    final changes = StreamController<List<ConnectivityResult>>();
+    await t.pumpWidget(
+      _app(
+        OfflineBanner(
+          debugChanges: changes.stream,
+          child: const Scaffold(body: Text('page')),
+        ),
+      ),
+    );
+    changes.add([ConnectivityResult.none]);
+    await t.pumpAndSettle();
+    expect(find.text('Нет подключения к интернету'), findsOneWidget);
+
+    changes.add([ConnectivityResult.wifi]);
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('Снова онлайн'), findsOneWidget);
+    // The phone reports "online" again (e.g. mobile data joined).
+    changes.add([ConnectivityResult.wifi, ConnectivityResult.mobile]);
+    await t.pump(const Duration(milliseconds: 500));
+    changes.add([ConnectivityResult.mobile]);
+    await t.pump(const Duration(milliseconds: 1200));
+    await t.pumpAndSettle();
+    expect(find.text('Снова онлайн'), findsNothing);
+    expect(find.text('Нет подключения к интернету'), findsNothing);
+    await changes.close();
+    expect(t.takeException(), isNull);
+  });
 
   testWidgets('heart toggles with its burst, no errors', (t) async {
     await t.pumpWidget(
