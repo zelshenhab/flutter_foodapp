@@ -1253,6 +1253,73 @@ class AppLocalizations {
         'tt': 'Бу позицияләр хәзер менюда юк',
       });
 
+  String pointsWorth(String amount) => _t({
+        'ru': '= $amount скидки',
+        'en': '= $amount off',
+        'ar': '= خصم $amount',
+        'tt': '= $amount ташлама',
+      });
+
+  String get pointsHistory => _t({
+        'ru': 'История баллов',
+        'en': 'Points history',
+        'ar': 'سجل النقاط',
+        'tt': 'Баллар тарихы',
+      });
+
+  String get pointsHistoryEmpty => _t({
+        'ru': 'Пока нет операций. Баллы начисляются за каждый оплаченный заказ.',
+        'en': 'Nothing here yet. You earn points with every paid order.',
+        'ar': 'لسه مفيش حركات. بتكسب نقاط مع كل طلب مدفوع.',
+        'tt': 'Әлегә юк. Һәр түләнгән заказ өчен балл бирелә.',
+      });
+
+  String howPointsWork(int percent) => _t({
+        'ru': '1 балл = 1 ₽. Оплачивайте баллами до $percent% заказа.',
+        'en': '1 point = 1 ₽. Pay up to $percent% of an order with points.',
+        'ar': 'النقطة = 1 ₽. تقدر تدفع بالنقاط لحد $percent% من الطلب.',
+        'tt': '1 балл = 1 ₽. Заказның $percent% кадәр баллар белән түләгез.',
+      });
+
+  String loyaltyTxTitle(String type, int? orderId) {
+    final n = orderId == null ? '' : ' #$orderId';
+    switch (type) {
+      case 'welcome':
+        return _t({'ru': 'Бонус за регистрацию', 'en': 'Welcome bonus', 'ar': 'هدية الترحيب', 'tt': 'Теркәлү бонусы'});
+      case 'earned':
+        return _t({'ru': 'За заказ$n', 'en': 'Order$n', 'ar': 'من طلب$n', 'tt': 'Заказ өчен$n'});
+      case 'redeemed':
+        return _t({'ru': 'Оплата заказа$n', 'en': 'Spent on order$n', 'ar': 'اتصرفت في طلب$n', 'tt': 'Заказ түләве$n'});
+      case 'earned_reversed':
+        return _t({'ru': 'Отмена заказа$n', 'en': 'Order$n cancelled', 'ar': 'إلغاء طلب$n', 'tt': 'Заказ кире кагылды$n'});
+      case 'redeemed_refund':
+        return _t({'ru': 'Возврат баллов за заказ$n', 'en': 'Points returned, order$n', 'ar': 'رجوع نقاط طلب$n', 'tt': 'Баллар кайтарылды$n'});
+      default:
+        return _t({'ru': 'От ресторана', 'en': 'From the restaurant', 'ar': 'من المطعم', 'tt': 'Рестораннан'});
+    }
+  }
+
+  String get logoutConfirm => _t({
+        'ru': 'Выйти из аккаунта? Чтобы войти снова, понадобится код из письма.',
+        'en': "Sign out? You'll need a code from your email to sign in again.",
+        'ar': 'تسجيل الخروج؟ هتحتاج كود من الإيميل عشان تدخل تاني.',
+        'tt': 'Аккаунттан чыгаргамы? Кабат керү өчен хаттагы код кирәк булачак.',
+      });
+
+  String get promosShort => _t({
+        'ru': 'Акции',
+        'en': 'Promos',
+        'ar': 'العروض',
+        'tt': 'Акцияләр',
+      });
+
+  String get branchLabel => _t({
+        'ru': 'Филиал',
+        'en': 'Branch',
+        'ar': 'الفرع',
+        'tt': 'Филиал',
+      });
+
   String get checkAgain => _t({
         'ru': 'Проверить снова',
         'en': 'Check again',

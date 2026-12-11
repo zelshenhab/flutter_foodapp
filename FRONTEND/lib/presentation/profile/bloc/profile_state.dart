@@ -1,5 +1,6 @@
 // lib/presentation/profile/bloc/profile_state.dart
 import 'package:equatable/equatable.dart';
+import '../models/loyalty_entry.dart';
 
 class ProfileState extends Equatable {
   final bool loading;
@@ -12,6 +13,9 @@ class ProfileState extends Equatable {
   final int loyaltyPoints; // 👈 ADD THIS
   final DateTime? createdAt;
 
+  /// Latest points movements, newest first.
+  final List<LoyaltyEntry> loyaltyHistory;
+
   const ProfileState({
     this.loading = false,
     this.error,
@@ -21,6 +25,7 @@ class ProfileState extends Equatable {
     this.avatarUrl,
     this.loyaltyPoints = 0, // 👈 ADD THIS
     this.createdAt,
+    this.loyaltyHistory = const [],
   });
 
   ProfileState copyWith({
@@ -32,6 +37,7 @@ class ProfileState extends Equatable {
     String? avatarUrl,
     int? loyaltyPoints, // 👈 ADD THIS
     DateTime? createdAt,
+    List<LoyaltyEntry>? loyaltyHistory,
   }) {
     return ProfileState(
       loading: loading ?? this.loading,
@@ -42,6 +48,7 @@ class ProfileState extends Equatable {
       avatarUrl: avatarUrl ?? this.avatarUrl,
       loyaltyPoints: loyaltyPoints ?? this.loyaltyPoints, // 👈 ADD THIS
       createdAt: createdAt ?? this.createdAt,
+      loyaltyHistory: loyaltyHistory ?? this.loyaltyHistory,
     );
   }
 
@@ -54,6 +61,7 @@ class ProfileState extends Equatable {
     name, 
     avatarUrl, 
     loyaltyPoints, // 👈 ADD THIS
-    createdAt
+    createdAt,
+    loyaltyHistory,
   ];
 }

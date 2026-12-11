@@ -6,6 +6,17 @@ class LoyaltyRules {
   LoyaltyRules._();
 
   static Future<int>? _pointsPerThousand;
+  static Future<int>? _maxRedeemPercent;
+
+  /// Max share of an order payable with points (dashboard setting).
+  static Future<int> maxRedeemPercent() =>
+      _maxRedeemPercent ??= const LoyaltyRepository().getLoyaltyInfo().then(
+        (info) {
+          final v = (info['settings'] as Map?)?['maxRedeemPercent'];
+          return v is num ? v.toInt() : 30;
+        },
+        onError: (_) => 30,
+      );
 
   static Future<int> pointsPerThousand() =>
       _pointsPerThousand ??= const LoyaltyRepository().getLoyaltyInfo().then(
