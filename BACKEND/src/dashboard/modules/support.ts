@@ -33,7 +33,7 @@ supportRouter.post("/:id/reply", async (req, res) => {
 
   const messages: Msg[] = [...(t.messages ?? []), { sender: "admin", message, createdAt: new Date().toISOString() }];
 
-  // The app has no inbox, so the answer goes to the customer's e-mail.
+  // Shown in the app under "My messages"; also e-mailed so it's seen sooner.
   let emailed = false;
   if (t.email) {
     try {

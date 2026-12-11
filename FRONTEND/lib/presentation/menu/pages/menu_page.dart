@@ -1,4 +1,6 @@
+import 'package:flutter_foodapp/core/favorites_cubit.dart';
 import '../widgets/announcement_banner.dart';
+import '../widgets/closed_banner.dart';
 import '../widgets/points_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,6 +28,7 @@ import '../widgets/menu_header.dart';
 import '../widgets/menu_search_bar.dart';
 import '../widgets/promo_banner.dart';
 import '../widgets/category_icon_strip.dart';
+import '../models/category.dart';
 import '../widgets/menu_item_tile.dart';
 import '../widgets/item_details_sheet.dart';
 
@@ -36,6 +39,14 @@ class MenuPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<FavoritesCubit, Set<String>>(
+      listener: (context, ids) =>
+          context.read<MenuBloc>().add(MenuFavoritesChanged(ids)),
+      child: _body(context),
+    );
+  }
+
+  Widget _body(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: RefreshIndicator(
@@ -97,6 +108,7 @@ class MenuPage extends StatelessWidget {
               }
 
               final l10n = context.l10n;
+              final favorites = context.watch<FavoritesCubit>().state;
 
               if (state.error != null &&
                   state.items.isEmpty &&
@@ -122,6 +134,7 @@ class MenuPage extends StatelessWidget {
                 slivers: [
                   const SliverToBoxAdapter(child: MenuHeader()),
                   const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                  const SliverToBoxAdapter(child: ClosedBanner()),
                   const SliverToBoxAdapter(child: AnnouncementBanner()),
                   const SliverToBoxAdapter(child: PointsBanner()),
                   const SliverToBoxAdapter(child: GuestBrowseBanner()),
@@ -150,7 +163,21 @@ class MenuPage extends StatelessWidget {
                   if (state.categories.isNotEmpty)
                     SliverToBoxAdapter(
                       child: CategoryIconStrip(
-                        categories: state.categories,
+                        categories: [
+                          // "Favorites" first once something is hearted
+                          // (kept while it's open, even if emptied).
+                          if (favorites.isNotEmpty ||
+                              state.selectedCategoryId ==
+                                  FavoritesCubit.categoryId)
+                            Category(
+                              id: FavoritesCubit.categoryId,
+                              title: l10n.favorites,
+                            ),
+                          ...state.categories,
+                        ],
+                        iconByCategoryId: const {
+                          FavoritesCubit.categoryId: Icons.favorite_rounded,
+                        },
                         selectedId: state.selectedCategoryId,
                         iconAssetByCategoryId: iconMap,
                         subtitleByCategoryId: {
@@ -170,10 +197,18 @@ class MenuPage extends StatelessWidget {
 
                   if (state.items.isEmpty && !state.loading)
                     SliverToBoxAdapter(
-                      child: StatusView(
-                        icon: Icons.search_off_rounded,
-                        message: l10n.nothingFound,
-                      ),
+                      child:
+                          state.selectedCategoryId ==
+                                  FavoritesCubit.categoryId &&
+                              state.searchQuery.isEmpty
+                          ? StatusView(
+                              icon: Icons.favorite_border_rounded,
+                              message: l10n.noFavorites,
+                            )
+                          : StatusView(
+                              icon: Icons.search_off_rounded,
+                              message: l10n.nothingFound,
+                            ),
                     ),
 
                   SliverPadding(

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_foodapp/core/utils/money.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/animations.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/auth_language_button.dart';
 
+import 'package:flutter_foodapp/presentation/support/pages/support_page.dart';
 import '../bloc/profile_bloc.dart';
 import '../models/loyalty_entry.dart';
 
@@ -309,14 +311,34 @@ class QuickActions extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.accent.withValues(alpha: 0.12),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(a.icon, color: AppColors.accent, size: 22),
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: AppColors.accent.withValues(alpha: 0.12),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              a.icon,
+                              color: AppColors.accent,
+                              size: 22,
+                            ),
+                          ),
+                          if (a.badge != null)
+                            PositionedDirectional(
+                              top: -4,
+                              end: -8,
+                              child: ValueListenableBuilder<int>(
+                                valueListenable: a.badge!,
+                                builder: (_, n, __) => n > 0
+                                    ? UnreadBadge(count: n)
+                                    : const SizedBox.shrink(),
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       Padding(
@@ -347,7 +369,10 @@ class QuickAction {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  const QuickAction(this.icon, this.label, this.onTap);
+
+  /// Optional count shown as a gold dot/badge on the icon.
+  final ValueListenable<int>? badge;
+  const QuickAction(this.icon, this.label, this.onTap, {this.badge});
 }
 
 /// One card holding several settings rows, separated by thin lines.

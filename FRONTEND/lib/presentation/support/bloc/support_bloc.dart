@@ -30,7 +30,7 @@ class SupportBloc extends Bloc<SupportEvent, SupportState> {
     emit(state.copyWith(sending: true, error: null, clearSuccess: true));
 
     try {
-      // Lands in the admin dashboard → Support; replies go to the user's e-mail.
+      // Lands in the admin dashboard → Support; answers show in "My messages" (and by e-mail).
       final res = await dio.post('/support/tickets', data: {
         'topic': state.topic,
         'orderId': state.orderId.trim(),

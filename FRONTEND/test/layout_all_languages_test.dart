@@ -1,0 +1,251 @@
+// Every main screen in every language, with normal and enlarged text, on a
+// small phone: nothing may overflow.
+// ignore_for_file: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_foodapp/core/app_config/app_config_cubit.dart';
+import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
+import 'package:flutter_foodapp/core/branches/restaurant_branch.dart';
+import 'package:flutter_foodapp/core/favorites_cubit.dart';
+import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
+import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
+import 'package:flutter_foodapp/core/l10n/tt_material_fallback.dart';
+import 'package:flutter_foodapp/core/loyalty_rules.dart';
+import 'package:flutter_foodapp/core/theme/app_theme.dart';
+import 'package:flutter_foodapp/presentation/cart/bloc/cart_bloc.dart';
+import 'package:flutter_foodapp/presentation/cart/widgets/checkout_bar.dart';
+import 'package:flutter_foodapp/presentation/menu/models/menu_item.dart';
+import 'package:flutter_foodapp/presentation/menu/widgets/closed_banner.dart';
+import 'package:flutter_foodapp/presentation/menu/widgets/menu_item_tile.dart';
+import 'package:flutter_foodapp/presentation/orders/models/order_item.dart';
+import 'package:flutter_foodapp/presentation/orders/models/order_model.dart';
+import 'package:flutter_foodapp/presentation/orders/widgets/order_card.dart';
+import 'package:flutter_foodapp/presentation/payments/pages/payment_failed_page.dart';
+import 'package:flutter_foodapp/presentation/payments/pages/payment_success_page.dart';
+import 'package:flutter_foodapp/presentation/profile/bloc/profile_bloc.dart';
+import 'package:flutter_foodapp/presentation/profile/bloc/profile_state.dart';
+import 'package:flutter_foodapp/presentation/profile/pages/profile_page.dart';
+import 'package:flutter_foodapp/presentation/support/models/support_ticket.dart';
+import 'package:flutter_foodapp/presentation/support/pages/ticket_chat_page.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Branch extends BranchCubit {
+  _Branch(RestaurantBranch b) {
+    emit(b);
+  }
+}
+
+class _Config extends AppConfigCubit {
+  _Config() {
+    emit(const AppConfig(prepMinutes: 15));
+  }
+}
+
+final _item = MenuItemModel(
+  id: 'x',
+  serverId: 1,
+  name: 'Пахлава ассорти с грецким орехом и фисташкой большая коробка',
+  price: 12500,
+  image: '',
+  categoryId: 'c',
+  description: 'Очень длинное описание товара, чтобы проверить обрезку текста',
+);
+
+final _order = OrderModel(
+  id: 100234,
+  userId: 1,
+  status: 'ready',
+  paymentMethod: 'card',
+  paymentStatus: 'Paid',
+  subtotal: 12500,
+  discount: 0,
+  deliveryFee: 0,
+  total: 12500,
+  addressText: 'ТЦ АРТ Центр, ул. Николая Ершова 62',
+  createdAt: DateTime(2026, 12, 11, 14, 30),
+  items: const [
+    OrderItem(
+      id: 1,
+      orderId: 1,
+      menuItemId: 1,
+      title: 'Пахлава ассорти с грецким орехом',
+      unitPrice: 6250,
+      quantity: 2,
+      lineTotal: 12500,
+    ),
+  ],
+);
+
+final _ticket = SupportTicket(
+  id: 42,
+  topic: 'order_issue',
+  orderId: '100234',
+  closed: false,
+  updatedAt: DateTime(2026, 12, 11, 15),
+  messages: [
+    SupportMessage(
+      fromAdmin: false,
+      text: 'Здравствуйте! Заказ ещё не готов, хотя прошло 20 минут.',
+      createdAt: DateTime(2026, 12, 11, 14),
+    ),
+    SupportMessage(
+      fromAdmin: true,
+      text: 'Извините за ожидание! Ваш заказ уже готов, подходите к стойке.',
+      createdAt: DateTime(2026, 12, 11, 14, 5),
+    ),
+  ],
+);
+
+final screens = <String, Widget Function()>{
+  'profile': () => const ProfilePage(),
+  'failed': () => const PaymentFailedPage(reason: 'Платёж был отклонён.'),
+  'success': () => const PaymentSuccessPage(orderId: 100234, total: 12500),
+  'tile+closed': () => Scaffold(
+    body: ListView(
+      children: [
+        const ClosedBanner(),
+        MenuItemTile(item: _item, onAdd: () {}),
+        MenuItemTile(
+          item: _item,
+          onAdd: () {},
+          quantity: 12,
+          onIncrease: () {},
+          onDecrease: () {},
+        ),
+        OrderCard(order: _order, onTap: () {}),
+      ],
+    ),
+    bottomNavigationBar: CheckoutBar(onCheckout: () {}),
+  ),
+  'chat': () => TicketChatPage(ticket: _ticket),
+};
+
+/// Real fonts from the Flutter SDK, so text widths match a phone (the default
+/// test font is much wider and reports overflows that don't really happen).
+final _fontDir =
+    '${Platform.environment['FLUTTER_ROOT'] ?? ''}/bin/cache/artifacts/material_fonts';
+final _haveFonts = File('$_fontDir/Roboto-Regular.ttf').existsSync();
+
+Future<void> _fonts() async {
+  if (!_haveFonts) return;
+  final r = FontLoader('Roboto');
+  for (final f in [
+    'Roboto-Regular.ttf',
+    'Roboto-Medium.ttf',
+    'Roboto-Bold.ttf',
+    'Roboto-Black.ttf',
+  ]) {
+    final file = File('$_fontDir/$f');
+    if (file.existsSync()) {
+      r.addFont(Future.value(ByteData.view(file.readAsBytesSync().buffer)));
+    }
+  }
+  await r.load();
+  final m = FontLoader('MaterialIcons')
+    ..addFont(
+      Future.value(
+        ByteData.view(
+          File('$_fontDir/MaterialIcons-Regular.otf').readAsBytesSync().buffer,
+        ),
+      ),
+    );
+  await m.load();
+}
+
+void main() {
+  setUpAll(_fonts);
+  for (final lang in ['ar', 'ru', 'en', 'tt']) {
+    for (final scale in [1.0, 1.3]) {
+      for (final entry in screens.entries) {
+        testWidgets(
+          'layout: $lang, text x$scale, 320px — ${entry.key}',
+          skip: !_haveFonts,
+          (t) async {
+            SharedPreferences.setMockInitialValues({});
+            LoyaltyRules.debugSetPointsPerThousand(50);
+            t.view.physicalSize = const Size(320, 640);
+            t.view.devicePixelRatio = 1;
+            addTearDown(t.view.reset);
+            final errors = <String>[];
+            final old = FlutterError.onError;
+            FlutterError.onError = (d) {
+              final first = d.exceptionAsString().split('\n').first;
+              if (!first.contains('overflowed')) return;
+              final where = d
+                  .toString()
+                  .split('\n')
+                  .firstWhere((l) => l.contains('lib/'), orElse: () => '')
+                  .trim();
+              errors.add('$first @ ${where.replaceAll(RegExp(r'.*lib/'), '')}');
+            };
+            final pb = ProfileBloc()
+              ..emit(
+                const ProfileState(
+                  name: 'Александра Константинопольская',
+                  email: 'alexandra.konstantinopolskaya@example.com',
+                  loyaltyPoints: 12450,
+                ),
+              );
+            final lc = LocaleCubit()..emit(Locale(lang));
+            await t.pumpWidget(
+              MultiBlocProvider(
+                providers: [
+                  BlocProvider.value(value: lc),
+                  BlocProvider<BranchCubit>(
+                    create: (_) => _Branch(
+                      const RestaurantBranch(
+                        id: 'a',
+                        name: 'ТЦ АРТ Центр',
+                        street: 'ул. Николая Ершова 62',
+                        openNow: false,
+                        opensAt: '10:00',
+                      ),
+                    ),
+                  ),
+                  BlocProvider<AppConfigCubit>(create: (_) => _Config()),
+                  BlocProvider(create: (_) => FavoritesCubit()),
+                  BlocProvider.value(value: pb),
+                  BlocProvider(create: (_) => CartBloc()),
+                ],
+                child: MaterialApp(
+                  theme: buildAppTheme(),
+                  locale: Locale(lang),
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  localizationsDelegates: const [
+                    AppLocalizations.delegate,
+                    TtMaterialLocalizationsDelegate(),
+                    TtCupertinoLocalizationsDelegate(),
+                    TtWidgetsLocalizationsDelegate(),
+                    GlobalMaterialLocalizations.delegate,
+                    GlobalWidgetsLocalizations.delegate,
+                    GlobalCupertinoLocalizations.delegate,
+                  ],
+                  builder: (c, child) => MediaQuery(
+                    data: MediaQuery.of(
+                      c,
+                    ).copyWith(textScaler: TextScaler.linear(scale)),
+                    child: child!,
+                  ),
+                  home: entry.value(),
+                ),
+              ),
+            );
+            await t.pump(const Duration(milliseconds: 300));
+            await t.pump(const Duration(seconds: 3));
+            FlutterError.onError = old;
+            t.takeException();
+            expect(
+              errors.toSet(),
+              isEmpty,
+              reason: 'text must fit (RTL / large text / small phone)',
+            );
+          },
+        );
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { api, Branch } from "../api";
+import { api, availability, Availability, Branch, soldOutUntilFor } from "../api";
 import { useT } from "../i18n";
-import { Chip, Empty, ErrorBox, Field, Icon, Modal, Spinner, Toggle, useAsync, useConfirm, useToast } from "../ui";
+import { Chip, Empty, ErrorBox, Field, Icon, Modal, Seg, Spinner, Toggle, useAsync, useConfirm, useToast } from "../ui";
 
 export default function Branches() {
   const t = useT();
@@ -15,6 +15,19 @@ export default function Branches() {
     try {
       await api.patch(`/admin/branches/${b.id}`, { isActive });
       toast.ok(t("savedLive"));
+    } catch (e) {
+      setData((xs) => xs && xs.map((x) => (x.id === b.id ? b : x)));
+      toast.err(e);
+    }
+  };
+
+  const setClosed = async (b: Branch, a: Availability) => {
+    const closedUntil = soldOutUntilFor(a);
+    setData((xs) => xs && xs.map((x) => (x.id === b.id ? { ...x, closedUntil, openNow: a === "yes" ? x.openNow : false } : x)));
+    try {
+      await api.patch(`/admin/branches/${b.id}`, { closedUntil });
+      toast.ok(t("savedLive"));
+      reload(true);
     } catch (e) {
       setData((xs) => xs && xs.map((x) => (x.id === b.id ? b : x)));
       toast.err(e);
@@ -55,7 +68,25 @@ export default function Branches() {
                   </div>
                 </div>
                 {(b.phone || b.hours) && <div className="small muted">{[b.phone, b.hours].filter(Boolean).join(" · ")}</div>}
-                {!b.isActive && <div><Chip color="var(--error)">{t("branches.hidden")}</Chip></div>}
+                <div className="row" style={{ gap: 6 }}>
+                  {b.openNow === false ? (
+                    <Chip color="var(--warning)"><Icon name="clock" size={12} />{b.opensAt ? t("branches.closedOpens", { t: b.opensAt }) : t("branches.closed")}</Chip>
+                  ) : b.openNow ? (
+                    <Chip color="var(--success)"><Icon name="clock" size={12} />{b.closesAt ? t("branches.openUntil", { t: b.closesAt }) : t("branches.open")}</Chip>
+                  ) : null}
+                  {!b.isActive && <Chip color="var(--error)">{t("branches.hidden")}</Chip>}
+                </div>
+                <div className="avail" title={t("branches.stateHint")}>
+                  <Seg<Availability>
+                    value={availability({ soldOutUntil: b.closedUntil })}
+                    onChange={(v) => v !== availability({ soldOutUntil: b.closedUntil }) && setClosed(b, v)}
+                    options={[
+                      { value: "yes", label: t("branches.stateOpen") },
+                      { value: "today", label: t("branches.stateToday") },
+                      { value: "off", label: t("branches.stateOff") },
+                    ]}
+                  />
+                </div>
               </div>
               <div className="foot">
                 <Toggle checked={b.isActive} onChange={(v) => toggle(b, v)} label={<span className="small">{t("menu.inApp")}</span>} />
@@ -84,7 +115,16 @@ function BranchModal({ branch, onClose, onSaved }: { branch: Partial<Branch>; on
 
   const save = async () => {
     setBusy(true);
-    const body = { name: f.name, street: f.street, city: f.city || null, phone: f.phone || null, hours: f.hours || null, isActive: !!f.isActive, position: Number(f.position ?? 0) };
+    const body: Record<string, unknown> = { name: f.name, street: f.street, city: f.city || null, phone: f.phone || null, hours: f.hours || null, isActive: !!f.isActive, position: Number(f.position ?? 0) };
+    // Hours are sent only when changed, so a database without migration 004
+    // can still edit everything else.
+    const open = f.openTime || null, close = f.closeTime || null;
+    if (open !== (branch.openTime || null) || close !== (branch.closeTime || null)) {
+      body.openTime = open;
+      body.closeTime = close;
+      // The text the app shows next to the branch follows the real hours.
+      if (open && close) body.hours = `${open}–${close}`;
+    }
     try {
       if (branch.id) await api.patch(`/admin/branches/${branch.id}`, body);
       else await api.post("/admin/branches", body);
@@ -105,7 +145,8 @@ function BranchModal({ branch, onClose, onSaved }: { branch: Partial<Branch>; on
         <Field label={t("branches.street")}><input className="input" value={f.street ?? ""} onChange={(e) => set("street", e.target.value)} /></Field>
         <Field label={t("branches.city")}><input className="input" value={f.city ?? ""} onChange={(e) => set("city", e.target.value)} /></Field>
         <Field label={t("phone")} hint={t("optional")}><input className="input" value={f.phone ?? ""} onChange={(e) => set("phone", e.target.value)} /></Field>
-        <Field label={t("branches.hours")} hint={t("optional")}><input className="input" value={f.hours ?? ""} onChange={(e) => set("hours", e.target.value)} placeholder="10:00–22:00" /></Field>
+        <Field label={t("branches.openTime")} hint={t("branches.timeHint")}><input className="input" type="time" value={f.openTime ?? ""} onChange={(e) => set("openTime", e.target.value || null)} /></Field>
+        <Field label={t("branches.closeTime")}><input className="input" type="time" value={f.closeTime ?? ""} onChange={(e) => set("closeTime", e.target.value || null)} /></Field>
         <Field label={t("branches.order")} hint={t("branches.orderHint")}><input className="input" type="number" value={f.position ?? 0} onChange={(e) => set("position", Number(e.target.value))} /></Field>
         <div className="full"><Toggle checked={!!f.isActive} onChange={(v) => set("isActive", v)} label={t("menu.inApp")} /></div>
       </div>

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/auth/auth_session.dart';
+import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/login_required_dialog.dart';
 
@@ -20,7 +21,13 @@ class CheckoutBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final label = pickup ? l10n.checkoutPickup : l10n.checkoutOrder;
+    final branch = context.watch<BranchCubit>().state;
+    final closed = !branch.openNow;
+    final label = closed
+        ? l10n.closedCheckout(branch.opensAt)
+        : pickup
+        ? l10n.checkoutPickup
+        : l10n.checkoutOrder;
 
     return Container(
       // Respect the iPhone home indicator / Android gesture bar.
@@ -45,10 +52,10 @@ class CheckoutBar extends StatelessWidget {
           ),
           builder: (context, vm) {
             return PressableScale(
-              enabled: !(vm.isEmpty || vm.isLoading),
+              enabled: !(vm.isEmpty || vm.isLoading || closed),
               pressedScale: 0.97,
               child: ElevatedButton(
-                onPressed: (vm.isEmpty || vm.isLoading)
+                onPressed: (vm.isEmpty || vm.isLoading || closed)
                     ? null
                     : () async {
                         if (!await AuthSession.isLoggedIn()) {
@@ -84,7 +91,7 @@ class CheckoutBar extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            if (!vm.isEmpty) ...[
+                            if (!vm.isEmpty && !closed) ...[
                               const SizedBox(width: 12),
                               // Total counts up/down smoothly when it changes.
                               TweenAnimationBuilder<double>(

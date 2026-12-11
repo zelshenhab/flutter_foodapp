@@ -15,6 +15,7 @@ class CategoryIconStrip extends StatefulWidget {
   final Map<String, String>? iconAssetByCategoryId; // id -> asset path
   final ValueChanged<String> onSelected;
   final Map<String, String>? subtitleByCategoryId; // id -> subtitle text
+  final Map<String, IconData>? iconByCategoryId; // id -> icon (no picture)
 
   const CategoryIconStrip({
     super.key,
@@ -23,6 +24,7 @@ class CategoryIconStrip extends StatefulWidget {
     required this.onSelected,
     this.iconAssetByCategoryId,
     this.subtitleByCategoryId,
+    this.iconByCategoryId,
   });
 
   @override
@@ -102,6 +104,7 @@ class _CategoryIconStripState extends State<CategoryIconStrip> {
             title: c.title,
             subtitle: widget.subtitleByCategoryId?[c.id],
             iconPath: widget.iconAssetByCategoryId?[c.id],
+            icon: widget.iconByCategoryId?[c.id],
             selected: c.id == widget.selectedId,
             onTap: () {
               if (c.id != widget.selectedId) HapticFeedback.selectionClick();
@@ -118,6 +121,7 @@ class _CategoryChip extends StatelessWidget {
   final String title;
   final String? subtitle;
   final String? iconPath;
+  final IconData? icon;
   final bool selected;
   final VoidCallback onTap;
 
@@ -125,6 +129,7 @@ class _CategoryChip extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.iconPath,
+    this.icon,
     required this.selected,
     required this.onTap,
   });
@@ -173,8 +178,11 @@ class _CategoryChip extends StatelessWidget {
                     end: selected ? AppColors.accent : AppColors.textMuted,
                   ),
                   duration: Motion.normal,
-                  builder: (_, color, __) =>
-                      Icon(Icons.category_outlined, size: 26, color: color),
+                  builder: (_, color, __) => Icon(
+                    icon ?? Icons.category_outlined,
+                    size: 26,
+                    color: color,
+                  ),
                 ),
               const SizedBox(height: 6),
               AnimatedDefaultTextStyle(

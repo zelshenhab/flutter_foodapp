@@ -109,14 +109,18 @@ class OrderCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        l10n.orderNumber(order.id),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                      Expanded(
+                        child: Text(
+                          l10n.orderNumber(order.id),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.text,
+                          ),
                         ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       Text(
                         formatDateTime(order.createdAt),
                         style: const TextStyle(
@@ -204,7 +208,7 @@ class OrderCard extends StatelessWidget {
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
-                          color: Colors.white,
+                          color: AppColors.text,
                         ),
                       ),
                     ],

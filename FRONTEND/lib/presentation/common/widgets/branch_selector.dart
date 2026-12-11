@@ -48,9 +48,11 @@ Future<void> showBranchPicker(BuildContext context) async {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
-                    branch.hours == null
-                        ? branch.street
-                        : '${branch.street} · ${branch.hours}',
+                    [
+                      branch.street,
+                      if (branch.hours != null) branch.hours!,
+                      if (!branch.openNow) l10n.closedShort,
+                    ].join(' · '),
                     style: const TextStyle(color: AppColors.textMuted),
                   ),
                   trailing: IconButton(

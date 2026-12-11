@@ -1,3 +1,4 @@
+import 'package:flutter_foodapp/presentation/support/data/support_inbox.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -37,6 +38,7 @@ class _LiveSyncState extends State<LiveSync> with WidgetsBindingObserver {
     _timer = Timer.periodic(widget.interval, (_) {
       if (_foreground) _sync();
     });
+    SupportInbox.refresh();
   }
 
   @override
@@ -56,18 +58,28 @@ class _LiveSyncState extends State<LiveSync> with WidgetsBindingObserver {
     if (!mounted) return;
     final config = context.read<AppConfigCubit>();
     final menu = context.read<MenuBloc>();
+    // Answers from support → badge on Profile / Support.
+    unawaited(SupportInbox.refresh());
     await config.refresh();
     if (!config.state.maintenanceMode) menu.add(MenuSynced());
   }
 
   @override
   Widget build(BuildContext context) {
-    final maintenance = context.select<AppConfigCubit, bool>((c) => c.state.maintenanceMode);
-    final message = context.select<AppConfigCubit, String>((c) => c.state.maintenanceMessage);
+    final maintenance = context.select<AppConfigCubit, bool>(
+      (c) => c.state.maintenanceMode,
+    );
+    final message = context.select<AppConfigCubit, String>(
+      (c) => c.state.maintenanceMessage,
+    );
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 300),
       child: maintenance
-          ? MaintenanceView(key: const ValueKey('maintenance'), message: message, onRetry: _sync)
+          ? MaintenanceView(
+              key: const ValueKey('maintenance'),
+              message: message,
+              onRetry: _sync,
+            )
           : KeyedSubtree(key: const ValueKey('app'), child: widget.child),
     );
   }

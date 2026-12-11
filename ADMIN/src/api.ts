@@ -93,7 +93,9 @@ export interface User {
   id: number; email: string; name?: string | null; avatarUrl?: string | null; role?: string | null; blocked?: boolean | null;
   createdAt?: string | null; lastActiveAt?: string | null; loyaltyPoints?: number | null; totalPointsEarned?: number | null; totalPointsRedeemed?: number | null;
 }
-export interface Branch { id: number; code: string; name: string; street: string; city?: string | null; phone?: string | null; hours?: string | null; isActive: boolean; position: number }
+export interface Branch { id: number; code: string; name: string; street: string; city?: string | null; phone?: string | null; hours?: string | null; isActive: boolean; position: number;
+  /** 'HH:MM' Kazan time (migration 004). */ openTime?: string | null; closeTime?: string | null; closedUntil?: string | null;
+  /** Computed by the server. */ openNow?: boolean; opensAt?: string | null; closesAt?: string | null }
 export interface Ticket {
   id: number; userId?: number | null; email?: string | null; name?: string | null; topic: string; orderId?: string | null;
   status: "open" | "closed"; createdAt: string; updatedAt: string;
