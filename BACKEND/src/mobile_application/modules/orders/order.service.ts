@@ -257,7 +257,8 @@ export async function listOrders(
 
   let query = supabase
     .from("Order")
-    .select("*")
+    // Items too, so the app's order list can show what was ordered.
+    .select("*, OrderItem!OrderItem_orderId_fkey(*)")
     .eq("userId", userId)
     // Only orders that were actually paid. The payment flow writes "Paid";
     // older rows may have "paid". Cash orders ("unpaid") are real orders too.

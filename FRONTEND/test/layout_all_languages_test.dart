@@ -28,6 +28,9 @@ import 'package:flutter_foodapp/presentation/menu/widgets/menu_item_tile.dart';
 import 'package:flutter_foodapp/presentation/onboarding/pages/onboarding_page.dart';
 import 'package:flutter_foodapp/presentation/orders/models/order_item.dart';
 import 'package:flutter_foodapp/presentation/orders/models/order_model.dart';
+import 'package:flutter_foodapp/presentation/orders/bloc/orders_bloc.dart';
+import 'package:flutter_foodapp/presentation/orders/bloc/orders_state.dart';
+import 'package:flutter_foodapp/presentation/orders/pages/orders_page.dart';
 import 'package:flutter_foodapp/presentation/orders/widgets/order_card.dart';
 import 'package:flutter_foodapp/presentation/payments/pages/payment_failed_page.dart';
 import 'package:flutter_foodapp/presentation/payments/pages/payment_success_page.dart';
@@ -140,6 +143,20 @@ final screens = <String, Widget Function()>{
     ),
     bottomNavigationBar: CheckoutBar(onCheckout: () {}),
   ),
+  'orders': () => OrdersPage(
+    debugBloc: OrdersBloc()
+      ..emit(
+        OrdersState(
+          orders: [
+            _order.copyWith(status: 'preparing'),
+            _order.copyWith(status: 'completed'),
+            _order.copyWith(status: 'cancelled'),
+          ],
+        ),
+      ),
+  ),
+  'orders empty': () =>
+      OrdersPage(debugBloc: OrdersBloc()..emit(const OrdersState())),
   'chat': () => TicketChatPage(ticket: _ticket),
   'support': () => const SupportPage(),
   'promos': () => PromotionsPage(

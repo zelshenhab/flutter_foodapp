@@ -506,6 +506,48 @@ class AppLocalizations {
   });
 
   // —— Orders ——
+  String get ordersNow => _t({
+        'ru': 'Сейчас',
+        'en': 'In progress',
+        'ar': 'دلوقتي',
+        'tt': 'Хәзер',
+      });
+
+  String get ordersHistory => _t({
+        'ru': 'История',
+        'en': 'History',
+        'ar': 'السابقة',
+        'tt': 'Тарих',
+      });
+
+  String get noOrdersSub => _t({
+        'ru': 'Выберите сладости в меню — заказ будет готов через несколько минут, а здесь появится его история.',
+        'en': 'Pick some sweets from the menu — your order will be ready in minutes, and it will show up here.',
+        'ar': 'اختار حلوياتك من المنيو، الطلب بيجهز في دقايق، وهيظهر هنا.',
+        'tt': 'Менюдан татлылар сайлагыз — заказ берничә минутта әзер булыр, ә монда аның тарихы күренер.',
+      });
+
+  String get stepAccepted => _t({
+        'ru': 'Принят',
+        'en': 'Received',
+        'ar': 'اتستلم',
+        'tt': 'Кабул ителде',
+      });
+
+  String get stepPreparing => _t({
+        'ru': 'Готовится',
+        'en': 'Preparing',
+        'ar': 'بيتجهز',
+        'tt': 'Әзерләнә',
+      });
+
+  String get stepReady => _t({
+        'ru': 'Готов',
+        'en': 'Ready',
+        'ar': 'جاهز',
+        'tt': 'Әзер',
+      });
+
   String get noOrdersYet => _t({
     'ru': 'У вас пока нет заказов',
     'en': 'You have no orders yet',

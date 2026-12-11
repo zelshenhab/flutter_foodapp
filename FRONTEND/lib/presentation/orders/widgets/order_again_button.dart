@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
+import 'package:flutter_foodapp/core/theme/app_colors.dart';
 import 'package:flutter_foodapp/core/utils/api_error.dart';
 import 'package:flutter_foodapp/presentation/cart/bloc/cart_event.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_tabs.dart';
@@ -13,7 +14,15 @@ import '../models/order_model.dart';
 /// right now, then opens the cart.
 class OrderAgainButton extends StatefulWidget {
   final OrderModel order;
-  const OrderAgainButton({super.key, required this.order});
+
+  /// Small outlined version for the order list.
+  final bool compact;
+
+  const OrderAgainButton({
+    super.key,
+    required this.order,
+    this.compact = false,
+  });
 
   @override
   State<OrderAgainButton> createState() => _OrderAgainButtonState();
@@ -72,6 +81,37 @@ class _OrderAgainButtonState extends State<OrderAgainButton> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.compact) {
+      return SizedBox(
+        height: 38,
+        child: OutlinedButton.icon(
+          onPressed: _busy ? null : _run,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.accent,
+            side: BorderSide(color: AppColors.accent.withValues(alpha: 0.6)),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            minimumSize: const Size(0, 38),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          icon: _busy
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.replay_rounded, size: 18),
+          label: Text(
+            context.l10n.orderAgain,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+          ),
+        ),
+      );
+    }
     return SizedBox(
       width: double.infinity,
       height: 52,
