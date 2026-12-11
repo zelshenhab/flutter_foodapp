@@ -1495,6 +1495,27 @@ class AppLocalizations {
     'tt': 'Баллар тарихы',
   });
 
+  String get pointsEarnedTotal => _t({
+        'ru': 'Начислено',
+        'en': 'Earned',
+        'ar': 'اتضافلك',
+        'tt': 'Өстәлде',
+      });
+
+  String get pointsSpentTotal => _t({
+        'ru': 'Потрачено',
+        'en': 'Spent',
+        'ar': 'اتصرف',
+        'tt': 'Тотылды',
+      });
+
+  String get pointsBalanceNow => _t({
+        'ru': 'Доступно сейчас',
+        'en': 'Available now',
+        'ar': 'متاح دلوقتي',
+        'tt': 'Хәзер бар',
+      });
+
   String get pointsHistoryEmpty => _t({
     'ru': 'Пока нет операций. Баллы начисляются за каждый оплаченный заказ.',
     'en': 'Nothing here yet. You earn points with every paid order.',
