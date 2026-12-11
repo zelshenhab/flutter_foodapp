@@ -57,7 +57,15 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         run: |
           DIR="$RUNNER_TEMP/deploy-${{ matrix.app }}"
+          # The dashboard shows the app's product photos: copy them in now,
+          # FRONTEND isn't part of the upload.
+          if [ -f "${{ matrix.app }}/scripts/copy-assets.mjs" ]; then
+            (cd "${{ matrix.app }}" && node scripts/copy-assets.mjs)
+          fi
           rsync -a --exclude node_modules --exclude .vercel --exclude .git \
-            "${{ matrix.app }}/" "$DIR/"
+            --exclude '.env*' "${{ matrix.app }}/" "$DIR/"
           cd "$DIR"
+          # Upload exactly this folder (its .gitignore hides the photos).
+          rm -f .gitignore
+          printf 'node_modules\n.env*\n.vercel\n' > .vercelignore
           npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN"
