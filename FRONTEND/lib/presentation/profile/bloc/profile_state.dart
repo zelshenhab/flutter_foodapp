@@ -54,12 +54,12 @@ class ProfileState extends Equatable {
 
   @override
   List<Object?> get props => [
-    loading, 
-    error, 
-    id, 
-    email, 
-    name, 
-    avatarUrl, 
+    loading,
+    error,
+    id,
+    email,
+    name,
+    avatarUrl,
     loyaltyPoints, // 👈 ADD THIS
     createdAt,
     loyaltyHistory,

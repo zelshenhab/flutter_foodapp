@@ -8,6 +8,7 @@ import 'package:flutter_foodapp/core/theme/app_colors.dart';
 import 'package:flutter_foodapp/core/utils/date_format.dart';
 import 'package:flutter_foodapp/core/utils/money.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/animations.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/auth_language_button.dart';
 
 import '../bloc/profile_bloc.dart';
 import '../models/loyalty_entry.dart';
@@ -20,7 +21,9 @@ class PointsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final points = context.select<ProfileBloc, int>((b) => b.state.loyaltyPoints);
+    final points = context.select<ProfileBloc, int>(
+      (b) => b.state.loyaltyPoints,
+    );
     final history = context.select<ProfileBloc, List<LoyaltyEntry>>(
       (b) => b.state.loyaltyHistory,
     );
@@ -50,7 +53,11 @@ class PointsCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.stars_rounded, color: AppColors.accent, size: 22),
+                  const Icon(
+                    Icons.stars_rounded,
+                    color: AppColors.accent,
+                    size: 22,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -76,7 +83,11 @@ class PointsCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: AppColors.accent, size: 18),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.accent,
+                    size: 18,
+                  ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -119,7 +130,10 @@ class PointsCard extends StatelessWidget {
                         l10n.loyaltyTxTitle(last.type, last.orderId),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                     _PointsDelta(last.points, small: true),
@@ -141,17 +155,20 @@ class _PointsDelta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-        points > 0 ? '+$points' : '$points',
-        style: TextStyle(
-          fontWeight: FontWeight.w800,
-          fontSize: small ? 13 : 15,
-          color: points > 0 ? AppColors.success : AppColors.textMuted,
-        ),
-      );
+    points > 0 ? '+$points' : '$points',
+    style: TextStyle(
+      fontWeight: FontWeight.w800,
+      fontSize: small ? 13 : 15,
+      color: points > 0 ? AppColors.success : AppColors.textMuted,
+    ),
+  );
 }
 
 /// Full list of points movements.
-Future<void> showPointsHistory(BuildContext context, List<LoyaltyEntry> history) {
+Future<void> showPointsHistory(
+  BuildContext context,
+  List<LoyaltyEntry> history,
+) {
   HapticFeedback.selectionClick();
   final l10n = context.l10n;
   return showModalBottomSheet<void>(
@@ -161,7 +178,9 @@ Future<void> showPointsHistory(BuildContext context, List<LoyaltyEntry> history)
     showDragHandle: true,
     backgroundColor: AppColors.card,
     builder: (sheet) => ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.8),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(sheet).height * 0.8,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,7 +198,10 @@ Future<void> showPointsHistory(BuildContext context, List<LoyaltyEntry> history)
               future: LoyaltyRules.maxRedeemPercent(),
               builder: (_, snap) => Text(
                 l10n.howPointsWork(snap.data ?? 30),
-                style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 13,
+                ),
               ),
             ),
           ),
@@ -191,7 +213,10 @@ Future<void> showPointsHistory(BuildContext context, List<LoyaltyEntry> history)
                 child: Text(
                   l10n.pointsHistoryEmpty,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textMuted, height: 1.4),
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    height: 1.4,
+                  ),
                 ),
               ),
             )
@@ -201,13 +226,16 @@ Future<void> showPointsHistory(BuildContext context, List<LoyaltyEntry> history)
                 shrinkWrap: true,
                 padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
                 itemCount: history.length,
-                separatorBuilder: (_, __) => const Divider(height: 1, indent: 64),
+                separatorBuilder: (_, __) =>
+                    const Divider(height: 1, indent: 64),
                 itemBuilder: (_, i) {
                   final e = history[i];
                   final up = e.points > 0;
                   // The restaurant's own note (manual adjustments) is useful;
                   // the automatic English descriptions are not shown.
-                  final note = e.type == 'admin_adjustment' ? e.description : '';
+                  final note = e.type == 'admin_adjustment'
+                      ? e.description
+                      : '';
                   final sub = [
                     if (note.isNotEmpty) note,
                     if (e.createdAt != null) formatDateTime(e.createdAt!),
@@ -215,8 +243,9 @@ Future<void> showPointsHistory(BuildContext context, List<LoyaltyEntry> history)
                   return ListTile(
                     leading: CircleAvatar(
                       radius: 18,
-                      backgroundColor: (up ? AppColors.success : AppColors.textMuted)
-                          .withValues(alpha: 0.14),
+                      backgroundColor:
+                          (up ? AppColors.success : AppColors.textMuted)
+                              .withValues(alpha: 0.14),
                       child: Icon(
                         up ? Icons.add_rounded : Icons.remove_rounded,
                         size: 18,
@@ -225,11 +254,20 @@ Future<void> showPointsHistory(BuildContext context, List<LoyaltyEntry> history)
                     ),
                     title: Text(
                       l10n.loyaltyTxTitle(e.type, e.orderId),
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                      ),
                     ),
                     subtitle: sub.isEmpty
                         ? null
-                        : Text(sub, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                        : Text(
+                            sub,
+                            style: const TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 12,
+                            ),
+                          ),
                     trailing: _PointsDelta(e.points),
                   );
                 },
@@ -287,7 +325,10 @@ class QuickActions extends StatelessWidget {
                           a.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
                     ],
@@ -341,6 +382,7 @@ class SettingsRow extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? value;
+  final Widget? valueLeading;
   final VoidCallback onTap;
 
   const SettingsRow({
@@ -348,6 +390,7 @@ class SettingsRow extends StatelessWidget {
     required this.icon,
     required this.title,
     this.value,
+    this.valueLeading,
     required this.onTap,
   });
 
@@ -369,15 +412,29 @@ class SettingsRow extends StatelessWidget {
               child: Icon(icon, color: AppColors.accent, size: 19),
             ),
             const SizedBox(width: 12),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+            Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+            ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                value ?? '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
-                style: const TextStyle(color: AppColors.textMuted),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (valueLeading != null) ...[
+                    valueLeading!,
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: Text(
+                      value ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(color: AppColors.textMuted),
+                    ),
+                  ),
+                ],
               ),
             ),
             const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
@@ -403,6 +460,7 @@ Future<void> showLanguagePicker(BuildContext context) {
         children: [
           for (final code in LocaleCubit.supportedCodes)
             ListTile(
+              leading: LanguageFlag(code: code, size: 22),
               title: Text(l10n.languageName(code)),
               trailing: code == current
                   ? const Icon(Icons.check_rounded, color: AppColors.accent)

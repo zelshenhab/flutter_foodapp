@@ -16,19 +16,19 @@ class UserProfile {
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
-  return UserProfile(
-    name: json['name'] as String?,
-    avatarPath: json['avatarUrl'] as String?,
-    email: json['email'] as String?,
-    address: json['address'] as String?,
-    notifications: json['notifications'] as bool?,
-    languageCode: json['languageCode'] as String?,
-  );
-}
+    return UserProfile(
+      name: json['name'] as String?,
+      avatarPath: json['avatarUrl'] as String?,
+      email: json['email'] as String?,
+      address: json['address'] as String?,
+      notifications: json['notifications'] as bool?,
+      languageCode: json['languageCode'] as String?,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'email': email,
-        'avatarUrl': avatarPath,
-      };
+    'name': name,
+    'email': email,
+    'avatarUrl': avatarPath,
+  };
 }

@@ -33,7 +33,7 @@ class AuthLanguageButton extends StatelessWidget {
             value: code,
             child: Row(
               children: [
-                _LanguageFlag(code: code, size: 22),
+                LanguageFlag(code: code, size: 22),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -62,7 +62,7 @@ class AuthLanguageButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _LanguageFlag(code: current, size: 20),
+            LanguageFlag(code: current, size: 20),
             const SizedBox(width: 6),
             Text(
               current.toUpperCase(),
@@ -82,8 +82,9 @@ class AuthLanguageButton extends StatelessWidget {
   }
 }
 
-class _LanguageFlag extends StatelessWidget {
-  const _LanguageFlag({required this.code, this.size = 20});
+/// Country flag for a language code (shared by login and profile).
+class LanguageFlag extends StatelessWidget {
+  const LanguageFlag({super.key, required this.code, this.size = 20});
 
   final String code;
   final double size;
