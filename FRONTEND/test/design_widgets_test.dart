@@ -1,5 +1,6 @@
 // ignore_for_file: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
 import 'package:flutter/material.dart';
+import 'package:flutter_foodapp/core/favorites_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/loyalty_rules.dart';
@@ -18,6 +19,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _app(Widget child) => MaterialApp(
+      // Hearts on menu items read the favorites list.
+      builder: (c, child) => BlocProvider(create: (_) => FavoritesCubit(), child: child!),
       theme: buildAppTheme(),
       localizationsDelegates: const [
         AppLocalizations.delegate,

@@ -1,3 +1,4 @@
+import 'favorite_button.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_image.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'dart:ui' show ImageFilter;
@@ -71,22 +72,32 @@ class MenuItemTile extends StatelessWidget {
 
                     return Row(
                       children: [
-                        KeyedSubtree(
-                          // Start point of the "fly to cart" animation.
-                          key: CartFly.keyFor('menu-${item.id}'),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: soldOut
-                                ? _UnavailableImage(
-                                    image: item.image,
-                                    size: imageSize,
-                                  )
-                                : AppImage(
-                                    item.image,
-                                    width: imageSize,
-                                    height: imageSize,
-                                  ),
-                          ),
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            KeyedSubtree(
+                              // Start point of the "fly to cart" animation.
+                              key: CartFly.keyFor('menu-${item.id}'),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: soldOut
+                                    ? _UnavailableImage(
+                                        image: item.image,
+                                        size: imageSize,
+                                      )
+                                    : AppImage(
+                                        item.image,
+                                        width: imageSize,
+                                        height: imageSize,
+                                      ),
+                              ),
+                            ),
+                            PositionedDirectional(
+                              top: -10,
+                              start: -10,
+                              child: FavoriteButton(itemId: item.id, size: 24),
+                            ),
+                          ],
                         ),
                         const SizedBox(width: 10),
                         Expanded(

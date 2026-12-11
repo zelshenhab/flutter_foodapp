@@ -33,7 +33,7 @@ class OrderItemRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: AppColors.text,
                 ),
               ),
               if (item.options != null && item.options!.isNotEmpty)

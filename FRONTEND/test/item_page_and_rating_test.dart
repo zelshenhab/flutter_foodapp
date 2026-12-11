@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_foodapp/core/favorites_cubit.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/rate_app.dart';
 import 'package:flutter_foodapp/core/theme/app_theme.dart';
@@ -32,6 +34,8 @@ MenuItemModel _item({bool soldOut = false}) => MenuItemModel(
 
 Future<void> _openSheet(WidgetTester t, MenuItemModel item) async {
   await t.pumpWidget(MaterialApp(
+      // Hearts on menu items read the favorites list.
+      builder: (c, child) => BlocProvider(create: (_) => FavoritesCubit(), child: child!),
     theme: buildAppTheme(),
     localizationsDelegates: const [
       AppLocalizations.delegate,
@@ -62,6 +66,8 @@ void main() {
     addTearDown(t.view.reset);
     int? picked;
     await t.pumpWidget(MaterialApp(
+      // Hearts on menu items read the favorites list.
+      builder: (c, child) => BlocProvider(create: (_) => FavoritesCubit(), child: child!),
       theme: buildAppTheme(),
       localizationsDelegates: const [
         AppLocalizations.delegate,

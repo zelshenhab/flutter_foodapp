@@ -1,3 +1,4 @@
+import 'package:flutter_foodapp/presentation/support/data/support_inbox.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -110,7 +111,8 @@ class ProfilePage extends StatelessWidget {
                       () => Navigator.push(
                         context,
                         MaterialPageRoute(builder: (_) => const SupportPage()),
-                      ),
+                      ).then((_) => SupportInbox.refresh()),
+                      badge: SupportInbox.unread,
                     ),
                   ],
                 ),

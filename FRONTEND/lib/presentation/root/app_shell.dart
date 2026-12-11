@@ -1,3 +1,5 @@
+import 'package:flutter_foodapp/presentation/support/data/support_inbox.dart';
+import 'package:flutter_foodapp/core/favorites_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/api_client.dart';
@@ -103,7 +105,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => CartBloc()..add(const CartStarted())),
-        BlocProvider(create: (_) => MenuBloc()..add(MenuStarted())),
+        BlocProvider(
+          create: (ctx) => MenuBloc()
+            ..add(MenuFavoritesChanged(ctx.read<FavoritesCubit>().state))
+            ..add(MenuStarted()),
+        ),
         BlocProvider(
           create: (_) => ProfileBloc(
             repo: const ProfileRepository(),
@@ -144,35 +150,40 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                 bottomNavigationBar: KeyedSubtree(
                   key: CartFly.barKey,
                   child: Builder(
-                  builder: (context) {
-                    final cartCount = context.select<CartBloc, int>(
-                      (b) => b.state.items.fold<int>(0, (s, x) => s + x.qty),
-                    );
+                    builder: (context) {
+                      final cartCount = context.select<CartBloc, int>(
+                        (b) => b.state.items.fold<int>(0, (s, x) => s + x.qty),
+                      );
 
-                    return AnimatedBottomBar(
-                      currentIndex: _index,
-                      onTap: _handleTabTap,
-                      items: [
-                        AnimatedNavItem(
-                          icon: Icons.restaurant_menu_outlined,
-                          activeIcon: Icons.restaurant_menu,
-                          label: l10n.navMenu,
+                      return ValueListenableBuilder<int>(
+                        // New answers from support → badge on Profile.
+                        valueListenable: SupportInbox.unread,
+                        builder: (context, unread, _) => AnimatedBottomBar(
+                          currentIndex: _index,
+                          onTap: _handleTabTap,
+                          items: [
+                            AnimatedNavItem(
+                              icon: Icons.restaurant_menu_outlined,
+                              activeIcon: Icons.restaurant_menu,
+                              label: l10n.navMenu,
+                            ),
+                            AnimatedNavItem(
+                              icon: Icons.shopping_cart_outlined,
+                              activeIcon: Icons.shopping_cart,
+                              label: l10n.navCart,
+                              badge: cartCount,
+                            ),
+                            AnimatedNavItem(
+                              icon: Icons.person_outline_rounded,
+                              activeIcon: Icons.person_rounded,
+                              label: l10n.navProfile,
+                              badge: unread,
+                            ),
+                          ],
                         ),
-                        AnimatedNavItem(
-                          icon: Icons.shopping_cart_outlined,
-                          activeIcon: Icons.shopping_cart,
-                          label: l10n.navCart,
-                          badge: cartCount,
-                        ),
-                        AnimatedNavItem(
-                          icon: Icons.person_outline_rounded,
-                          activeIcon: Icons.person_rounded,
-                          label: l10n.navProfile,
-                        ),
-                      ],
-                    );
-                  },
-                ),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),

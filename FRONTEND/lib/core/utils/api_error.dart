@@ -31,6 +31,10 @@ String friendlyError(Object error, {String? fallback}) {
         if (status == 409 && msg.startsWith('Sold out today:')) {
           return l10n.soldOutItems(msg.substring(15).trim());
         }
+        if (status == 409 && msg.startsWith('Branch is closed')) {
+          final m = RegExp(r'until (\d\d:\d\d)').firstMatch(msg);
+          return l10n.branchClosedError(m?.group(1));
+        }
         if (status >= 500) return l10n.serverError;
         break;
       case DioExceptionType.cancel:

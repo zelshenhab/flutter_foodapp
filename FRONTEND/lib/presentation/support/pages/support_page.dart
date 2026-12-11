@@ -4,7 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_toast.dart';
 import 'package:flutter_foodapp/core/utils/launchers.dart';
+import 'package:flutter_foodapp/core/auth/auth_session.dart';
 import '../bloc/support_bloc.dart';
+import '../data/support_inbox.dart';
+import 'my_tickets_page.dart';
 import '../bloc/support_event.dart';
 import '../bloc/support_state.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
@@ -32,12 +35,7 @@ class _SupportViewState extends State<_SupportView> {
   final _msgCtrl = TextEditingController();
   final _orderCtrl = TextEditingController();
 
-  static const _topicKeys = [
-    'order_issue',
-    'refund',
-    'payment',
-    'other',
-  ];
+  static const _topicKeys = ['order_issue', 'refund', 'payment', 'other'];
 
   String _topicLabel(AppLocalizations l10n, String key) {
     switch (key) {
@@ -73,6 +71,7 @@ class _SupportViewState extends State<_SupportView> {
         listener: (context, state) {
           if (state.successTicketId != null) {
             AppToast.success(context, l10n.ticketSent(state.successTicketId!));
+            SupportInbox.refresh();
             _msgCtrl.clear();
             _orderCtrl.clear();
           }
@@ -85,6 +84,7 @@ class _SupportViewState extends State<_SupportView> {
           final cfg = context.watch<AppConfigCubit>().state;
           return ListView(
             children: [
+              const _MyMessagesEntry(),
               _sectionCard(
                 title: l10n.contactUs,
                 child: Column(
@@ -110,10 +110,8 @@ class _SupportViewState extends State<_SupportView> {
                       icon: Icons.email_outlined,
                       title: 'Email',
                       subtitle: cfg.supportEmail,
-                      onTap: () => openEmail(
-                        cfg.supportEmail,
-                        subject: l10n.support,
-                      ),
+                      onTap: () =>
+                          openEmail(cfg.supportEmail, subject: l10n.support),
                     ),
                   ],
                 ),
@@ -141,9 +139,9 @@ class _SupportViewState extends State<_SupportView> {
                     const SizedBox(height: 8),
                     _darkDropdown(
                       value: state.topic,
-                      onChanged: (v) => context
-                          .read<SupportBloc>()
-                          .add(SupportTopicChanged(v!)),
+                      onChanged: (v) => context.read<SupportBloc>().add(
+                        SupportTopicChanged(v!),
+                      ),
                       items: _topicKeys,
                       labelOf: (k) => _topicLabel(l10n, k),
                     ),
@@ -156,9 +154,9 @@ class _SupportViewState extends State<_SupportView> {
                     _darkField(
                       _orderCtrl,
                       hint: l10n.orderNumberHint,
-                      onChanged: (v) => context
-                          .read<SupportBloc>()
-                          .add(SupportOrderChanged(v)),
+                      onChanged: (v) => context.read<SupportBloc>().add(
+                        SupportOrderChanged(v),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Text(
@@ -170,25 +168,26 @@ class _SupportViewState extends State<_SupportView> {
                       _msgCtrl,
                       hint: l10n.describeProblem,
                       maxLines: 4,
-                      onChanged: (v) => context
-                          .read<SupportBloc>()
-                          .add(SupportMessageChanged(v)),
+                      onChanged: (v) => context.read<SupportBloc>().add(
+                        SupportMessageChanged(v),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     SizedBox(
                       height: 44,
                       child: ElevatedButton(
                         onPressed: state.canSubmit
-                            ? () => context
-                                .read<SupportBloc>()
-                                .add(SupportSubmitted())
+                            ? () => context.read<SupportBloc>().add(
+                                SupportSubmitted(),
+                              )
                             : null,
                         child: state.sending
                             ? const SizedBox(
                                 height: 20,
                                 width: 20,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : Text(l10n.send),
                       ),
@@ -207,10 +206,14 @@ class _SupportViewState extends State<_SupportView> {
   Widget _sectionCard({required String title, required Widget child}) {
     return Card(
       color: AppColors.card,
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      // Same card look as the profile (radius 16, thin border).
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.border),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -234,8 +237,7 @@ class _SupportViewState extends State<_SupportView> {
   }) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading:
-          Icon(icon, color: AppColors.accent),
+      leading: Icon(icon, color: AppColors.accent),
       title: Text(title),
       subtitle: subtitle != null ? Text(subtitle) : null,
       trailing: const Icon(Icons.chevron_right),
@@ -273,8 +275,7 @@ class _SupportViewState extends State<_SupportView> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide:
-              BorderSide(color: Theme.of(context).colorScheme.primary),
+          borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
         ),
       ),
     );
@@ -299,8 +300,7 @@ class _SupportViewState extends State<_SupportView> {
         underline: const SizedBox(),
         dropdownColor: AppColors.surface,
         items: items
-            .map((e) =>
-                DropdownMenuItem(value: e, child: Text(labelOf(e))))
+            .map((e) => DropdownMenuItem(value: e, child: Text(labelOf(e))))
             .toList(),
         onChanged: onChanged,
       ),
@@ -329,6 +329,96 @@ class _FaqItem extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// "My messages" row (signed-in customers): opens the conversations, with a
+/// badge when the shop has answered something not read yet.
+class _MyMessagesEntry extends StatefulWidget {
+  const _MyMessagesEntry();
+
+  @override
+  State<_MyMessagesEntry> createState() => _MyMessagesEntryState();
+}
+
+class _MyMessagesEntryState extends State<_MyMessagesEntry> {
+  bool _loggedIn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AuthSession.isLoggedIn().then((v) {
+      if (mounted) setState(() => _loggedIn = v);
+    });
+    SupportInbox.refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_loggedIn) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    return Card(
+      color: AppColors.card,
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const MyTicketsPage()),
+        ),
+        leading: const Icon(Icons.forum_outlined, color: AppColors.accent),
+        title: Text(
+          l10n.myMessages,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          l10n.myMessagesHint,
+          style: const TextStyle(color: AppColors.textMuted),
+        ),
+        trailing: ValueListenableBuilder<int>(
+          valueListenable: SupportInbox.unread,
+          builder: (_, n, __) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (n > 0) UnreadBadge(count: n),
+              const Icon(Icons.chevron_right, color: AppColors.textMuted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Small gold count bubble.
+class UnreadBadge extends StatelessWidget {
+  final int count;
+  const UnreadBadge({super.key, required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 20),
+      height: 20,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppColors.accent,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        '$count',
+        style: const TextStyle(
+          color: AppColors.background,
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
     );
   }
 }

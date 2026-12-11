@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter_foodapp/core/favorites_cubit.dart';
 import 'package:flutter_foodapp/core/app_config/app_config_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -47,6 +48,9 @@ Future<void> main() async {
   appConfigCubit.stream.listen((c) => branchCubit.setBranches(c.branches));
   unawaited(appConfigCubit.refresh());
 
+  final favoritesCubit = FavoritesCubit();
+  await favoritesCubit.load();
+
   runApp(
     MultiBlocProvider(
       providers: [
@@ -56,6 +60,7 @@ Future<void> main() async {
         BlocProvider.value(value: localeCubit),
         BlocProvider.value(value: branchCubit),
         BlocProvider.value(value: appConfigCubit),
+        BlocProvider.value(value: favoritesCubit),
       ],
       child: const MyApp(),
     ),
@@ -187,8 +192,11 @@ class _SplashScreenState extends State<SplashScreen> {
         return AlertDialog(
           title: Row(
             children: [
-              const Icon(Icons.warning_amber_rounded,
-                  color: AppColors.accent, size: 28),
+              const Icon(
+                Icons.warning_amber_rounded,
+                color: AppColors.accent,
+                size: 28,
+              ),
               const SizedBox(width: 12),
               Flexible(child: Text(l10n.vpnRequired)),
             ],
@@ -197,10 +205,7 @@ class _SplashScreenState extends State<SplashScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                l10n.vpnRequiredBody,
-                style: const TextStyle(fontSize: 15),
-              ),
+              Text(l10n.vpnRequiredBody, style: const TextStyle(fontSize: 15)),
               const SizedBox(height: 12),
               Text(
                 l10n.vpnCheckHint,
@@ -212,8 +217,11 @@ class _SplashScreenState extends State<SplashScreen> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.check_circle_outline,
-                      size: 16, color: AppColors.textMuted),
+                  const Icon(
+                    Icons.check_circle_outline,
+                    size: 16,
+                    color: AppColors.textMuted,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -229,8 +237,11 @@ class _SplashScreenState extends State<SplashScreen> {
               const SizedBox(height: 4),
               Row(
                 children: [
-                  const Icon(Icons.check_circle_outline,
-                      size: 16, color: AppColors.textMuted),
+                  const Icon(
+                    Icons.check_circle_outline,
+                    size: 16,
+                    color: AppColors.textMuted,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -246,8 +257,11 @@ class _SplashScreenState extends State<SplashScreen> {
               const SizedBox(height: 4),
               Row(
                 children: [
-                  const Icon(Icons.check_circle_outline,
-                      size: 16, color: AppColors.textMuted),
+                  const Icon(
+                    Icons.check_circle_outline,
+                    size: 16,
+                    color: AppColors.textMuted,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -279,7 +293,8 @@ class _SplashScreenState extends State<SplashScreen> {
                 // Android can close the app; iOS does not allow it, so the
                 // user just sees the hint and the retry button below.
                 Future.delayed(const Duration(seconds: 1), () {
-                  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+                  if (!kIsWeb &&
+                      defaultTargetPlatform == TargetPlatform.android) {
                     SystemNavigator.pop();
                   }
                 });
@@ -302,54 +317,51 @@ class _SplashScreenState extends State<SplashScreen> {
     final l10n = context.l10n;
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // App logo or name
-            Text(
-              l10n.appName,
-              style: const TextStyle(
-                color: AppColors.accent,
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-              ),
+      body: Stack(
+        children: [
+          // Same logo, size and place as the native launch screen, so the
+          // hand-over from the system splash is invisible.
+          Center(
+            child: Image.asset(
+              'assets/images/logo_gold.png',
+              width: 192,
+              height: 192,
+              semanticLabel: l10n.appName,
             ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.foodDelivery,
-              style: const TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 14,
-              ),
+          ),
+          Align(
+            alignment: const Alignment(0, 0.55),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_isChecking) ...[
+                  const CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.accent),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    l10n.checkingConnection,
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+                if (!_isChecking) ...[
+                  // Visible behind/after the dialog so the screen is never blank.
+                  TextButton.icon(
+                    onPressed: () {
+                      setState(() => _isChecking = true);
+                      _initialize();
+                    },
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: Text(l10n.checkAgain),
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: 40),
-            if (_isChecking) ...[
-              const CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppColors.accent),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.checkingConnection,
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-            if (!_isChecking) ...[
-              // Visible behind/after the dialog so the screen is never blank.
-              TextButton.icon(
-                onPressed: () {
-                  setState(() => _isChecking = true);
-                  _initialize();
-                },
-                icon: const Icon(Icons.refresh_rounded),
-                label: Text(l10n.checkAgain),
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

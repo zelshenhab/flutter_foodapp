@@ -1,3 +1,4 @@
+import 'favorite_button.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -115,6 +116,11 @@ class _ItemDetailsState extends State<_ItemDetails> {
                             ),
                           ),
                         ),
+                      ),
+                      PositionedDirectional(
+                        top: 12,
+                        start: 12,
+                        child: FavoriteButton(itemId: item.id, size: 48),
                       ),
                       PositionedDirectional(
                         top: 12,

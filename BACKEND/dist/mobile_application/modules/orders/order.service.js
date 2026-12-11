@@ -41,6 +41,7 @@ exports.completeOrder = completeOrder;
 const supabase_1 = require("../../../core/config/supabase");
 const cartSvc = __importStar(require("../cart/cart.service"));
 const menu_service_1 = require("../menu/menu.service");
+const branches_1 = require("../../../dashboard/modules/branches");
 /* ======================================================
    HELPERS
 ====================================================== */
@@ -77,6 +78,8 @@ async function createOrder(userId, input) {
             message: "Cart is empty",
         };
     }
+    // The branch may have closed while the customer was choosing.
+    await (0, branches_1.assertBranchOpen)(input.address?.branchId);
     // Something may have been marked "sold out" after it went into the cart.
     await (0, menu_service_1.assertOrderable)(cart.items.map((it) => Number(it.menuItemId)));
     const subtotal = Number(cart.subtotal);

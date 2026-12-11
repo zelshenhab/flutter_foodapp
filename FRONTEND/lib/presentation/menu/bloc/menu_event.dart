@@ -29,3 +29,12 @@ class MenuSearchChanged extends MenuEvent {
   @override
   List<Object?> get props => [query];
 }
+
+/// The customer's hearted items changed (filters the "Favorites" tab).
+class MenuFavoritesChanged extends MenuEvent {
+  final Set<String> ids;
+  const MenuFavoritesChanged(this.ids);
+
+  @override
+  List<Object?> get props => [ids];
+}

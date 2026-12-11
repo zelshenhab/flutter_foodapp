@@ -1,3 +1,4 @@
+import 'package:flutter_foodapp/core/favorites_cubit.dart';
 import 'dart:convert';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
@@ -17,9 +18,24 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
     on<MenuRefreshed>(_onRefreshed);
     on<MenuSynced>(_onSynced);
     on<MenuSearchChanged>(_onSearchChanged);
+    on<MenuFavoritesChanged>(_onFavoritesChanged);
   }
 
   List<MenuItemModel> _allItems = const [];
+  Set<String> _favorites = const {};
+
+  void _onFavoritesChanged(MenuFavoritesChanged e, Emitter<MenuState> emit) {
+    _favorites = e.ids;
+    if (state.selectedCategoryId != FavoritesCubit.categoryId) return;
+    emit(
+      state.copyWith(
+        items: _applyFilters(
+          categoryId: state.selectedCategoryId,
+          query: state.searchQuery,
+        ),
+      ),
+    );
+  }
 
   // ================= START =================
 
@@ -122,7 +138,9 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
           .toList();
 
       // Keep the customer's category if it still exists.
-      final selected = cats.any((c) => c.id == state.selectedCategoryId)
+      final selected =
+          (state.selectedCategoryId == FavoritesCubit.categoryId ||
+              cats.any((c) => c.id == state.selectedCategoryId))
           ? state.selectedCategoryId
           : (cats.isNotEmpty ? cats.first.id : null);
 
@@ -185,7 +203,11 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
     final q = query.toLowerCase();
 
     final list = _allItems.where((item) {
-      final categoryMatch = categoryId == null || item.categoryId == categoryId;
+      final categoryMatch =
+          categoryId == null ||
+          (categoryId == FavoritesCubit.categoryId
+              ? _favorites.contains(item.id)
+              : item.categoryId == categoryId);
 
       final name = item.name.toLowerCase();
       final desc = (item.description ?? '').toLowerCase();

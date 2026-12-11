@@ -6,6 +6,12 @@ class RestaurantBranch {
   final String? phone;
   final String? hours;
 
+  /// From the server (opening hours / "closed" switch in the dashboard).
+  final bool openNow;
+
+  /// 'HH:MM' when it opens again, if known.
+  final String? opensAt;
+
   const RestaurantBranch({
     required this.id,
     required this.name,
@@ -13,6 +19,8 @@ class RestaurantBranch {
     this.city = 'Казань',
     this.phone,
     this.hours,
+    this.openNow = true,
+    this.opensAt,
   });
 
   factory RestaurantBranch.fromJson(Map<String, dynamic> j) {
@@ -28,17 +36,21 @@ class RestaurantBranch {
       city: opt(j['city']) ?? 'Казань',
       phone: opt(j['phone']),
       hours: opt(j['hours']),
+      openNow: j['openNow'] != false,
+      opensAt: opt(j['opensAt']),
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'street': street,
-        'city': city,
-        'phone': phone,
-        'hours': hours,
-      };
+    'id': id,
+    'name': name,
+    'street': street,
+    'city': city,
+    'phone': phone,
+    'hours': hours,
+    'openNow': openNow,
+    'opensAt': opensAt,
+  };
 
   /// Full display line: "Name, street"
   String get fullAddress => '$name, $street';
@@ -74,8 +86,11 @@ class RestaurantBranch {
       other.street == street &&
       other.city == city &&
       other.phone == phone &&
-      other.hours == hours;
+      other.hours == hours &&
+      other.openNow == openNow &&
+      other.opensAt == opensAt;
 
   @override
-  int get hashCode => Object.hash(id, name, street, city, phone, hours);
+  int get hashCode =>
+      Object.hash(id, name, street, city, phone, hours, openNow, opensAt);
 }

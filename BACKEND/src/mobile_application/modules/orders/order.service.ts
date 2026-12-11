@@ -1,6 +1,7 @@
 ﻿import { supabase } from "../../../core/config/supabase";
 import * as cartSvc from "../cart/cart.service";
 import { assertOrderable } from "../menu/menu.service";
+import { assertBranchOpen } from "../../../dashboard/modules/branches";
 
 /* ======================================================
    HELPERS
@@ -55,6 +56,9 @@ export async function createOrder(
       message: "Cart is empty",
     };
   }
+
+  // The branch may have closed while the customer was choosing.
+  await assertBranchOpen(input.address?.branchId);
 
   // Something may have been marked "sold out" after it went into the cart.
   await assertOrderable(cart.items.map((it: any) => Number(it.menuItemId)));

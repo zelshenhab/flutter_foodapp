@@ -96,12 +96,12 @@ void main() {
     await tester.pumpWidget(_wrap(const AppImage('assets/images/does-not-exist.jpg', width: 60, height: 60)));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.byIcon(Icons.bakery_dining_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.bakery_dining_rounded), findsOneWidget);
   });
 
   testWidgets('AppImage: empty source shows a placeholder', (tester) async {
     await tester.pumpWidget(_wrap(const AppImage('', width: 60, height: 60)));
-    expect(find.byIcon(Icons.bakery_dining_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.bakery_dining_rounded), findsOneWidget);
   });
 
   testWidgets('Announcement banner appears only when set', (tester) async {

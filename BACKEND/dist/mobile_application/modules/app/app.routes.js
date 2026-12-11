@@ -27,6 +27,9 @@ exports.appRouter.get("/config", async (_req, res) => {
             city: b.city,
             phone: b.phone,
             hours: b.hours,
+            openTime: b.openTime ?? null,
+            closeTime: b.closeTime ?? null,
+            ...(0, branches_1.branchOpenState)(b),
         })),
     });
 });

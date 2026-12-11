@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { getAppSettings } from "../../../dashboard/modules/settings";
-import { listBranches } from "../../../dashboard/modules/branches";
+import { branchOpenState, listBranches } from "../../../dashboard/modules/branches";
 
 export const appRouter = Router();
 
@@ -26,6 +26,9 @@ appRouter.get("/config", async (_req, res) => {
       city: b.city,
       phone: b.phone,
       hours: b.hours,
+      openTime: b.openTime ?? null,
+      closeTime: b.closeTime ?? null,
+      ...branchOpenState(b),
     })),
   });
 });
