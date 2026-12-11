@@ -10,7 +10,9 @@ class AnnouncementBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = context.select<AppConfigCubit, String>((c) => c.state.announcement);
+    final text = context.select<AppConfigCubit, String>(
+      (c) => c.state.announcement,
+    );
     return AnimatedSize(
       duration: const Duration(milliseconds: 280),
       curve: Curves.easeOutCubic,
@@ -20,20 +22,32 @@ class AnnouncementBanner extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.accent.withValues(alpha: 0.35)),
+                  border: Border.all(
+                    color: AppColors.accent.withValues(alpha: 0.35),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.campaign_outlined, color: AppColors.accent, size: 20),
+                    const Icon(
+                      Icons.campaign_outlined,
+                      color: AppColors.accent,
+                      size: 20,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         text,
-                        style: const TextStyle(fontWeight: FontWeight.w600, height: 1.3),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          height: 1.3,
+                        ),
                       ),
                     ),
                   ],

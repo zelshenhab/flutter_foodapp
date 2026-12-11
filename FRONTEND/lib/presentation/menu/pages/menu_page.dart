@@ -27,6 +27,7 @@ import '../widgets/menu_search_bar.dart';
 import '../widgets/promo_banner.dart';
 import '../widgets/category_icon_strip.dart';
 import '../widgets/menu_item_tile.dart';
+import '../widgets/item_details_sheet.dart';
 
 // للربط مع السلة
 
@@ -188,32 +189,16 @@ class MenuPage extends StatelessWidget {
                           child: _CartAwareMenuTile(
                             item: item,
                             menuServerId: menuServerId,
-                            onAdd: () async {
-                              if (!await AuthSession.isLoggedIn()) {
-                                if (!context.mounted) return;
-                                await showLoginRequiredDialog(
-                                  context,
-                                  message: context.l10n.loginRequiredAddToCart,
-                                );
-                                return;
-                              }
-
-                              final numericId =
-                                  item.serverId ?? int.tryParse(item.id);
-                              if (numericId == null) {
-                                if (!context.mounted) return;
-                                AppToast.error(
-                                  context,
-                                  context.l10n.itemUnavailable(item.id),
-                                );
-                                return;
-                              }
-
-                              if (!context.mounted) return;
-                              CartFly.fly(context, 'menu-${item.id}', item.image);
-                              context.read<CartBloc>().add(
-                                CartItemAdded(item, quantity: 1),
+                            onAdd: () => _addToCart(context, item),
+                            onOpen: (inCart) async {
+                              final qty = await showItemDetails(
+                                context,
+                                item: item,
+                                inCart: inCart,
                               );
+                              if (qty != null && context.mounted) {
+                                await _addToCart(context, item, qty: qty);
+                              }
                             },
                           ),
                         );
@@ -233,6 +218,31 @@ class MenuPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Adds [qty] of [item] to the cart (asks guests to sign in first) and plays
+/// the fly-to-cart animation from the item's photo.
+Future<void> _addToCart(
+  BuildContext context,
+  MenuItemModel item, {
+  int qty = 1,
+}) async {
+  if (!await AuthSession.isLoggedIn()) {
+    if (!context.mounted) return;
+    await showLoginRequiredDialog(
+      context,
+      message: context.l10n.loginRequiredAddToCart,
+    );
+    return;
+  }
+  if ((item.serverId ?? int.tryParse(item.id)) == null) {
+    if (!context.mounted) return;
+    AppToast.error(context, context.l10n.itemUnavailable(item.id));
+    return;
+  }
+  if (!context.mounted) return;
+  CartFly.fly(context, 'menu-${item.id}', item.image);
+  context.read<CartBloc>().add(CartItemAdded(item, quantity: qty));
 }
 
 // ====== Skeleton أثناء التحميل ======
@@ -373,10 +383,14 @@ class _CartAwareMenuTile extends StatelessWidget {
   final int? menuServerId;
   final VoidCallback onAdd;
 
+  /// Opens the item page; gets how many are already in the cart.
+  final ValueChanged<int> onOpen;
+
   const _CartAwareMenuTile({
     required this.item,
     required this.menuServerId,
     required this.onAdd,
+    required this.onOpen,
   });
 
   @override
@@ -392,6 +406,7 @@ class _CartAwareMenuTile extends StatelessWidget {
     return MenuItemTile(
       item: item,
       onAdd: onAdd,
+      onTap: () => onOpen(line?.qty ?? 0),
       quantity: line?.qty ?? 0,
       onIncrease: line == null
           ? null

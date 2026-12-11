@@ -50,6 +50,8 @@ void main() {
       expect(find.text('Отследить заказ'), findsOneWidget);
       expect(find.text('Вернуться в меню'), findsOneWidget);
       expect(t.takeException(), isNull);
+      // Let the delayed store-rating check run (it does nothing here).
+      await t.pump(const Duration(seconds: 3));
     }
     t.view.reset();
   });

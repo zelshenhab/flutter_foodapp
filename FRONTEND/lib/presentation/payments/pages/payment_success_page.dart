@@ -17,6 +17,7 @@ import 'package:flutter_foodapp/presentation/orders/pages/order_details_page.dar
 import '../../../data/api/order_api_service.dart';
 import 'package:flutter_foodapp/core/app_config/app_config_cubit.dart';
 import 'package:flutter_foodapp/core/loyalty_rules.dart';
+import 'package:flutter_foodapp/core/rate_app.dart';
 
 class PaymentSuccessPage extends StatefulWidget {
   final int orderId;
@@ -47,6 +48,11 @@ class _PaymentSuccessPageState extends State<PaymentSuccessPage>
       if (!mounted) return;
       _c.forward();
       HapticFeedback.mediumImpact();
+    });
+    // After the celebration has played, maybe ask for a store rating
+    // (3rd and 8th successful order only).
+    Future.delayed(const Duration(milliseconds: 2500), () {
+      if (mounted) RateApp.onOrderPaid(widget.orderId);
     });
   }
 
