@@ -1,7 +1,7 @@
 // Copies the Flutter app's bundled images so the dashboard can preview items
 // whose imageUrl is an app asset ("assets/images/…"), and lists them so the
 // admin can pick one.
-import { cpSync, existsSync, readdirSync, statSync, writeFileSync, mkdirSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -10,6 +10,13 @@ const src = fileURLToPath(new URL("../../FRONTEND/assets/images", import.meta.ur
 const dest = fileURLToPath(new URL("../public/assets/images", import.meta.url));
 
 if (!existsSync(src)) {
+  // Deploys upload only ADMIN/, with the images already copied in by the
+  // deploy script: keep them.
+  const index = join(dest, "index.json");
+  if (existsSync(index) && readFileSync(index, "utf8").trim() !== "[]") {
+    console.log("Using app images copied before upload");
+    process.exit(0);
+  }
   console.warn("App images not found, skipping:", src);
   mkdirSync(dest, { recursive: true });
   writeFileSync(join(dest, "index.json"), "[]");
