@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, Order, OrderStatus, Paged, qs } from "../api";
+import { api, Branch, Order, OrderStatus, Paged, qs } from "../api";
 import { ago, dateTime, money } from "../format";
 import { useLang, useT } from "../i18n";
 import { Avatar, Drawer, Empty, ErrorBox, Icon, SearchBox, Seg, STATUS_COLORS, StatusChip, useAsync, useDebounced, useToast } from "../ui";
@@ -10,6 +10,33 @@ const PAY_STATUSES = ["Pending", "Paid", "Cancelled", "Failed", "Refunded"];
 const payKey = (s?: string | null) => (s ?? "pending").toLowerCase();
 /** What the kitchen normally does next. */
 const NEXT: Partial<Record<OrderStatus, OrderStatus>> = { pending: "preparing", preparing: "ready", ready: "completed" };
+
+/**
+ * Which branch the customer is picking the order up from. The app sends the
+ * branch code (and "Name, street" as text); older orders only have the text.
+ */
+type BranchInfo = { name: string; street?: string };
+function branchOf(o: Order, branches: Branch[]): BranchInfo | null {
+  const a = o.addressSnapshot;
+  if (!a || typeof a !== "object") return null;
+  const code = typeof a.branchId === "string" ? a.branchId : "";
+  const byCode = code ? branches.find((b) => b.code === code) : undefined;
+  if (byCode) return { name: byCode.name, street: byCode.street };
+  const text = String(a.text || a.address || a.branch || "").trim();
+  const byText = text ? branches.find((b) => text.startsWith(b.name) || text.includes(b.street)) : undefined;
+  if (byText) return { name: byText.name, street: byText.street };
+  if (code) return { name: code };
+  return null;
+}
+
+function BranchChip({ info }: { info: BranchInfo | null }) {
+  if (!info) return <span className="muted">—</span>;
+  return (
+    <span className="chip" title={info.street} style={{ ["--c" as any]: "var(--accent)", maxWidth: 180 }}>
+      <Icon name="branch" size={12} /><span className="ellipsis">{info.name}</span>
+    </span>
+  );
+}
 
 function beep() {
   try {
@@ -40,6 +67,11 @@ export default function Orders() {
   const [flash, setFlash] = useState<Set<number>>(new Set());
   const q = useDebounced(search);
   const seen = useRef<{ view: string; ids: Set<number> }>({ view: "", ids: new Set() });
+  // Branch names for the "Branch" column (codes are stored on the order).
+  const [branches, setBranches] = useState<Branch[]>([]);
+  useEffect(() => {
+    api.get<{ data: Branch[] }>("/admin/branches").then((r) => setBranches(r.data ?? []), () => {});
+  }, []);
 
   useEffect(() => setPage(1), [tab, q]);
 
@@ -136,7 +168,7 @@ export default function Orders() {
               <table>
                 <thead>
                   <tr>
-                    <th>#</th><th>{t("customer")}</th><th className="hide-md">{t("items")}</th><th>{t("total")}</th>
+                    <th>#</th><th>{t("customer")}</th><th>{t("orders.branch")}</th><th className="hide-md">{t("items")}</th><th>{t("total")}</th>
                     <th className="hide-sm">{t("payment")}</th><th>{t("status")}</th><th className="hide-sm">{t("time")}</th><th />
                   </tr>
                 </thead>
@@ -153,6 +185,7 @@ export default function Orders() {
                           </div>
                         </div>
                       </td>
+                      <td><BranchChip info={branchOf(o, branches)} /></td>
                       <td className="hide-md muted ellipsis" style={{ maxWidth: 220 }}>
                         {(o.OrderItem ?? []).map((i) => `${i.quantity}× ${i.titleSnap}`).join(", ")}
                       </td>
@@ -191,7 +224,7 @@ export default function Orders() {
         )}
       </div>
 
-      {open && <OrderDrawer o={open} onClose={() => setOpen(null)} onPatch={patch} />}
+      {open && <OrderDrawer o={open} branch={branchOf(open, branches)} onClose={() => setOpen(null)} onPatch={patch} />}
     </div>
   );
 }
@@ -208,7 +241,7 @@ function PayChip({ o }: { o: Order }) {
   );
 }
 
-function OrderDrawer({ o, onClose, onPatch }: { o: Order; onClose: () => void; onPatch: (o: Order, b: any) => void }) {
+function OrderDrawer({ o, branch, onClose, onPatch }: { o: Order; branch: BranchInfo | null; onClose: () => void; onPatch: (o: Order, b: any) => void }) {
   const t = useT();
   const { lang } = useLang();
   const addr = o.addressSnapshot && (o.addressSnapshot.text || o.addressSnapshot.address || o.addressSnapshot.branch || JSON.stringify(o.addressSnapshot));
@@ -262,7 +295,17 @@ function OrderDrawer({ o, onClose, onPatch }: { o: Order; onClose: () => void; o
               {PAY_STATUSES.map((s) => <option key={s} value={s}>{t(`payStatus.${payKey(s)}`)}</option>)}
             </select>
           </dd>
-          {addr && <><dt>{t("pickup")}</dt><dd>{addr}</dd></>}
+          {branch ? (
+            <>
+              <dt>{t("orders.branch")}</dt>
+              <dd>
+                <span className="strong" style={{ color: "var(--accent)" }}>{branch.name}</span>
+                {branch.street && <div className="muted small">{branch.street}</div>}
+              </dd>
+            </>
+          ) : addr ? (
+            <><dt>{t("pickup")}</dt><dd>{addr}</dd></>
+          ) : null}
           {o.notes && <><dt>{t("notes")}</dt><dd style={{ whiteSpace: "pre-wrap" }}>{o.notes}</dd></>}
         </dl>
       </div>

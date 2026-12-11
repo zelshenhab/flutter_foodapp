@@ -51,6 +51,7 @@ const D: Record<string, [string, string, string]> = {
   time: ["Время", "Time", "الوقت"],
   order: ["Заказ", "Order", "طلب"],
   pickup: ["Адрес / филиал", "Pickup / address", "الفرع / العنوان"],
+  "orders.branch": ["Филиал", "Branch", "الفرع"],
   notes: ["Комментарий", "Notes", "ملاحظات"],
   needsMigration: ["Нужна миграция базы: выполните BACKEND/supabase/migrations/001_admin_dashboard.sql в Supabase.", "Database migration needed: run BACKEND/supabase/migrations/001_admin_dashboard.sql in Supabase.", "محتاج تشغيل ملف الـ SQL: BACKEND/supabase/migrations/001_admin_dashboard.sql في Supabase."],
 
