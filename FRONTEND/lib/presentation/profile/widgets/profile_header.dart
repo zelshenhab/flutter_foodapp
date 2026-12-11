@@ -1,24 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/animations.dart';
 import 'package:flutter_foodapp/presentation/profile/models/user_profile.dart';
 
-import '../bloc/profile_bloc.dart';
 
-/// Profile header: initials avatar, name + email, and the bonus balance
-/// (previously a separate card) with a shortcut to promotions.
+/// Profile header: initials avatar, name + email and the edit button.
+/// (Points have their own card below it.)
 class ProfileHeader extends StatelessWidget {
   final UserProfile profile;
   final VoidCallback onEdit;
-  final VoidCallback? onViewPromos;
 
   const ProfileHeader({
     super.key,
     required this.profile,
     required this.onEdit,
-    this.onViewPromos,
   });
 
   static String initials(String name, String? email) {
@@ -36,9 +32,6 @@ class ProfileHeader extends StatelessWidget {
     final l10n = context.l10n;
     final name = (profile.name ?? '').trim();
     final displayName = name.isEmpty || name == '-' ? l10n.guestUser : name;
-    final points = context.select<ProfileBloc, int>(
-      (b) => b.state.loyaltyPoints,
-    );
 
     return FadeSlideIn(
       child: Container(
@@ -109,48 +102,6 @@ class ProfileHeader extends StatelessWidget {
                   onPressed: onEdit,
                   icon: const Icon(Icons.edit_outlined, color: AppColors.accent),
                 ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            const Divider(),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                const Icon(Icons.stars_rounded, color: AppColors.accent, size: 22),
-                const SizedBox(width: 8),
-                Text(
-                  l10n.bonusBalance,
-                  style: const TextStyle(color: AppColors.textMuted),
-                ),
-                const SizedBox(width: 8),
-                TweenAnimationBuilder<double>(
-                  tween: Tween<double>(end: points.toDouble()),
-                  duration: Motion.slow,
-                  curve: Motion.curve,
-                  builder: (_, v, __) => Text(
-                    '${v.round()}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 18,
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                if (onViewPromos != null)
-                  TextButton(
-                    onPressed: onViewPromos,
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(0, 36),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(l10n.viewPromos),
-                        const Icon(Icons.chevron_right_rounded, size: 18),
-                      ],
-                    ),
-                  ),
               ],
             ),
           ],

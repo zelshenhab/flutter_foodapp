@@ -70,7 +70,6 @@ void main() {
               languageCode: 'ru',
             ),
             onEdit: () {},
-            onViewPromos: () {},
           ),
         ),
       ),

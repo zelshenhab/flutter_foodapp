@@ -7,6 +7,7 @@ import '../../../repos/profile_repository.dart';
 import '../../../repos/loyalty_repository.dart'; // 👈 ADD THIS
 import 'profile_event.dart';
 import 'profile_state.dart';
+import '../models/loyalty_entry.dart';
 
 class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final ProfileRepository repo;
@@ -51,9 +52,17 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
 
       // 👈 ADD LOYALTY POINTS FETCHING
       int loyaltyPoints = 0;
+      var history = const <LoyaltyEntry>[];
       try {
         final loyaltyData = await loyaltyRepo.getLoyaltyInfo();
         loyaltyPoints = loyaltyData['points'] ?? 0;
+        final txs = loyaltyData['transactions'];
+        if (txs is List) {
+          history = txs
+              .whereType<Map>()
+              .map((t) => LoyaltyEntry.fromJson(Map<String, dynamic>.from(t)))
+              .toList();
+        }
         debugPrint('✅ Loyalty points loaded: $loyaltyPoints');
       } catch (e) {
         debugPrint('❌ Failed to load loyalty points: $e');
@@ -65,6 +74,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         email: m['email'] as String?,
         name: name,
         loyaltyPoints: loyaltyPoints, // 👈 ADD THIS
+        loyaltyHistory: history,
         createdAt: m['createdAt'] != null
             ? DateTime.tryParse(m['createdAt'] as String)
             : null,
