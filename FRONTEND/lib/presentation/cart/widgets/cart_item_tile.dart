@@ -9,6 +9,7 @@ import '../bloc/cart_bloc.dart';
 import '../bloc/cart_event.dart';
 import '../models/cart_item.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/safe_switcher.dart';
 
 class CartItemTile extends StatelessWidget {
   final CartItem cartItem;
@@ -76,7 +77,7 @@ class CartItemTile extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: AnimatedSwitcher(
+                child: SafeSwitcher(
                   duration: Motion.fast,
                   transitionBuilder: (child, anim) => SlideTransition(
                     position: Tween<Offset>(

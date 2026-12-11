@@ -11,6 +11,7 @@ import 'package:flutter_foodapp/core/utils/money.dart';
 import '../../common/widgets/animations.dart';
 import '../../common/widgets/cart_fly.dart';
 import '../models/menu_item.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/safe_switcher.dart';
 
 class MenuItemTile extends StatelessWidget {
   final MenuItemModel item;
@@ -154,7 +155,7 @@ class MenuItemTile extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         // "+" morphs into a "− n +" stepper once in the cart.
-                        AnimatedSwitcher(
+                        SafeSwitcher(
                           duration: Motion.normal,
                           switchInCurve: Motion.curve,
                           switchOutCurve: Curves.easeIn,
@@ -267,7 +268,7 @@ class _QtyStepper extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           btn(Icons.remove_rounded, onDecrease),
-          AnimatedSwitcher(
+          SafeSwitcher(
             duration: Motion.fast,
             transitionBuilder: (child, anim) =>
                 ScaleTransition(scale: anim, child: child),

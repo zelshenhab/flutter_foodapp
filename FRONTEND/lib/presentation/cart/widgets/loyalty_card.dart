@@ -14,6 +14,7 @@ import 'package:flutter_foodapp/presentation/common/widgets/animations.dart';
 import '../bloc/cart_bloc.dart';
 import '../bloc/cart_event.dart';
 import '../bloc/cart_state.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/safe_switcher.dart';
 
 const _minRedeem = 100;
 const _maxShare = 0.3;
@@ -114,7 +115,7 @@ class LoyaltyCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  AnimatedSwitcher(
+                  SafeSwitcher(
                     duration: Motion.normal,
                     child: hasApplied
                         ? _AppliedBadge(key: const ValueKey('applied'), label: l10n.used)

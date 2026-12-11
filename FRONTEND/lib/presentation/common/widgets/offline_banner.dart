@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/safe_switcher.dart';
 
 /// Wraps the whole app: a slim bar drops in under the status bar when the
 /// phone loses its connection ("No internet"), turns green for a moment
@@ -102,7 +103,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
               ? Material(
                   type: MaterialType.transparency,
                   child: Center(
-                    child: AnimatedSwitcher(
+                    child: SafeSwitcher(
                       duration: const Duration(milliseconds: 200),
                       child: Row(
                         key: ValueKey(back),
