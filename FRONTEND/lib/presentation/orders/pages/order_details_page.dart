@@ -16,6 +16,7 @@ import '../widgets/order_card.dart' show OrderStatusChip;
 import '../widgets/order_item_row.dart';
 import 'package:flutter_foodapp/core/utils/date_format.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
+import '../../common/widgets/gold_refresh.dart';
 
 class OrderDetailsPage extends StatefulWidget {
   final OrderModel order;
@@ -176,7 +177,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
         leading: Navigator.canPop(context) ? const BackButton() : null,
       ),
       body: SafeArea(
-        child: RefreshIndicator(
+        child: GoldRefresh(
           onRefresh: () => _loadOrder(),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),

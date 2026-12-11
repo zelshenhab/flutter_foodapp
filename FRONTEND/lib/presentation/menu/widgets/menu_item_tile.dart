@@ -22,6 +22,10 @@ class MenuItemTile extends StatelessWidget {
   final VoidCallback? onIncrease;
   final VoidCallback? onDecrease;
 
+  /// When set, the photo flies into the item page (Hero). Only one tile per
+  /// screen may use a given tag.
+  final String? heroTag;
+
   const MenuItemTile({
     super.key,
     required this.item,
@@ -30,7 +34,11 @@ class MenuItemTile extends StatelessWidget {
     this.quantity = 0,
     this.onIncrease,
     this.onDecrease,
+    this.heroTag,
   });
+
+  Widget _withHero(Widget photo) =>
+      heroTag == null ? photo : Hero(tag: heroTag!, child: photo);
 
   @override
   Widget build(BuildContext context) {
@@ -78,18 +86,20 @@ class MenuItemTile extends StatelessWidget {
                             KeyedSubtree(
                               // Start point of the "fly to cart" animation.
                               key: CartFly.keyFor('menu-${item.id}'),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: soldOut
-                                    ? _UnavailableImage(
-                                        image: item.image,
-                                        size: imageSize,
-                                      )
-                                    : AppImage(
-                                        item.image,
-                                        width: imageSize,
-                                        height: imageSize,
-                                      ),
+                              child: _withHero(
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: soldOut
+                                      ? _UnavailableImage(
+                                          image: item.image,
+                                          size: imageSize,
+                                        )
+                                      : AppImage(
+                                          item.image,
+                                          width: imageSize,
+                                          height: imageSize,
+                                        ),
+                                ),
                               ),
                             ),
                             PositionedDirectional(

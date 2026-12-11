@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter_foodapp/presentation/common/widgets/offline_banner.dart';
 import 'package:flutter_foodapp/core/favorites_cubit.dart';
 import 'package:flutter_foodapp/core/app_config/app_config_cubit.dart';
 import 'package:flutter/material.dart';
@@ -94,6 +95,9 @@ class MyApp extends StatelessWidget {
             '/home': (_) => const AppShell(),
           },
           theme: buildAppTheme(),
+          // "No internet" bar above every screen.
+          builder: (context, child) =>
+              OfflineBanner(child: child ?? const SizedBox.shrink()),
           home: const SplashScreen(),
         );
       },

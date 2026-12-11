@@ -14,6 +14,7 @@ import '../bloc/promos_event.dart';
 import '../bloc/promos_state.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
 import 'package:flutter_foodapp/core/utils/money.dart';
+import '../../common/widgets/gold_refresh.dart';
 
 class PromotionsPage extends StatelessWidget {
   const PromotionsPage({super.key});
@@ -41,7 +42,7 @@ class PromotionsPage extends StatelessWidget {
               return const _NoPromosView();
             }
 
-            return RefreshIndicator(
+            return GoldRefresh(
               onRefresh: () async {
                 context.read<PromosBloc>().add(PromosRefreshed());
               },

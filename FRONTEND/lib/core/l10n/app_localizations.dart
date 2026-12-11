@@ -793,6 +793,20 @@ class AppLocalizations {
         'tt': 'Хаттагы 6 санны күчереп, тагын басыгыз.',
       });
 
+  String get offlineShort => _t({
+        'ru': 'Нет подключения к интернету',
+        'en': 'No internet connection',
+        'ar': 'مفيش اتصال بالإنترنت',
+        'tt': 'Интернетка тоташу юк',
+      });
+
+  String get backOnline => _t({
+        'ru': 'Снова онлайн',
+        'en': 'Back online',
+        'ar': 'رجع الاتصال',
+        'tt': 'Яңадан онлайн',
+      });
+
   String get myMessages => _t({
         'ru': 'Мои обращения',
         'en': 'My messages',

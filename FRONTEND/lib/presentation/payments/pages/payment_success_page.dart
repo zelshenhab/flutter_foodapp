@@ -34,20 +34,31 @@ class PaymentSuccessPage extends StatefulWidget {
 }
 
 class _PaymentSuccessPageState extends State<PaymentSuccessPage>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1100),
   );
+  late final AnimationController _confetti;
   bool _opening = false;
 
   @override
   void initState() {
     super.initState();
+    _confetti = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    );
     Future.delayed(const Duration(milliseconds: 150), () {
       if (!mounted) return;
       _c.forward();
       HapticFeedback.mediumImpact();
+    });
+    // Gold confetti once the check is drawn, with a second light buzz.
+    Future.delayed(const Duration(milliseconds: 650), () {
+      if (!mounted) return;
+      _confetti.forward();
+      HapticFeedback.lightImpact();
     });
     // After the celebration has played, maybe ask for a store rating
     // (3rd and 8th successful order only).
@@ -59,6 +70,7 @@ class _PaymentSuccessPageState extends State<PaymentSuccessPage>
   @override
   void dispose() {
     _c.dispose();
+    _confetti.dispose();
     super.dispose();
   }
 
@@ -119,144 +131,250 @@ class _PaymentSuccessPageState extends State<PaymentSuccessPage>
         if (!didPop) _backToMenu();
       },
       child: Scaffold(
-        body: SafeArea(
-          // Fills the screen on normal phones (spacers keep the layout airy)
-          // and scrolls on small ones instead of overflowing.
-          child: LayoutBuilder(
-            builder: (context, box) => SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: box.maxHeight),
-                child: IntrinsicHeight(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-                    child: Column(
-                      children: [
-                        const Spacer(flex: 2),
-                        _AnimatedCheck(progress: _c),
-                        const SizedBox(height: 28),
-                        reveal(
-                          textIn,
-                          Column(
-                            children: [
-                              Text(
-                                l10n.paymentSuccess,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.text,
-                                ),
-                              ),
-                              const SizedBox(height: 20),
-                              // Big, easy-to-show order number.
-                              Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 18,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.card,
-                                  borderRadius: BorderRadius.circular(18),
-                                  border: Border.all(color: AppColors.border),
-                                ),
-                                child: Column(
-                                  children: [
-                                    Text(
-                                      l10n.orderNumber(widget.orderId),
-                                      style: const TextStyle(
-                                        fontSize: 30,
-                                        fontWeight: FontWeight.w900,
-                                        color: AppColors.accent,
-                                        letterSpacing: 0.5,
+        body: Stack(
+          children: [
+            SafeArea(
+              // Fills the screen on normal phones (spacers keep the layout airy)
+              // and scrolls on small ones instead of overflowing.
+              child: LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: box.maxHeight),
+                    child: IntrinsicHeight(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                        child: Column(
+                          children: [
+                            const Spacer(flex: 2),
+                            _AnimatedCheck(progress: _c),
+                            const SizedBox(height: 28),
+                            reveal(
+                              textIn,
+                              Column(
+                                children: [
+                                  Text(
+                                    l10n.paymentSuccess,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.text,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 20),
+                                  // Big, easy-to-show order number.
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                      vertical: 18,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.card,
+                                      borderRadius: BorderRadius.circular(18),
+                                      border: Border.all(
+                                        color: AppColors.border,
                                       ),
                                     ),
-                                    const SizedBox(height: 12),
-                                    const Divider(),
-                                    const SizedBox(height: 12),
-                                    Row(
+                                    child: Column(
                                       children: [
                                         Text(
-                                          l10n.totalPaid,
+                                          l10n.orderNumber(widget.orderId),
                                           style: const TextStyle(
-                                            color: AppColors.textMuted,
+                                            fontSize: 30,
+                                            fontWeight: FontWeight.w900,
+                                            color: AppColors.accent,
+                                            letterSpacing: 0.5,
                                           ),
                                         ),
-                                        const Spacer(),
-                                        Text(
-                                          money(widget.total),
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 16,
-                                          ),
+                                        const SizedBox(height: 12),
+                                        const Divider(),
+                                        const SizedBox(height: 12),
+                                        Row(
+                                          children: [
+                                            Text(
+                                              l10n.totalPaid,
+                                              style: const TextStyle(
+                                                color: AppColors.textMuted,
+                                              ),
+                                            ),
+                                            const Spacer(),
+                                            Text(
+                                              money(widget.total),
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 16,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ],
                                     ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              const _AfterPayInfo(),
-                              const SizedBox(height: 4),
-                              _EarnedPointsChip(total: widget.total),
-                              const SizedBox(height: 12),
-                              Text(
-                                l10n.orderAcceptedHint,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: AppColors.textMuted,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Spacer(flex: 3),
-                        reveal(
-                          buttonsIn,
-                          Column(
-                            children: [
-                              SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton.icon(
-                                  onPressed: _opening ? null : _trackOrder,
-                                  icon: _opening
-                                      ? const SizedBox(
-                                          width: 18,
-                                          height: 18,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : const Icon(Icons.receipt_long_rounded),
-                                  label: Text(l10n.trackOrder),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              SizedBox(
-                                width: double.infinity,
-                                child: OutlinedButton.icon(
-                                  onPressed: _backToMenu,
-                                  icon: const Icon(
-                                    Icons.restaurant_menu_rounded,
                                   ),
-                                  label: Text(l10n.backToMenu),
-                                ),
+                                  const SizedBox(height: 14),
+                                  const _AfterPayInfo(),
+                                  const SizedBox(height: 4),
+                                  _EarnedPointsChip(total: widget.total),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    l10n.orderAcceptedHint,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: AppColors.textMuted,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                            const Spacer(flex: 3),
+                            reveal(
+                              buttonsIn,
+                              Column(
+                                children: [
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: ElevatedButton.icon(
+                                      onPressed: _opening ? null : _trackOrder,
+                                      icon: _opening
+                                          ? const SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : const Icon(
+                                              Icons.receipt_long_rounded,
+                                            ),
+                                      label: Text(l10n.trackOrder),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: OutlinedButton.icon(
+                                      onPressed: _backToMenu,
+                                      icon: const Icon(
+                                        Icons.restaurant_menu_rounded,
+                                      ),
+                                      label: Text(l10n.backToMenu),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
+            // Falls over everything, never blocks a tap.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _confetti,
+                    builder: (_, __) =>
+                        _confetti.isAnimating ||
+                            _confetti.value > 0 && _confetti.value < 1
+                        ? CustomPaint(
+                            painter: _ConfettiPainter(_confetti.value),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+/// Gold pieces falling and spinning, fading out near the end.
+class _ConfettiPainter extends CustomPainter {
+  final double t;
+  _ConfettiPainter(this.t);
+
+  // Same pieces every frame (fixed seed); only time moves them.
+  static final List<_Piece> _pieces = () {
+    final r = math.Random(7);
+    return List.generate(
+      46,
+      (_) => _Piece(
+        x: r.nextDouble(),
+        delay: r.nextDouble() * 0.25,
+        speed: 0.75 + r.nextDouble() * 0.5,
+        drift: (r.nextDouble() - 0.5) * 0.18,
+        spin: (r.nextDouble() - 0.5) * 14,
+        w: 5 + r.nextDouble() * 5,
+        h: 8 + r.nextDouble() * 6,
+        round: r.nextDouble() < 0.3,
+        shade: r.nextInt(3),
+      ),
+    );
+  }();
+
+  // Brand gold, its lighter tint and the darker gold of the logo gradient.
+  static const _shades = [
+    AppColors.accent,
+    Color.fromARGB(255, 198, 167, 66),
+    Color.fromARGB(255, 116, 94, 20),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final p in _pieces) {
+      final lt = ((t - p.delay) / (1 - p.delay)).clamp(0.0, 1.0);
+      if (lt <= 0) continue;
+      final fall = Curves.easeIn.transform(lt) * p.speed;
+      final y = -20 + fall * (size.height + 40);
+      final x = (p.x + p.drift * math.sin(lt * math.pi * 2)) * size.width;
+      final fade = lt > 0.75 ? (1 - lt) / 0.25 : 1.0;
+      final paint = Paint()
+        ..color = _shades[p.shade].withValues(alpha: fade.clamp(0.0, 1.0));
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(p.spin * lt);
+      if (p.round) {
+        canvas.drawCircle(Offset.zero, p.w / 2, paint);
+      } else {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset.zero, width: p.w, height: p.h),
+            const Radius.circular(1.5),
+          ),
+          paint,
+        );
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ConfettiPainter old) => old.t != t;
+}
+
+class _Piece {
+  final double x, delay, speed, drift, spin, w, h;
+  final bool round;
+  final int shade;
+  const _Piece({
+    required this.x,
+    required this.delay,
+    required this.speed,
+    required this.drift,
+    required this.spin,
+    required this.w,
+    required this.h,
+    required this.round,
+    required this.shade,
+  });
 }
 
 /// Circle that draws itself, then a check mark, then a soft glow.
@@ -420,12 +538,18 @@ class _EarnedPointsChip extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Flexible(
-                  child: Text(
-                    context.l10n.earnedPointsAfterPay(points),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.accent,
+                  // "+0 … +125" counts up.
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: points.toDouble()),
+                    duration: const Duration(milliseconds: 1100),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, v, __) => Text(
+                      context.l10n.earnedPointsAfterPay(v.round()),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.accent,
+                      ),
                     ),
                   ),
                 ),
