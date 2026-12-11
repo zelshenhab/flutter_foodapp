@@ -60,7 +60,6 @@ class _SupportViewState extends State<_SupportView> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    const border = AppColors.border;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.support)),
@@ -74,6 +73,7 @@ class _SupportViewState extends State<_SupportView> {
             SupportInbox.refresh();
             _msgCtrl.clear();
             _orderCtrl.clear();
+            FocusScope.of(context).unfocus();
           }
           if (state.error != null) {
             AppToast.error(context, l10n.ticketSendFailed);
@@ -83,98 +83,103 @@ class _SupportViewState extends State<_SupportView> {
           // Contacts are edited in the admin dashboard → Settings.
           final cfg = context.watch<AppConfigCubit>().state;
           return ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.only(bottom: 32),
             children: [
-              const _MyMessagesEntry(),
-              _sectionCard(
-                title: l10n.contactUs,
-                child: Column(
+              const _Hero(),
+              // Call / WhatsApp / Email as three big buttons.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Row(
                   children: [
-                    _contactTile(
-                      icon: Icons.call,
-                      title: l10n.callUs,
-                      subtitle: cfg.supportPhone,
-                      onTap: () => openTel(cfg.supportPhone),
-                    ),
-                    const Divider(color: border),
-                    _contactTile(
-                      icon: Icons.chat,
-                      title: 'WhatsApp',
-                      subtitle: cfg.supportPhone,
-                      onTap: () => openWhatsApp(
-                        cfg.supportPhone,
-                        message: l10n.whatsappHello,
+                    Expanded(
+                      child: _ContactButton(
+                        icon: Icons.call_rounded,
+                        label: l10n.callUs,
+                        tooltip: cfg.supportPhone,
+                        onTap: () => openTel(cfg.supportPhone),
                       ),
                     ),
-                    const Divider(color: border),
-                    _contactTile(
-                      icon: Icons.email_outlined,
-                      title: 'Email',
-                      subtitle: cfg.supportEmail,
-                      onTap: () =>
-                          openEmail(cfg.supportEmail, subject: l10n.support),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _ContactButton(
+                        icon: Icons.chat_rounded,
+                        label: 'WhatsApp',
+                        tooltip: cfg.supportPhone,
+                        onTap: () => openWhatsApp(
+                          cfg.supportPhone,
+                          message: l10n.whatsappHello,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _ContactButton(
+                        icon: Icons.mail_rounded,
+                        label: 'Email',
+                        tooltip: cfg.supportEmail,
+                        onTap: () =>
+                            openEmail(cfg.supportEmail, subject: l10n.support),
+                      ),
                     ),
                   ],
                 ),
               ),
-              _sectionCard(
-                title: l10n.faq,
-                child: Column(
-                  children: [
-                    _FaqItem(q: l10n.faqChangeOrderQ, a: l10n.faqChangeOrderA),
-                    _FaqItem(q: l10n.faqPaymentQ, a: l10n.faqPaymentA),
-                    _FaqItem(q: l10n.faqDeliveryQ, a: l10n.faqDeliveryA),
-                    _FaqItem(q: l10n.faqPromoQ, a: l10n.faqPromoA),
-                  ],
-                ),
+              const _MyMessagesEntry(),
+              _SectionTitle(
+                icon: Icons.edit_note_rounded,
+                text: l10n.writeToSupport,
               ),
-              _sectionCard(
-                title: l10n.writeToSupport,
+              _card(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      l10n.topic,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+                    _label(l10n.topic),
                     const SizedBox(height: 8),
-                    _darkDropdown(
-                      value: state.topic,
-                      onChanged: (v) => context.read<SupportBloc>().add(
-                        SupportTopicChanged(v!),
-                      ),
-                      items: _topicKeys,
-                      labelOf: (k) => _topicLabel(l10n, k),
+                    // Topics as chips: one tap instead of a dropdown.
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final k in _topicKeys)
+                          _TopicChip(
+                            label: _topicLabel(l10n, k),
+                            icon: _topicIcon(k),
+                            selected: state.topic == k,
+                            onTap: () => context.read<SupportBloc>().add(
+                              SupportTopicChanged(k),
+                            ),
+                          ),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      l10n.orderNumberOptional,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+                    const SizedBox(height: 16),
+                    _label(l10n.orderNumberOptional),
                     const SizedBox(height: 8),
                     _darkField(
                       _orderCtrl,
                       hint: l10n.orderNumberHint,
+                      icon: Icons.receipt_long_rounded,
+                      keyboardType: TextInputType.number,
                       onChanged: (v) => context.read<SupportBloc>().add(
                         SupportOrderChanged(v),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      l10n.message,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+                    const SizedBox(height: 16),
+                    _label(l10n.message),
                     const SizedBox(height: 8),
                     _darkField(
                       _msgCtrl,
                       hint: l10n.describeProblem,
-                      maxLines: 4,
+                      maxLines: 5,
+                      minLines: 4,
                       onChanged: (v) => context.read<SupportBloc>().add(
                         SupportMessageChanged(v),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     SizedBox(
-                      height: 44,
+                      width: double.infinity,
+                      height: 50,
                       child: ElevatedButton(
                         onPressed: state.canSubmit
                             ? () => context.read<SupportBloc>().add(
@@ -187,15 +192,42 @@ class _SupportViewState extends State<_SupportView> {
                                 width: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
+                                  color: Colors.white,
                                 ),
                               )
-                            : Text(l10n.send),
+                            : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.send_rounded, size: 18),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      l10n.send,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              _SectionTitle(icon: Icons.help_outline_rounded, text: l10n.faq),
+              _card(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Column(
+                  children: [
+                    _FaqItem(q: l10n.faqChangeOrderQ, a: l10n.faqChangeOrderA),
+                    const Divider(height: 1, color: AppColors.border),
+                    _FaqItem(q: l10n.faqPaymentQ, a: l10n.faqPaymentA),
+                    const Divider(height: 1, color: AppColors.border),
+                    _FaqItem(q: l10n.faqDeliveryQ, a: l10n.faqDeliveryA),
+                    const Divider(height: 1, color: AppColors.border),
+                    _FaqItem(q: l10n.faqPromoQ, a: l10n.faqPromoA),
+                  ],
+                ),
+              ),
             ],
           );
         },
@@ -203,106 +235,291 @@ class _SupportViewState extends State<_SupportView> {
     );
   }
 
-  Widget _sectionCard({required String title, required Widget child}) {
-    return Card(
-      color: AppColors.card,
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      // Same card look as the profile (radius 16, thin border).
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-            ),
-            const SizedBox(height: 6),
-            child,
-          ],
-        ),
-      ),
-    );
+  IconData _topicIcon(String key) {
+    switch (key) {
+      case 'refund':
+        return Icons.currency_exchange_rounded;
+      case 'payment':
+        return Icons.credit_card_rounded;
+      case 'other':
+        return Icons.more_horiz_rounded;
+      default:
+        return Icons.shopping_bag_outlined;
+    }
   }
 
-  Widget _contactTile({
-    required IconData icon,
-    required String title,
-    String? subtitle,
-    required VoidCallback onTap,
-  }) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: AppColors.accent),
-      title: Text(title),
-      subtitle: subtitle != null ? Text(subtitle) : null,
-      trailing: const Icon(Icons.chevron_right),
-      onTap: onTap,
+  Widget _label(String text) => Text(
+    text,
+    style: const TextStyle(
+      fontWeight: FontWeight.w700,
+      fontSize: 13,
+      color: AppColors.textMuted,
+    ),
+  );
+
+  Widget _card({required Widget child, EdgeInsets? padding}) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: padding ?? const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: child,
     );
   }
 
   Widget _darkField(
     TextEditingController c, {
     String? hint,
+    IconData? icon,
     int maxLines = 1,
+    int? minLines,
+    TextInputType? keyboardType,
     ValueChanged<String>? onChanged,
   }) {
+    final radius = BorderRadius.circular(14);
     return TextField(
       controller: c,
       maxLines: maxLines,
+      minLines: minLines,
+      keyboardType: keyboardType,
+      textCapitalization: maxLines > 1
+          ? TextCapitalization.sentences
+          : TextCapitalization.none,
       onChanged: onChanged,
       style: const TextStyle(color: AppColors.text),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(color: AppColors.textMuted),
+        prefixIcon: icon == null
+            ? null
+            : Icon(icon, size: 20, color: AppColors.textMuted),
         filled: true,
         fillColor: AppColors.surface,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 12,
+          horizontal: 14,
+          vertical: 14,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: radius,
           borderSide: const BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: radius,
           borderSide: const BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
+          borderRadius: radius,
+          borderSide: const BorderSide(color: AppColors.accent, width: 1.4),
         ),
       ),
     );
   }
+}
 
-  Widget _darkDropdown({
-    required String value,
-    required List<String> items,
-    required ValueChanged<String?> onChanged,
-    required String Function(String) labelOf,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+/// Gold logo with "How can we help?" at the top of the page.
+class _Hero extends StatelessWidget {
+  const _Hero();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+      child: Column(
+        children: [
+          Container(
+            width: 84,
+            height: 84,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.card,
+              border: Border.all(
+                color: AppColors.accent.withValues(alpha: 0.5),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.accent.withValues(alpha: 0.18),
+                  blurRadius: 30,
+                ),
+              ],
+            ),
+            child: Image.asset(
+              'assets/images/logo_gold.png',
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const Icon(
+                Icons.support_agent_rounded,
+                size: 40,
+                color: AppColors.accent,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            l10n.supportHeroTitle,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.supportHeroSub,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 14,
+              height: 1.4,
+            ),
+          ),
+        ],
       ),
-      child: DropdownButton<String>(
-        value: value,
-        isExpanded: true,
-        underline: const SizedBox(),
-        dropdownColor: AppColors.surface,
-        items: items
-            .map((e) => DropdownMenuItem(value: e, child: Text(labelOf(e))))
-            .toList(),
-        onChanged: onChanged,
+    );
+  }
+}
+
+class _ContactButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  const _ContactButton({
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(16);
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppColors.card,
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.accent.withValues(alpha: 0.14),
+                  ),
+                  child: Icon(icon, color: AppColors.accent, size: 22),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _SectionTitle({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: AppColors.accent),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TopicChip extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _TopicChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.accent.withValues(alpha: 0.16)
+                : AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected ? AppColors.accent : AppColors.border,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                selected ? Icons.check_rounded : icon,
+                size: 16,
+                color: selected ? AppColors.accent : AppColors.textMuted,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? AppColors.accent : AppColors.text,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -317,15 +534,24 @@ class _FaqItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
+      childrenPadding: EdgeInsets.zero,
+      // No extra lines above / below an open item.
+      shape: const Border(),
+      collapsedShape: const Border(),
       collapsedIconColor: AppColors.textMuted,
-      iconColor: Theme.of(context).colorScheme.primary,
+      iconColor: AppColors.accent,
+      textColor: AppColors.accent,
+      collapsedTextColor: AppColors.text,
       title: Text(q, style: const TextStyle(fontWeight: FontWeight.w600)),
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.only(bottom: 14),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
-            child: Text(a, style: const TextStyle(color: AppColors.textMuted)),
+            child: Text(
+              a,
+              style: const TextStyle(color: AppColors.textMuted, height: 1.45),
+            ),
           ),
         ),
       ],
@@ -359,19 +585,29 @@ class _MyMessagesEntryState extends State<_MyMessagesEntry> {
     if (!_loggedIn) return const SizedBox.shrink();
     final l10n = context.l10n;
     return Card(
-      color: AppColors.card,
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      color: AppColors.accent.withValues(alpha: 0.08),
+      elevation: 0,
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: AppColors.accent.withValues(alpha: 0.35)),
       ),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const MyTicketsPage()),
         ),
-        leading: const Icon(Icons.forum_outlined, color: AppColors.accent),
+        leading: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.accent.withValues(alpha: 0.16),
+          ),
+          child: const Icon(Icons.forum_rounded, color: AppColors.accent),
+        ),
         title: Text(
           l10n.myMessages,
           style: const TextStyle(fontWeight: FontWeight.w700),

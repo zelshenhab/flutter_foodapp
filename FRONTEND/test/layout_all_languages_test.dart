@@ -35,6 +35,7 @@ import 'package:flutter_foodapp/presentation/profile/bloc/profile_bloc.dart';
 import 'package:flutter_foodapp/presentation/profile/bloc/profile_state.dart';
 import 'package:flutter_foodapp/presentation/profile/pages/profile_page.dart';
 import 'package:flutter_foodapp/presentation/support/models/support_ticket.dart';
+import 'package:flutter_foodapp/presentation/support/pages/support_page.dart';
 import 'package:flutter_foodapp/presentation/support/pages/ticket_chat_page.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -136,6 +137,7 @@ final screens = <String, Widget Function()>{
     bottomNavigationBar: CheckoutBar(onCheckout: () {}),
   ),
   'chat': () => TicketChatPage(ticket: _ticket),
+  'support': () => const SupportPage(),
   'onboarding 1': () => const OnboardingPage(),
   'onboarding 2': () => const OnboardingPage(initialPage: 1),
   'onboarding 3': () => const OnboardingPage(initialPage: 2),

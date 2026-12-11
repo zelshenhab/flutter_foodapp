@@ -940,6 +940,20 @@ class AppLocalizations {
         'tt': 'Тема',
       });
 
+  String get supportHeroTitle => _t({
+        'ru': 'Чем можем помочь?',
+        'en': 'How can we help?',
+        'ar': 'نقدر نساعدك إزاي؟',
+        'tt': 'Ничек ярдәм итә алабыз?',
+      });
+
+  String get supportHeroSub => _t({
+        'ru': 'Мы на связи и ответим как можно скорее.',
+        'en': 'We are here and will reply as soon as we can.',
+        'ar': 'إحنا موجودين وهنرد عليك في أسرع وقت.',
+        'tt': 'Без элемтәдә һәм тиз арада җавап бирербез.',
+      });
+
   String get supportTeam => _t({
         'ru': 'Поддержка',
         'en': 'Support',
