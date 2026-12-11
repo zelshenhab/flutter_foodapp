@@ -912,6 +912,34 @@ class AppLocalizations {
         'tt': 'Ябык',
       });
 
+  String get chatToday => _t({
+        'ru': 'Сегодня',
+        'en': 'Today',
+        'ar': 'النهارده',
+        'tt': 'Бүген',
+      });
+
+  String get chatYesterday => _t({
+        'ru': 'Вчера',
+        'en': 'Yesterday',
+        'ar': 'امبارح',
+        'tt': 'Кичә',
+      });
+
+  String get chatClosedHint => _t({
+        'ru': 'Обращение закрыто. Напишите — и мы откроем его снова.',
+        'en': 'This chat is closed. Write to reopen it.',
+        'ar': 'المحادثة مقفولة. ابعت رسالة وهتتفتح تاني.',
+        'tt': 'Мөрәҗәгать ябык. Языгыз — без аны яңадан ачарбыз.',
+      });
+
+  String get chatTopic => _t({
+        'ru': 'Тема',
+        'en': 'Topic',
+        'ar': 'الموضوع',
+        'tt': 'Тема',
+      });
+
   String get supportTeam => _t({
         'ru': 'Поддержка',
         'en': 'Support',
