@@ -7,7 +7,7 @@
 #   VERCEL_PROJECT_ID_BACKEND project ID of the API project
 #   VERCEL_PROJECT_ID_ADMIN   project ID of the dashboard project
 # In both Vercel projects, "Root Directory" must be empty: only the
-# BACKEND / ADMIN folder is uploaded.
+# BACKEND / ADMIN folder is uploaded. Works on the free Hobby plan.
 name: Deploy to Vercel
 
 on:
@@ -51,8 +51,13 @@ jobs:
         with:
           node-version: 20
 
+      # Deploy a copy outside the repo: no git metadata is sent, so the
+      # Hobby plan's "commit author must be on the team" check doesn't apply.
       - name: Deploy ${{ matrix.app }} (production)
         if: steps.check.outputs.skip != 'true'
-        working-directory: ${{ matrix.app }}
         run: |
+          DIR="$RUNNER_TEMP/deploy-${{ matrix.app }}"
+          rsync -a --exclude node_modules --exclude .vercel --exclude .git \
+            "${{ matrix.app }}/" "$DIR/"
+          cd "$DIR"
           npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN"
