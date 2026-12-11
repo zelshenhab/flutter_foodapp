@@ -1092,6 +1092,41 @@ class AppLocalizations {
     'tt': 'Соңрак кереп карагыз — тиздән нәрсә дә булса уйлап табарбыз.',
   });
 
+  String get promoOffLabel => _t({
+        'ru': 'скидка',
+        'en': 'off',
+        'ar': 'خصم',
+        'tt': 'ташлама',
+      });
+
+  String get promoEndsSoon => _t({
+        'ru': 'Скоро закончится',
+        'en': 'Ends soon',
+        'ar': 'قرّب يخلص',
+        'tt': 'Тиздән бетә',
+      });
+
+  String get promoTapToCopy => _t({
+        'ru': 'Нажмите на код, чтобы скопировать',
+        'en': 'Tap a code to copy it',
+        'ar': 'دوس على الكود عشان تنسخه',
+        'tt': 'Күчерү өчен кодка басыгыз',
+      });
+
+  String promoMinOrder(String amount) => _t({
+        'ru': 'Заказ от $amount',
+        'en': 'Orders from $amount',
+        'ar': 'لطلب من $amount',
+        'tt': '$amount дан заказ',
+      });
+
+  String promoUntil(String date) => _t({
+        'ru': 'До $date',
+        'en': 'Until $date',
+        'ar': 'لحد $date',
+        'tt': '$date га кадәр',
+      });
+
   String get usePromo =>
       _t({'ru': 'Применить', 'en': 'Use', 'ar': 'استخدم', 'tt': 'Куллану'});
 

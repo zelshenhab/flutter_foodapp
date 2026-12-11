@@ -35,6 +35,10 @@ import 'package:flutter_foodapp/presentation/profile/bloc/profile_bloc.dart';
 import 'package:flutter_foodapp/presentation/profile/bloc/profile_state.dart';
 import 'package:flutter_foodapp/presentation/profile/pages/profile_page.dart';
 import 'package:flutter_foodapp/presentation/support/models/support_ticket.dart';
+import 'package:flutter_foodapp/presentation/promos/bloc/promos_bloc.dart';
+import 'package:flutter_foodapp/presentation/promos/bloc/promos_state.dart';
+import 'package:flutter_foodapp/presentation/promos/models/promo.dart';
+import 'package:flutter_foodapp/presentation/promos/pages/promotions_page.dart';
 import 'package:flutter_foodapp/presentation/support/pages/support_page.dart';
 import 'package:flutter_foodapp/presentation/support/pages/ticket_chat_page.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -138,6 +142,33 @@ final screens = <String, Widget Function()>{
   ),
   'chat': () => TicketChatPage(ticket: _ticket),
   'support': () => const SupportPage(),
+  'promos': () => PromotionsPage(
+    debugBloc: PromosBloc()
+      ..emit(
+        PromosState(
+          promos: [
+            Promo(
+              id: '1',
+              title: 'Скидка 15% на первый заказ для новых клиентов',
+              description: 'Для новых клиентов на любой заказ в приложении.',
+              type: PromoType.percent,
+              amount: 15,
+              code: 'WELCOMEBAKLAVA15',
+              minSubtotal: 1500,
+              validTo: DateTime.now().add(const Duration(days: 1)),
+            ),
+            const Promo(
+              id: '2',
+              title: 'Выходные',
+              description: '',
+              type: PromoType.fixed,
+              amount: 12500,
+              code: 'WEEKEND',
+            ),
+          ],
+        ),
+      ),
+  ),
   'onboarding 1': () => const OnboardingPage(),
   'onboarding 2': () => const OnboardingPage(initialPage: 1),
   'onboarding 3': () => const OnboardingPage(initialPage: 2),
