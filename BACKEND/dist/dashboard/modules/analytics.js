@@ -31,12 +31,15 @@ exports.analyticsRouter.get("/overview", async (req, res) => {
         .lte("createdAt", to)
         .order("id")
         .range(a, b));
-    const valid = orders.filter((o) => o.status !== "cancelled");
+    // Revenue counts only money that came in: card orders that were paid, and
+    // cash orders. Unfinished card checkouts are not sales.
+    const isReal = (o) => o.paymentStatus === "Paid" || o.paymentStatus === "paid" || o.paymentMethod === "cod";
+    const valid = orders.filter((o) => o.status !== "cancelled" && isReal(o));
     const revenue = valid.reduce((s, o) => s + Number(o.total || 0), 0);
     const discounts = valid.reduce((s, o) => s + Number(o.discount || 0), 0);
     const byStatus = Object.fromEntries(STATUSES.map((s) => [s, 0]));
     for (const o of orders)
-        if (o.status in byStatus)
+        if (isReal(o) && o.status in byStatus)
             byStatus[o.status]++;
     const byPayment = {};
     for (const o of valid) {
@@ -79,7 +82,7 @@ exports.analyticsRouter.get("/overview", async (req, res) => {
         data: {
             revenue,
             discounts,
-            orders: orders.length,
+            orders: orders.filter(isReal).length,
             validOrders: valid.length,
             avgOrder: valid.length ? revenue / valid.length : 0,
             customers: new Set(valid.map((o) => o.userId)).size,

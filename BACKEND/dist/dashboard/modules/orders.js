@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.PAYMENT_STATUSES = exports.ORDER_STATUSES = exports.ordersRouter = void 0;
+exports.REAL_ORDER = exports.PAYMENT_STATUSES = exports.ORDER_STATUSES = exports.ordersRouter = void 0;
 const express_1 = require("express");
 const supabase_1 = require("../../core/config/supabase");
 const errorHandler_1 = require("../../core/middlewares/errorHandler");
@@ -24,6 +24,13 @@ exports.ordersRouter = (0, express_1.Router)();
 exports.ORDER_STATUSES = ["pending", "preparing", "ready", "completed", "cancelled"];
 // Same spelling the payment flow writes (payment.service: "Pending" / "Paid" / "Cancelled").
 exports.PAYMENT_STATUSES = ["Pending", "Paid", "Cancelled", "Failed", "Refunded"];
+/**
+ * A "real" order: paid by card, or cash on delivery. Card orders whose payment
+ * page was opened but never completed stay "Pending" and are hidden unless
+ * the dashboard asks for them (?unpaid=1), so the kitchen never prepares them.
+ */
+exports.REAL_ORDER = "paymentStatus.in.(Paid,paid,Refunded),paymentMethod.eq.cod";
+const PAID_OR_CASH = "paymentStatus.in.(Paid,paid),paymentMethod.eq.cod";
 const SELECT = `
   *,
   User(id, email, name, avatarUrl),
@@ -55,6 +62,15 @@ exports.ordersRouter.get("/", async (req, res) => {
             q = q.in("userId", users.length ? users.map((u) => u.id) : [-1]);
         }
     }
+    // Looking up an order by its number always finds it, paid or not.
+    const byNumber = /^\d+$/.test(search);
+    if (req.query.unpaid === "1") {
+        if (!byNumber)
+            q = q.not("paymentStatus", "in", "(Paid,paid,Refunded)").neq("paymentMethod", "cod");
+    }
+    else if (!byNumber) {
+        q = q.or(status === "active" ? PAID_OR_CASH : exports.REAL_ORDER);
+    }
     q = q.range((page - 1) * limit, page * limit - 1);
     const { data, error, count } = await q;
     if (error)
@@ -63,10 +79,17 @@ exports.ordersRouter.get("/", async (req, res) => {
     const { count: activeCount } = await supabase_1.supabase
         .from("Order")
         .select("id", { count: "exact", head: true })
-        .in("status", ["pending", "preparing", "ready"]);
+        .in("status", ["pending", "preparing", "ready"])
+        .or(PAID_OR_CASH);
+    const { count: unpaidCount } = await supabase_1.supabase
+        .from("Order")
+        .select("id", { count: "exact", head: true })
+        .not("paymentStatus", "in", "(Paid,paid,Refunded)")
+        .neq("paymentMethod", "cod");
     res.json({
         data,
         activeCount: activeCount ?? 0,
+        unpaidCount: unpaidCount ?? 0,
         pagination: { total: count ?? 0, page, limit, totalPages: Math.max(1, Math.ceil((count ?? 0) / limit)) },
     });
 });

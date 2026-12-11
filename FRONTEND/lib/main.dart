@@ -14,7 +14,6 @@ import 'core/l10n/locale_cubit.dart';
 import 'core/l10n/tt_material_fallback.dart';
 import 'core/branches/branch_cubit.dart';
 import 'core/services/notification_service.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'core/api_client.dart';
@@ -34,15 +33,7 @@ Future<void> main() async {
 
   setupInterceptors(navigatorKey: appNavigatorKey);
 
-  try {
-    await Supabase.initialize(
-      url: 'https://nwaphgvmxtaalyxpgfdt.supabase.co',
-      anonKey:
-          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im53YXBoZ3ZteHRhYWx5eHBnZmR0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA2MTQzNjMsImV4cCI6MjA3NjE5MDM2M30.MgK0G5bmvZJ6yT1vNnzn4Qz0OiIhtWde2kLx7KAG3wo',
-    ).timeout(const Duration(seconds: 10));
-  } catch (e) {
-    debugPrint("Supabase init failed: $e");
-  }
+  // No Supabase client here: the app talks only to our API server.
   await NotificationService.init();
 
   final localeCubit = LocaleCubit();

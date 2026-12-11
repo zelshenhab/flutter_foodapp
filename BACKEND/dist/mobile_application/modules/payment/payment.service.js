@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.paymentService = void 0;
 const supabase_1 = require("../../../core/config/supabase");
+const cart_service_1 = require("../cart/cart.service");
 const errorHandler_1 = require("../../../core/middlewares/errorHandler");
 const yookassa_client_1 = require("../../../core/yookassa/yookassa.client");
 const loyalty_service_1 = require("../loyalty/loyalty.service");
@@ -191,20 +192,32 @@ class PaymentService {
             throw new Error("Order not found for payment");
         }
         if (payment.status === "succeeded") {
-            const { error: paidUpdateError } = await supabase_1.supabase
-                .from("Order")
-                .update({
-                paymentStatus: "Paid",
-                paidAt: order.paidAt ??
-                    new Date().toISOString(),
-                status: order.status === "completed"
-                    ? order.status
-                    : "pending",
-            })
-                .eq("id", order.id);
+            const firstTime = order.paymentStatus !== "Paid";
+            // Only on the first confirmation: later webhooks / status checks must not
+            // push an order the kitchen already moved to "preparing" back to "pending".
+            const { error: paidUpdateError } = firstTime
+                ? await supabase_1.supabase
+                    .from("Order")
+                    .update({
+                    paymentStatus: "Paid",
+                    paidAt: order.paidAt ?? new Date().toISOString(),
+                    status: order.status || "pending",
+                })
+                    .eq("id", order.id)
+                : { error: null };
             if (paidUpdateError) {
                 console.error("❌ FAILED TO MARK ORDER PAID:", paidUpdateError);
                 throw new Error("Failed to update paid order");
+            }
+            // The cart was kept while the customer was paying; empty it now.
+            if (firstTime) {
+                try {
+                    const cart = await (0, cart_service_1.getCartRecord)(order.userId);
+                    await (0, cart_service_1.clearCart)(cart.id);
+                }
+                catch (cartError) {
+                    console.error("Failed to clear cart after payment:", cartError);
+                }
             }
             try {
                 await this.processLoyalty(order);

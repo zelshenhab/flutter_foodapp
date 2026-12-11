@@ -1,4 +1,5 @@
 import { supabase } from "../../../core/config/supabase";
+import { clearCart, getCartRecord } from "../cart/cart.service";
 import { HttpError } from "../../../core/middlewares/errorHandler";
 import {
   createPayment,
@@ -294,20 +295,19 @@ class PaymentService {
     }
 
     if (payment.status === "succeeded") {
-      const { error: paidUpdateError } =
-        await supabase
-          .from("Order")
-          .update({
-            paymentStatus: "Paid",
-            paidAt:
-              order.paidAt ??
-              new Date().toISOString(),
-            status:
-              order.status === "completed"
-                ? order.status
-                : "pending",
-          })
-          .eq("id", order.id);
+      const firstTime = order.paymentStatus !== "Paid";
+      // Only on the first confirmation: later webhooks / status checks must not
+      // push an order the kitchen already moved to "preparing" back to "pending".
+      const { error: paidUpdateError } = firstTime
+        ? await supabase
+            .from("Order")
+            .update({
+              paymentStatus: "Paid",
+              paidAt: order.paidAt ?? new Date().toISOString(),
+              status: order.status || "pending",
+            })
+            .eq("id", order.id)
+        : { error: null };
 
       if (paidUpdateError) {
         console.error(
@@ -318,6 +318,16 @@ class PaymentService {
         throw new Error(
           "Failed to update paid order"
         );
+      }
+
+      // The cart was kept while the customer was paying; empty it now.
+      if (firstTime) {
+        try {
+          const cart = await getCartRecord(order.userId);
+          await clearCart(cart.id);
+        } catch (cartError) {
+          console.error("Failed to clear cart after payment:", cartError);
+        }
       }
 
       try {

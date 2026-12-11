@@ -106,6 +106,8 @@ const D: Record<string, [string, string, string]> = {
   "orders.noneActive": ["Нет заказов в работе — всё выдано 🎉", "No active orders — all done 🎉", "مفيش طلبات شغالة — كله خلص 🎉"],
   "orders.new": ["Новых заказов: {n}", "{n} new order(s)", "طلبات جديدة: {n}"],
   "orders.pointsReversed": ["Баллы клиента возвращены: −{back} начисленных, +{refund} потраченных", "Customer points reversed: −{back} earned, +{refund} spent returned", "نقاط العميل اترجعت: اتخصم {back} نقطة كسبها، ورجعله {refund} نقطة كان صرفها"],
+  "orders.unpaid": ["Не оплачены", "Not paid", "متدفعتش"],
+  "orders.unpaidHint": ["Клиент открыл оплату, но не завершил. Эти заказы не нужно готовить.", "The customer opened the payment but didn't finish. Don't prepare these.", "العميل فتح صفحة الدفع ومكمّلش. الطلبات دي متتجهزش."],
   "orders.updated": ["Заказ #{id} обновлён — клиент видит в приложении", "Order #{id} updated — the customer sees it", "طلب #{id} اتحدث — العميل شايفه في التطبيق"],
   "orders.to.preparing": ["Начать готовить", "Start preparing", "ابدأ التحضير"],
   "orders.to.ready": ["Готов", "Mark ready", "جاهز"],

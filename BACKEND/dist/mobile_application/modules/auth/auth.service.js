@@ -34,7 +34,7 @@ async function requestOtp(email) {
     }
     const requestId = (0, crypto_1.randomBytes)(12).toString("hex");
     const code = Math.floor(100000 + Math.random() * 900000).toString();
-    console.log("Sending OTP to:", email);
+    console.log("Sending OTP");
     const { error } = await supabase_1.supabase.from("OtpRequest").insert({
         email,
         code,
