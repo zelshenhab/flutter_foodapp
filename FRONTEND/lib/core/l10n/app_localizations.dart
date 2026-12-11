@@ -1204,6 +1204,55 @@ class AppLocalizations {
         'tt': 'Популяр',
       });
 
+  String addToCartFor(String amount) => _t({
+        'ru': 'В корзину · $amount',
+        'en': 'Add to cart · $amount',
+        'ar': 'أضف للسلة · $amount',
+        'tt': 'Кәрзингә · $amount',
+      });
+
+  String inCartCount(int n) => _t({
+        'ru': 'Уже в корзине: $n',
+        'en': 'Already in cart: $n',
+        'ar': 'في السلة: $n',
+        'tt': 'Кәрзиндә: $n',
+      });
+
+  String get unavailableLong => _t({
+        'ru': 'Сейчас этой позиции нет. Загляните позже!',
+        'en': "This item isn't available right now. Check back later!",
+        'ar': 'الصنف ده مش متاح دلوقتي. جرّب تاني بعدين!',
+        'tt': 'Бу позиция хәзер юк. Соңрак карагыз!',
+      });
+
+  String get orderAgain => _t({
+        'ru': 'Повторить заказ',
+        'en': 'Order again',
+        'ar': 'اطلب تاني',
+        'tt': 'Кабат заказ бирү',
+      });
+
+  String get orderAgainDone => _t({
+        'ru': 'Всё добавлено в корзину',
+        'en': 'Everything was added to your cart',
+        'ar': 'كل الأصناف اتضافت للسلة',
+        'tt': 'Барысы да кәрзингә өстәлде',
+      });
+
+  String orderAgainPartial(String names) => _t({
+        'ru': 'Добавлено в корзину. Сейчас нет: $names',
+        'en': 'Added to your cart. Not available now: $names',
+        'ar': 'اتضافوا للسلة. مش متاح دلوقتي: $names',
+        'tt': 'Кәрзингә өстәлде. Хәзер юк: $names',
+      });
+
+  String get orderAgainNone => _t({
+        'ru': 'Этих позиций сейчас нет в меню',
+        'en': "None of these items are available right now",
+        'ar': 'الأصناف دي مش متاحة دلوقتي',
+        'tt': 'Бу позицияләр хәзер менюда юк',
+      });
+
   String get checkAgain => _t({
         'ru': 'Проверить снова',
         'en': 'Check again',

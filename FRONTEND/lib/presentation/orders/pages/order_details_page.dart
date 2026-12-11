@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../widgets/order_again_button.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/services/notification_service.dart';
@@ -162,6 +163,14 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
     }
 
     return Scaffold(
+      // Any order can be put back in the cart with one tap (shown for active
+      // ones too: many restaurants never move orders past "pending").
+      bottomNavigationBar: order.items.isEmpty
+          ? null
+          : SafeArea(
+              minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: OrderAgainButton(order: order),
+            ),
       appBar: AppBar(
         title: Text(l10n.orderNumber(order.id)),
         leading: Navigator.canPop(context) ? const BackButton() : null,

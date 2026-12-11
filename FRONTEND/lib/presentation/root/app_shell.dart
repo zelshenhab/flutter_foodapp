@@ -57,6 +57,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     AppTabs.handler = null;
+    AppTabs.cart = null;
+    AppTabs.menu = null;
     super.dispose();
   }
 
@@ -111,6 +113,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       ],
       child: Builder(
         builder: (context) {
+          AppTabs.cart = context.read<CartBloc>();
+          AppTabs.menu = context.read<MenuBloc>();
           if (!_appliedInitialProfile &&
               (widget.initialName != null && widget.initialName!.isNotEmpty)) {
             _appliedInitialProfile = true;

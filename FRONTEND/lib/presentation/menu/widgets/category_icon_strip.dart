@@ -39,14 +39,18 @@ class _CategoryIconStripState extends State<CategoryIconStrip> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSelected(false));
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _scrollToSelected(false),
+    );
   }
 
   @override
   void didUpdateWidget(CategoryIconStrip old) {
     super.didUpdateWidget(old);
     if (old.selectedId != widget.selectedId) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSelected(true));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _scrollToSelected(true),
+      );
     }
   }
 
@@ -60,13 +64,17 @@ class _CategoryIconStripState extends State<CategoryIconStrip> {
   /// (Scrollable.ensureVisible would also scroll the whole menu vertically).
   void _scrollToSelected(bool animate) {
     if (!mounted || !_controller.hasClients) return;
-    final index = widget.categories.indexWhere((c) => c.id == widget.selectedId);
+    final index = widget.categories.indexWhere(
+      (c) => c.id == widget.selectedId,
+    );
     if (index < 0) return;
 
     final pos = _controller.position;
     final chipStart = _sidePadding + index * (_chipWidth + _gap);
-    final target = (chipStart - (pos.viewportDimension - _chipWidth) / 2)
-        .clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    final target = (chipStart - (pos.viewportDimension - _chipWidth) / 2).clamp(
+      pos.minScrollExtent,
+      pos.maxScrollExtent,
+    );
 
     if (animate) {
       _controller.animateTo(target, duration: Motion.slow, curve: Motion.curve);
@@ -114,7 +122,6 @@ class _CategoryChip extends StatelessWidget {
   final VoidCallback onTap;
 
   const _CategoryChip({
-
     required this.title,
     required this.subtitle,
     required this.iconPath,
