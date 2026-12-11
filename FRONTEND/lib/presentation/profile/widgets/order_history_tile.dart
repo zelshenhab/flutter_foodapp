@@ -14,17 +14,20 @@ class OrderHistoryTile extends StatelessWidget {
     final itemsText = order.items.join(", ");
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      leading: const Icon(Icons.receipt_long,
-          color: AppColors.accent),
-      title: Text("${l10n.orderNumber(order.id)} — ${order.restaurant}",
-          style: const TextStyle(fontWeight: FontWeight.w600)),
+      leading: const Icon(Icons.receipt_long, color: AppColors.accent),
+      title: Text(
+        "${l10n.orderNumber(order.id)} — ${order.restaurant}",
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
       subtitle: Text(
         "${order.date.day}.${order.date.month}.${order.date.year} · $itemsText",
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: Text(money(order.total),
-          style: const TextStyle(fontWeight: FontWeight.bold)),
+      trailing: Text(
+        money(order.total),
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
     );
   }
 }

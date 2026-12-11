@@ -2,12 +2,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/auth_language_button.dart';
 import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
 import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
 import 'package:flutter_foodapp/presentation/auth/bloc/auth_bloc.dart';
 import 'package:flutter_foodapp/presentation/auth/bloc/auth_event.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_toast.dart';
-import 'package:flutter_foodapp/presentation/common/widgets/branch_selector.dart' show showBranchPicker;
+import 'package:flutter_foodapp/presentation/common/widgets/branch_selector.dart'
+    show showBranchPicker;
 import 'package:flutter_foodapp/presentation/promos/pages/promotions_page.dart';
 
 import '../../orders/pages/orders_page.dart';
@@ -124,6 +126,7 @@ class ProfilePage extends StatelessWidget {
                       icon: Icons.language_rounded,
                       title: l10n.language,
                       value: l10n.languageName(langCode),
+                      valueLeading: LanguageFlag(code: langCode, size: 18),
                       onTap: () => showLanguagePicker(context),
                     ),
                   ],
@@ -223,9 +226,9 @@ class ProfilePage extends StatelessWidget {
       ),
     );
 
-    context
-        .read<AuthBloc>()
-        .add(AuthDeleteAccountRequested(completer: completer));
+    context.read<AuthBloc>().add(
+      AuthDeleteAccountRequested(completer: completer),
+    );
     final ok = await completer.future;
 
     navigator.pop(); // close progress dialog
@@ -242,8 +245,9 @@ class ProfilePage extends StatelessWidget {
   /// (codes are sent to it), so it isn't editable in the app.
   void _showEditDataSheet(BuildContext context, String currentName) {
     final l10n = context.l10n;
-    final nameCtrl =
-        TextEditingController(text: currentName != '-' ? currentName : '');
+    final nameCtrl = TextEditingController(
+      text: currentName != '-' ? currentName : '',
+    );
 
     const fieldBg = AppColors.surface;
 
@@ -267,8 +271,10 @@ class ProfilePage extends StatelessWidget {
             children: [
               Text(
                 l10n.editData,
-                style:
-                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
               ),
               const SizedBox(height: 12),
               _buildLabel(l10n.name),
@@ -309,15 +315,15 @@ class ProfilePage extends StatelessWidget {
   }
 
   Widget _buildLabel(String text) => Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Text(
-          text,
-          style: const TextStyle(
-            color: Colors.white70,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      );
+    alignment: AlignmentDirectional.centerStart,
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: Colors.white70,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
 
   InputDecoration _inputDecoration(String hint, Color fieldBg) {
     const borderColor = AppColors.border;
@@ -326,16 +332,14 @@ class ProfilePage extends StatelessWidget {
       hintStyle: const TextStyle(color: AppColors.textMuted),
       filled: true,
       fillColor: fieldBg,
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       enabledBorder: const OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(12)),
         borderSide: BorderSide(color: borderColor),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide:
-            const BorderSide(color: AppColors.accent),
+        borderSide: const BorderSide(color: AppColors.accent),
       ),
     );
   }

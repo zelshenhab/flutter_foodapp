@@ -5,6 +5,7 @@ import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
 import 'package:flutter_foodapp/core/theme/app_theme.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/auth_language_button.dart';
 import 'package:flutter_foodapp/presentation/profile/bloc/profile_bloc.dart';
 import 'package:flutter_foodapp/presentation/profile/bloc/profile_state.dart';
 import 'package:flutter_foodapp/presentation/profile/models/loyalty_entry.dart';
@@ -72,5 +73,14 @@ void main() {
     await t.tap(find.byIcon(Icons.edit_outlined));
     await t.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
+  });
+
+  testWidgets('language row and picker show a flag for each language', (t) async {
+    await pump(t);
+    expect(find.byType(LanguageFlag), findsOneWidget);
+    await t.tap(find.text('Язык'));
+    await t.pumpAndSettle();
+    expect(find.byType(LanguageFlag), findsNWidgets(1 + 4));
+    expect(t.takeException(), isNull);
   });
 }

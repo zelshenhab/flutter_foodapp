@@ -19,14 +19,14 @@ class LoyaltyEntry extends Equatable {
   });
 
   factory LoyaltyEntry.fromJson(Map<String, dynamic> j) => LoyaltyEntry(
-        type: '${j['type'] ?? ''}',
-        points: (j['points'] is num) ? (j['points'] as num).toInt() : 0,
-        orderId: (j['referenceid'] ?? j['referenceId']) is num
-            ? ((j['referenceid'] ?? j['referenceId']) as num).toInt()
-            : null,
-        description: '${j['description'] ?? ''}'.trim(),
-        createdAt: DateTime.tryParse('${j['createdAt'] ?? ''}')?.toLocal(),
-      );
+    type: '${j['type'] ?? ''}',
+    points: (j['points'] is num) ? (j['points'] as num).toInt() : 0,
+    orderId: (j['referenceid'] ?? j['referenceId']) is num
+        ? ((j['referenceid'] ?? j['referenceId']) as num).toInt()
+        : null,
+    description: '${j['description'] ?? ''}'.trim(),
+    createdAt: DateTime.tryParse('${j['createdAt'] ?? ''}')?.toLocal(),
+  );
 
   @override
   List<Object?> get props => [type, points, orderId, description, createdAt];

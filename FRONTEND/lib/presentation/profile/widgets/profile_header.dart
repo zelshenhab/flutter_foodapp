@@ -4,22 +4,19 @@ import 'package:flutter_foodapp/core/theme/app_colors.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/animations.dart';
 import 'package:flutter_foodapp/presentation/profile/models/user_profile.dart';
 
-
 /// Profile header: initials avatar, name + email and the edit button.
 /// (Points have their own card below it.)
 class ProfileHeader extends StatelessWidget {
   final UserProfile profile;
   final VoidCallback onEdit;
 
-  const ProfileHeader({
-    super.key,
-    required this.profile,
-    required this.onEdit,
-  });
+  const ProfileHeader({super.key, required this.profile, required this.onEdit});
 
   static String initials(String name, String? email) {
-    final parts =
-        name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty && p != '-');
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty && p != '-');
     if (parts.isNotEmpty) {
       return parts.take(2).map((p) => p.characters.first.toUpperCase()).join();
     }
@@ -100,7 +97,10 @@ class ProfileHeader extends StatelessWidget {
                 IconButton(
                   tooltip: l10n.edit,
                   onPressed: onEdit,
-                  icon: const Icon(Icons.edit_outlined, color: AppColors.accent),
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    color: AppColors.accent,
+                  ),
                 ),
               ],
             ),
