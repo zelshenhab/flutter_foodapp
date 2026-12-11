@@ -29,7 +29,7 @@ class _SummaryPanelState extends State<SummaryPanel>
     super.initState();
     _sweep = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 1800),
     );
   }
 
@@ -130,7 +130,7 @@ class _SummaryPanelState extends State<SummaryPanel>
   }) {
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(end: value),
-      duration: const Duration(milliseconds: 700),
+      duration: const Duration(milliseconds: 1500),
       curve: Curves.easeOutCubic,
       builder: (_, v, __) => _row(l, '$prefix${money(v)}', bold: bold),
     );
