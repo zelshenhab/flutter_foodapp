@@ -17,6 +17,8 @@ export const DEFAULT_APP_SETTINGS = {
   announcement: "",
   notifyAdmins: true,
   testMode: false,
+  /** Typical preparation time shown after payment; 0 = don't show a time. */
+  prepMinutes: 0,
 };
 
 /** admin_settings columns are lower-case (supportemail…); the API uses camelCase. */
@@ -52,9 +54,15 @@ settingsRouter.put("/app", async (req, res) => {
     notifyAdmins: bool(b.notifyAdmins, "Notify admins"),
     testMode: bool(b.testMode, "Test mode"),
   });
-  const merged: Record<string, any> = { ...(await getAppSettings()), ...patch };
+  const prepMinutes = numField(b.prepMinutes, "Preparation time", { int: true, min: 0, max: 240 });
+  const { prepMinutes: _p, ...merged }: Record<string, any> = { ...(await getAppSettings()), ...patch };
   const row = Object.fromEntries(Object.entries(merged).map(([k, v]) => [col(k), v]));
   await run(supabase.from("admin_settings").upsert({ id: 1, ...row }, { onConflict: "id" }), "settings");
+  // Saved on its own: a database without this newer column (migration 003)
+  // still saves every other setting.
+  if (prepMinutes !== undefined && prepMinutes !== null) {
+    await run(supabase.from("admin_settings").update({ prepminutes: prepMinutes }).eq("id", 1), "settings");
+  }
   res.json({ data: await getAppSettings() });
 });
 

@@ -19,6 +19,7 @@ exports.appRouter.get("/config", async (_req, res) => {
         supportEmail: settings.supportEmail,
         supportPhone: settings.supportPhone,
         businessHours: settings.businessHours,
+        prepMinutes: Number(settings.prepMinutes) || 0,
         branches: branches.map((b) => ({
             id: b.code,
             name: b.name,

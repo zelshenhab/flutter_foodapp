@@ -1121,10 +1121,10 @@ class AppLocalizations {
       });
 
   String get soldOutToday => _t({
-        'ru': 'Нет в наличии',
-        'en': 'Unavailable',
-        'ar': 'غير متاح',
-        'tt': 'Юк',
+        'ru': 'Сейчас нет',
+        'en': 'Unavailable now',
+        'ar': 'غير متاح الآن',
+        'tt': 'Хәзер юк',
       });
 
   String soldOutItems(String names) => _t({
@@ -1132,6 +1132,76 @@ class AppLocalizations {
         'en': 'Not available right now: $names. Remove it from the cart to continue.',
         'ar': 'غير متاح حالياً: $names. احذفه من السلة للمتابعة.',
         'tt': 'Хәзер юк: $names. Дәвам итү өчен кәрзиннән алыгыз.',
+      });
+
+  String pointsBannerTitle(int points) => _t({
+        'ru': 'У вас $points баллов',
+        'en': 'You have $points points',
+        'ar': 'عندك $points نقطة',
+        'tt': 'Сездә $points балл',
+      });
+
+  String pointsBannerSub(String amount) => _t({
+        'ru': 'Это $amount скидки на следующий заказ',
+        'en': "That's $amount off your next order",
+        'ar': 'يعني خصم $amount على طلبك الجاي',
+        'tt': 'Бу киләсе заказга $amount ташлама',
+      });
+
+  String earnPointsHint(int points) => _t({
+        'ru': 'За этот заказ вы получите +$points баллов',
+        'en': "You'll earn +$points points with this order",
+        'ar': 'هتكسب +$points نقطة من الطلب ده',
+        'tt': 'Бу заказ өчен +$points балл аласыз',
+      });
+
+  String earnedPointsAfterPay(int points) => _t({
+        'ru': '+$points баллов на ваш счёт',
+        'en': '+$points points added to your balance',
+        'ar': '+$points نقطة هتنزل في رصيدك',
+        'tt': '+$points балл хисабыгызга',
+      });
+
+  String readyInMinutes(int minutes) => _t({
+        'ru': 'Будет готов примерно через $minutes мин',
+        'en': 'Ready in about $minutes min',
+        'ar': 'هيكون جاهز خلال حوالي $minutes دقيقة',
+        'tt': 'Якынча $minutes минуттан әзер булачак',
+      });
+
+  String get cartEmptyTitle => _t({
+        'ru': 'Корзина пока пуста',
+        'en': 'Your cart is empty',
+        'ar': 'سلتك فاضية',
+        'tt': 'Кәрзин әлегә буш',
+      });
+
+  String get cartEmptySub => _t({
+        'ru': 'Загляните в меню — там пахлава, гнёзда и подарочные наборы',
+        'en': 'Have a look at the menu — baklava, nests and gift boxes',
+        'ar': 'بص على المنيو — بقلاوة وعش البلبل وعلب هدايا',
+        'tt': 'Менюга карагыз — пахлава, оялар һәм бүләк җыелмалары',
+      });
+
+  String get browseMenu => _t({
+        'ru': 'Открыть меню',
+        'en': 'Browse the menu',
+        'ar': 'تصفّح المنيو',
+        'tt': 'Менюны ачу',
+      });
+
+  String get youMayLike => _t({
+        'ru': 'Добавить к заказу?',
+        'en': 'You may also like',
+        'ar': 'ممكن يعجبك كمان',
+        'tt': 'Заказга өстәргәме?',
+      });
+
+  String get popularPicks => _t({
+        'ru': 'Популярное',
+        'en': 'Popular picks',
+        'ar': 'الأكثر طلباً',
+        'tt': 'Популяр',
       });
 
   String get checkAgain => _t({

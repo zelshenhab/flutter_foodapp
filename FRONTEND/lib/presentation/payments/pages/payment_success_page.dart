@@ -15,6 +15,8 @@ import 'package:flutter_foodapp/presentation/orders/models/order_model.dart';
 import 'package:flutter_foodapp/presentation/orders/pages/order_details_page.dart';
 
 import '../../../data/api/order_api_service.dart';
+import 'package:flutter_foodapp/core/app_config/app_config_cubit.dart';
+import 'package:flutter_foodapp/core/loyalty_rules.dart';
 
 class PaymentSuccessPage extends StatefulWidget {
   final int orderId;
@@ -86,23 +88,23 @@ class _PaymentSuccessPageState extends State<PaymentSuccessPage>
 
     // Staged reveal: check draws first, then texts, then buttons.
     Animation<double> stage(double from, double to) => CurvedAnimation(
-          parent: _c,
-          curve: Interval(from, to, curve: Motion.curve),
-        );
+      parent: _c,
+      curve: Interval(from, to, curve: Motion.curve),
+    );
     final textIn = stage(0.45, 0.8);
     final buttonsIn = stage(0.65, 1);
 
     Widget reveal(Animation<double> a, Widget child) => AnimatedBuilder(
-          animation: a,
+      animation: a,
+      child: child,
+      builder: (_, child) => Opacity(
+        opacity: a.value,
+        child: Transform.translate(
+          offset: Offset(0, 16 * (1 - a.value)),
           child: child,
-          builder: (_, child) => Opacity(
-            opacity: a.value,
-            child: Transform.translate(
-              offset: Offset(0, 16 * (1 - a.value)),
-              child: child,
-            ),
-          ),
-        );
+        ),
+      ),
+    );
 
     return PopScope(
       // System back = go back to the menu, not to the payment webview.
@@ -112,120 +114,137 @@ class _PaymentSuccessPageState extends State<PaymentSuccessPage>
       },
       child: Scaffold(
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-            child: Column(
-              children: [
-                const Spacer(flex: 2),
-                _AnimatedCheck(progress: _c),
-                const SizedBox(height: 28),
-                reveal(
-                  textIn,
-                  Column(
-                    children: [
-                      Text(
-                        l10n.paymentSuccess,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.text,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      // Big, easy-to-show order number.
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 18,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.card,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Column(
-                          children: [
-                            Text(
-                              l10n.orderNumber(widget.orderId),
-                              style: const TextStyle(
-                                fontSize: 30,
-                                fontWeight: FontWeight.w900,
-                                color: AppColors.accent,
-                                letterSpacing: 0.5,
+          // Fills the screen on normal phones (spacers keep the layout airy)
+          // and scrolls on small ones instead of overflowing.
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: IntrinsicHeight(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                    child: Column(
+                      children: [
+                        const Spacer(flex: 2),
+                        _AnimatedCheck(progress: _c),
+                        const SizedBox(height: 28),
+                        reveal(
+                          textIn,
+                          Column(
+                            children: [
+                              Text(
+                                l10n.paymentSuccess,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.text,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            const Divider(),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Text(
-                                  l10n.totalPaid,
-                                  style: const TextStyle(
-                                    color: AppColors.textMuted,
-                                  ),
+                              const SizedBox(height: 20),
+                              // Big, easy-to-show order number.
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 18,
                                 ),
-                                const Spacer(),
-                                Text(
-                                  money(widget.total),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 16,
-                                  ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.card,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: AppColors.border),
                                 ),
-                              ],
-                            ),
-                          ],
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      l10n.orderNumber(widget.orderId),
+                                      style: const TextStyle(
+                                        fontSize: 30,
+                                        fontWeight: FontWeight.w900,
+                                        color: AppColors.accent,
+                                        letterSpacing: 0.5,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    const Divider(),
+                                    const SizedBox(height: 12),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          l10n.totalPaid,
+                                          style: const TextStyle(
+                                            color: AppColors.textMuted,
+                                          ),
+                                        ),
+                                        const Spacer(),
+                                        Text(
+                                          money(widget.total),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 16,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              const _AfterPayInfo(),
+                              const SizedBox(height: 4),
+                              _EarnedPointsChip(total: widget.total),
+                              const SizedBox(height: 12),
+                              Text(
+                                l10n.orderAcceptedHint,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: AppColors.textMuted,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        l10n.orderAcceptedHint,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AppColors.textMuted,
-                          height: 1.4,
+                        const Spacer(flex: 3),
+                        reveal(
+                          buttonsIn,
+                          Column(
+                            children: [
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton.icon(
+                                  onPressed: _opening ? null : _trackOrder,
+                                  icon: _opening
+                                      ? const SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(Icons.receipt_long_rounded),
+                                  label: Text(l10n.trackOrder),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: _backToMenu,
+                                  icon: const Icon(
+                                    Icons.restaurant_menu_rounded,
+                                  ),
+                                  label: Text(l10n.backToMenu),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-                const Spacer(flex: 3),
-                reveal(
-                  buttonsIn,
-                  Column(
-                    children: [
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: _opening ? null : _trackOrder,
-                          icon: _opening
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.receipt_long_rounded),
-                          label: Text(l10n.trackOrder),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: _backToMenu,
-                          icon: const Icon(Icons.restaurant_menu_rounded),
-                          label: Text(l10n.backToMenu),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -262,10 +281,7 @@ class _AnimatedCheck extends StatelessWidget {
           width: 112,
           height: 112,
           child: CustomPaint(
-            painter: _CheckPainter(
-              circle: circle.value,
-              check: check.value,
-            ),
+            painter: _CheckPainter(circle: circle.value, check: check.value),
           ),
         ),
       ),
@@ -328,4 +344,90 @@ class _CheckPainter extends CustomPainter {
   @override
   bool shouldRepaint(_CheckPainter old) =>
       old.circle != circle || old.check != check;
+}
+
+/// "Ready in about 20 min" — only when the admin set a preparation time.
+class _AfterPayInfo extends StatelessWidget {
+  const _AfterPayInfo();
+
+  @override
+  Widget build(BuildContext context) {
+    final minutes = context.select<AppConfigCubit, int>(
+      (c) => c.state.prepMinutes,
+    );
+    if (minutes <= 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.schedule_rounded, size: 20, color: AppColors.accent),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              context.l10n.readyInMinutes(minutes),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "+15 points added to your balance", popping in after the check mark.
+class _EarnedPointsChip extends StatelessWidget {
+  final double total;
+  const _EarnedPointsChip({required this.total});
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<int>(
+      future: LoyaltyRules.pointsPerThousand(),
+      builder: (context, snap) {
+        final points = snap.hasData
+            ? LoyaltyRules.earned(total, snap.data!)
+            : 0;
+        if (points <= 0) return const SizedBox.shrink();
+        return TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeOutBack,
+          builder: (_, v, child) => Transform.scale(scale: v, child: child),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: AppColors.accent.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.stars_rounded,
+                  size: 18,
+                  color: AppColors.accent,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    context.l10n.earnedPointsAfterPay(points),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.accent,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }

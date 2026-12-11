@@ -1,4 +1,5 @@
 import '../widgets/announcement_banner.dart';
+import '../widgets/points_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_foodapp/presentation/cart/bloc/cart_bloc.dart';
 import 'package:flutter_foodapp/presentation/cart/bloc/cart_event.dart';
 import 'package:flutter_foodapp/presentation/cart/models/cart_item.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/animations.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/cart_fly.dart';
 import 'package:flutter_foodapp/presentation/menu/models/menu_item.dart';
 
 // BLoC المنيو
@@ -76,8 +78,18 @@ class MenuPage extends StatelessWidget {
                 'triangles-rolls': 'assets/images/mini-triangle-walnut.jpg',
                 'luxury-arabic-sweets':
                     'assets/images/luxury-arabic-sweets.jpg',
-                'drinks': 'assets/images/luxury-arabic-sweets.jpg',
               };
+              // Any category without a picked picture (e.g. one the admin just
+              // created, or drinks) shows the photo of its first item.
+              for (final c in state.categories) {
+                if (iconMap.containsKey(c.id)) continue;
+                for (final it in state.allItems) {
+                  if (it.categoryId == c.id && it.image.trim().isNotEmpty) {
+                    iconMap[c.id] = it.image;
+                    break;
+                  }
+                }
+              }
 
               if (state.loading && state.items.isEmpty) {
                 return const _MenuLoadingSliver();
@@ -110,6 +122,7 @@ class MenuPage extends StatelessWidget {
                   const SliverToBoxAdapter(child: MenuHeader()),
                   const SliverToBoxAdapter(child: SizedBox(height: 8)),
                   const SliverToBoxAdapter(child: AnnouncementBanner()),
+                  const SliverToBoxAdapter(child: PointsBanner()),
                   const SliverToBoxAdapter(child: GuestBrowseBanner()),
                   SliverToBoxAdapter(
                     child: MenuSearchBar(
@@ -197,6 +210,7 @@ class MenuPage extends StatelessWidget {
                               }
 
                               if (!context.mounted) return;
+                              CartFly.fly(context, 'menu-${item.id}', item.image);
                               context.read<CartBloc>().add(
                                 CartItemAdded(item, quantity: 1),
                               );
@@ -209,14 +223,7 @@ class MenuPage extends StatelessWidget {
                     ),
                   ),
 
-                  if (state.loading)
-                    const SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.all(16.0),
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
-                    ),
-
+                  // (Pull-to-refresh shows its own spinner at the top.)
                   const SliverToBoxAdapter(child: SizedBox(height: 24)),
                 ],
               );
@@ -243,9 +250,63 @@ class _MenuLoadingSliver extends StatelessWidget {
       ),
     );
 
+    Widget box(double w, double h, {double r = 12}) => Container(
+      width: w,
+      height: h,
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(r),
+      ),
+    );
+
+    // Same layout as the real menu (header, search, promo, categories, items)
+    // so nothing jumps when the content arrives.
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
+        SliverToBoxAdapter(
+          child: AppShimmer(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      box(44, 44, r: 22),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          bar(140, 14),
+                          const SizedBox(height: 8),
+                          bar(90, 10),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  box(double.infinity, 46),
+                  const SizedBox(height: 14),
+                  box(double.infinity, 110, r: 16),
+                  const SizedBox(height: 18),
+                  bar(90, 14),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 96,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: 5,
+                      separatorBuilder: (_, __) => const SizedBox(width: 12),
+                      itemBuilder: (_, __) => box(88, 96, r: 16),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
         SliverPadding(
           padding: const EdgeInsets.all(16),
           sliver: SliverList.builder(

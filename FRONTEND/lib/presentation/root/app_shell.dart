@@ -6,6 +6,8 @@ import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_toast.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/login_required_dialog.dart';
 
+import '../common/widgets/app_tabs.dart';
+import '../common/widgets/cart_fly.dart';
 import 'widgets/animated_bottom_bar.dart';
 import 'widgets/live_sync.dart';
 import '../menu/pages/menu_page.dart';
@@ -46,11 +48,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _pages = const [MenuPage(), CartPage(), ProfilePage()];
+    AppTabs.handler = (i) {
+      if (mounted) _handleTabTap(i);
+    };
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    AppTabs.handler = null;
     super.dispose();
   }
 
@@ -131,7 +137,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               },
               child: Scaffold(
                 body: FadeIndexedStack(index: _index, children: _pages),
-                bottomNavigationBar: Builder(
+                bottomNavigationBar: KeyedSubtree(
+                  key: CartFly.barKey,
+                  child: Builder(
                   builder: (context) {
                     final cartCount = context.select<CartBloc, int>(
                       (b) => b.state.items.fold<int>(0, (s, x) => s + x.qty),
@@ -160,6 +168,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       ],
                     );
                   },
+                ),
                 ),
               ),
             ),

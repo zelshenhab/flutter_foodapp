@@ -7,6 +7,8 @@ interface AppSettings {
   maintenanceMode: boolean; maintenanceMessage: string; announcement: string;
   supportEmail: string; supportPhone: string; restaurantEmail: string; businessHours: string;
   notifyAdmins: boolean; testMode: boolean;
+  /** Minutes shown after payment ("ready in about …"); 0 = hidden. */
+  prepMinutes: number;
 }
 interface Loyalty { pointsPerThousand: number; minRedeemPoints: number; maxRedeemPercent: number; welcomeBonus: number }
 
@@ -44,7 +46,10 @@ function AppCard() {
     if (!f) return;
     setBusy(true);
     try {
-      const r = await api.put<{ data: AppSettings }>("/admin/settings/app", f);
+      // Only send the prep time when it changed (older databases may not have it yet).
+      const { prepMinutes, ...rest } = f;
+      const body = data && prepMinutes === data.prepMinutes ? rest : f;
+      const r = await api.put<{ data: AppSettings }>("/admin/settings/app", body);
       setData(r.data);
       toast.ok(t("savedLive"));
     } catch (e) {
@@ -73,6 +78,9 @@ function AppCard() {
             <Field label={t("settings.supportEmail")}><input className="input" type="email" value={f.supportEmail} onChange={(e) => set("supportEmail", e.target.value)} /></Field>
             <Field label={t("settings.supportPhone")}><input className="input" value={f.supportPhone} onChange={(e) => set("supportPhone", e.target.value)} /></Field>
             <Field label={t("settings.hours")} full><input className="input" value={f.businessHours} onChange={(e) => set("businessHours", e.target.value)} placeholder="10:00–22:00" /></Field>
+            <Field label={t("settings.prep")} hint={t("settings.prepHint")} full>
+              <input className="input num" type="number" min={0} max={240} step={5} value={f.prepMinutes ?? 0} onChange={(e) => set("prepMinutes", Math.max(0, Math.min(240, Math.round(Number(e.target.value) || 0))))} />
+            </Field>
           </div>
           <div className="row" style={{ justifyContent: "flex-end" }}>
             {dirty && <button className="btn ghost" onClick={() => setF(data)}>{t("reset")}</button>}

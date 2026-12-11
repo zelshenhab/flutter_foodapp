@@ -10,6 +10,10 @@ class MenuState extends Equatable {
   final List<MenuItemModel> items;
   final String searchQuery;
 
+  /// Every item of the menu (all categories), for suggestions and category
+  /// pictures. [items] is what the current category/search shows.
+  final List<MenuItemModel> allItems;
+
   const MenuState({
     this.loading = false,
     this.error,
@@ -17,6 +21,7 @@ class MenuState extends Equatable {
     this.selectedCategoryId,
     this.items = const [],
     this.searchQuery = '',
+    this.allItems = const [],
   });
 
   MenuState copyWith({
@@ -26,6 +31,7 @@ class MenuState extends Equatable {
     String? selectedCategoryId,
     List<MenuItemModel>? items,
     String? searchQuery,
+    List<MenuItemModel>? allItems,
   }) {
     return MenuState(
       loading: loading ?? this.loading,
@@ -34,6 +40,7 @@ class MenuState extends Equatable {
       selectedCategoryId: selectedCategoryId ?? this.selectedCategoryId,
       items: items ?? this.items,
       searchQuery: searchQuery ?? this.searchQuery,
+      allItems: allItems ?? this.allItems,
     );
   }
 
@@ -45,5 +52,6 @@ class MenuState extends Equatable {
     selectedCategoryId,
     items,
     searchQuery,
+    allItems,
   ];
 }

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
 import '../../common/widgets/animations.dart';
+import '../../common/widgets/app_image.dart';
 import '../models/category.dart';
 
 /// Horizontal category chips.
@@ -156,12 +157,8 @@ class _CategoryChip extends StatelessWidget {
               if (iconPath != null)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.asset(
-                    iconPath!,
-                    width: 28,
-                    height: 28,
-                    fit: BoxFit.cover,
-                  ),
+                  // Asset or uploaded photo (URL) — AppImage handles both.
+                  child: AppImage(iconPath!, width: 28, height: 28),
                 )
               else
                 TweenAnimationBuilder<Color?>(
