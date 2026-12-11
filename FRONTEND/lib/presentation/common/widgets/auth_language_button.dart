@@ -107,13 +107,17 @@ class LanguageFlag extends StatelessWidget {
   Widget build(BuildContext context) {
     final emoji = emojiFor(code);
     if (emoji != null) {
+      // Emoji glyphs render smaller than their font size; scale them up so
+      // they match the Tatarstan flag visually (it stays at its own size).
       return SizedBox(
         width: size * 1.35,
         height: size,
-        child: Center(
+        child: OverflowBox(
+          maxWidth: size * 2,
+          maxHeight: size * 2,
           child: Text(
             emoji,
-            style: TextStyle(fontSize: size * 0.95, height: 1),
+            style: TextStyle(fontSize: size * 1.3, height: 1),
           ),
         ),
       );
