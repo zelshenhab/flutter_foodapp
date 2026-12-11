@@ -82,9 +82,8 @@ class _OnlinePaymentPageState extends State<OnlinePaymentPage>
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) => PaymentFailedPage(
-              reason: context.l10n.paymentRejected,
-            ),
+            builder: (_) =>
+                PaymentFailedPage(reason: context.l10n.paymentRejected),
           ),
         );
       }
@@ -117,8 +116,7 @@ class _OnlinePaymentPageState extends State<OnlinePaymentPage>
     return BlocProvider.value(
       value: _paymentBloc,
       child: BlocConsumer<PaymentBloc, PaymentState>(
-        listenWhen: (p, n) =>
-            p.step != n.step || p.paymentUrl != n.paymentUrl,
+        listenWhen: (p, n) => p.step != n.step || p.paymentUrl != n.paymentUrl,
         listener: (context, state) async {
           /// OPEN PAYMENT PAGE IN BROWSER
           if (state.step == PaymentStep.openingPayment &&
@@ -173,15 +171,14 @@ class _OnlinePaymentPageState extends State<OnlinePaymentPage>
           }
         },
         builder: (context, state) {
-          final isBusy = state.loading ||
+          final isBusy =
+              state.loading ||
               state.step == PaymentStep.creatingOrder ||
               state.step == PaymentStep.openingPayment ||
               state.step == PaymentStep.verifyingPayment;
 
           return Scaffold(
-            appBar: AppBar(
-              title: Text(l10n.onlinePayment),
-            ),
+            appBar: AppBar(title: Text(l10n.onlinePayment)),
             body: isBusy
                 ? const Center(child: CircularProgressIndicator())
                 : ListView(
@@ -217,10 +214,7 @@ class _OnlinePaymentPageState extends State<OnlinePaymentPage>
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.restaurant,
-            color: AppColors.accent,
-          ),
+          const Icon(Icons.restaurant, color: AppColors.accent),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -269,7 +263,10 @@ class _OnlinePaymentPageState extends State<OnlinePaymentPage>
   }
 
   Widget _payButton(
-      BuildContext context, AppLocalizations l10n, PaymentState state) {
+    BuildContext context,
+    AppLocalizations l10n,
+    PaymentState state,
+  ) {
     return SizedBox(
       width: double.infinity,
       height: 48,

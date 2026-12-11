@@ -810,18 +810,21 @@ class AppLocalizations {
         'tt': 'Түләү кире кагылды.',
       });
 
-  String get paymentInDevTitle => _t({
-        'ru': 'Функция оплаты ещё в разработке',
-        'en': 'Payment feature is still in development',
-        'ar': 'ميزة الدفع قيد التطوير',
-        'tt': 'Түләү функциясе әле эшләнә',
+  String get retryPayment => _t({
+        'ru': 'Попробовать снова',
+        'en': 'Try again',
+        'ar': 'جرّب تاني',
+        'tt': 'Яңадан сынап карау',
       });
 
-  String get paymentInDevBody => _t({
-        'ru': 'Скоро мы добавим онлайн-оплату. Спасибо за понимание.',
-        'en': 'Online payment will be available soon. Thank you.',
-        'ar': 'سنضيف الدفع الإلكتروني قريباً. شكراً لتفهمك.',
-        'tt': 'Тиздән онлайн түләү өстәләчәк. Аңлауыгыз өчен рәхмәт.',
+  String get paymentMoneySafe => _t({
+        'ru': 'Если деньги списались, а заказ не появился — напишите нам, '
+            'мы всё проверим и вернём средства.',
+        'en': 'If you were charged but no order appeared, message us — '
+            "we'll check and refund you.",
+        'ar': 'لو الفلوس اتخصمت والطلب ما ظهرش، ابعتلنا وهنراجع ونرجعلك فلوسك.',
+        'tt': 'Акча төшсә, ә заказ күренмәсә — языгыз, '
+            'без тикшереп акчаны кайтарырбыз.',
       });
 
   String get paymentHistory => _t({
@@ -844,6 +847,27 @@ class AppLocalizations {
         'en': 'No promos yet',
         'ar': 'لا توجد عروض بعد',
         'tt': 'Әлегә акцияләр юк',
+      });
+
+  String get noPromosSub => _t({
+        'ru': 'Загляните позже — мы скоро что-нибудь придумаем.',
+        'en': "Check back soon — we'll have something for you.",
+        'ar': 'ارجع بعدين، هيبقى فيه عروض قريب.',
+        'tt': 'Соңрак кереп карагыз — тиздән нәрсә дә булса уйлап табарбыз.',
+      });
+
+  String get usePromo => _t({
+        'ru': 'Применить',
+        'en': 'Use',
+        'ar': 'استخدم',
+        'tt': 'Куллану',
+      });
+
+  String promoAddItemsFirst(String code) => _t({
+        'ru': 'Код $code скопирован. Добавьте блюда в корзину и примените его.',
+        'en': 'Code $code copied. Add items to your cart, then apply it.',
+        'ar': 'الكود $code اتنسخ. ضيف أكل للسلة الأول وبعدين استخدمه.',
+        'tt': '$code коды күчерелде. Кәрзингә ризык өстәп, аны кулланыгыз.',
       });
 
   String get copy => _t({

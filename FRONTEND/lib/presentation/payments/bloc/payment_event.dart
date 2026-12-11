@@ -23,8 +23,13 @@ class PaymentStarted extends PaymentEvent {
   });
 
   @override
-  List<Object?> get props =>
-      [amount, currency, description, addressText, branchId];
+  List<Object?> get props => [
+    amount,
+    currency,
+    description,
+    addressText,
+    branchId,
+  ];
 }
 
 class PaymentPayPressed extends PaymentEvent {

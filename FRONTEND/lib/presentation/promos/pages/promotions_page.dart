@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
+import 'package:flutter_foodapp/presentation/cart/bloc/cart_event.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/app_tabs.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_toast.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/list_skeleton.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/status_view.dart';
 
 import '../models/promo.dart';
 import '../bloc/promos_bloc.dart';
@@ -24,26 +28,17 @@ class PromotionsPage extends StatelessWidget {
         body: BlocBuilder<PromosBloc, PromosState>(
           builder: (context, state) {
             if (state.loading && state.promos.isEmpty) {
-              return const Center(child: CircularProgressIndicator());
+              return const CardListSkeleton(count: 4);
             }
             if (state.error != null) {
-              return Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(state.error!),
-                    const SizedBox(height: 8),
-                    ElevatedButton(
-                      onPressed: () =>
-                          context.read<PromosBloc>().add(PromosStarted()),
-                      child: Text(l10n.retry),
-                    ),
-                  ],
-                ),
+              return StatusView.error(
+                message: state.error!,
+                actionLabel: l10n.retry,
+                onAction: () => context.read<PromosBloc>().add(PromosStarted()),
               );
             }
             if (state.promos.isEmpty) {
-              return Center(child: Text(l10n.noPromos));
+              return const _NoPromosView();
             }
 
             return RefreshIndicator(
@@ -81,7 +76,8 @@ class _PromoCard extends StatelessWidget {
       final until = p.validTo == null
           ? ''
           : l10n.validUntil(
-              '${p.validTo!.day}.${p.validTo!.month}.${p.validTo!.year}');
+              '${p.validTo!.day}.${p.validTo!.month}.${p.validTo!.year}',
+            );
       return '$typeText$until';
     }
 
@@ -96,8 +92,10 @@ class _PromoCard extends StatelessWidget {
           children: [
             Text(p.title, style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
-            Text(p.description,
-                style: const TextStyle(color: AppColors.textMuted)),
+            Text(
+              p.description,
+              style: const TextStyle(color: AppColors.textMuted),
+            ),
             const SizedBox(height: 8),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
@@ -110,7 +108,9 @@ class _PromoCard extends StatelessWidget {
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.surface,
                         borderRadius: BorderRadius.circular(10),
@@ -121,31 +121,119 @@ class _PromoCard extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
-                    Text(subtitle(),
-                        style: const TextStyle(color: AppColors.textMuted)),
+                    Text(
+                      subtitle(),
+                      style: const TextStyle(color: AppColors.textMuted),
+                    ),
                   ],
                 ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 0),
-                  child: OutlinedButton.icon(
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: p.code));
-                      if (context.mounted) {
-                        AppToast.success(context, l10n.codeCopied(p.code));
-                      }
-                    },
-                    icon: const Icon(Icons.copy, size: 18),
-                    label: Text(l10n.copy),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 40),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity:
-                          const VisualDensity(horizontal: -2, vertical: -2),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: l10n.copy,
+                      onPressed: () async {
+                        await Clipboard.setData(ClipboardData(text: p.code));
+                        if (context.mounted) {
+                          AppToast.success(context, l10n.codeCopied(p.code));
+                        }
+                      },
+                      icon: const Icon(
+                        Icons.copy_rounded,
+                        size: 20,
+                        color: AppColors.textMuted,
+                      ),
                     ),
-                  ),
+                    ElevatedButton.icon(
+                      onPressed: () => _usePromo(context, p.code),
+                      icon: const Icon(Icons.shopping_cart_outlined, size: 18),
+                      label: Text(l10n.usePromo),
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                  ],
                 ),
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Applies the code to the cart and opens it. With an empty cart (or as a
+/// guest) there is nothing to apply it to yet, so the code is copied instead.
+Future<void> _usePromo(BuildContext context, String code) async {
+  final l10n = context.l10n;
+  final cart = AppTabs.cart;
+  if (cart == null || cart.state.items.isEmpty) {
+    await Clipboard.setData(ClipboardData(text: code));
+    if (context.mounted) AppToast.info(context, l10n.promoAddItemsFirst(code));
+    return;
+  }
+  cart.add(CartPromoApplied(code));
+  Navigator.of(context).popUntil((r) => r.isFirst);
+  AppTabs.go(1);
+}
+
+class _NoPromosView extends StatelessWidget {
+  const _NoPromosView();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.8, end: 1),
+              duration: const Duration(milliseconds: 600),
+              curve: Curves.easeOutBack,
+              builder: (_, v, child) => Transform.scale(scale: v, child: child),
+              child: Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.accent.withValues(alpha: 0.10),
+                  border: Border.all(
+                    color: AppColors.accent.withValues(alpha: 0.30),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.local_offer_outlined,
+                  size: 54,
+                  color: AppColors.accent,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              l10n.noPromos,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.noPromosSub,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.textMuted, height: 1.4),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.of(context).popUntil((r) => r.isFirst);
+                AppTabs.go(0);
+              },
+              icon: const Icon(Icons.restaurant_menu_rounded),
+              label: Text(l10n.browseMenu),
             ),
           ],
         ),
