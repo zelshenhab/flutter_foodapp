@@ -1121,17 +1121,17 @@ class AppLocalizations {
       });
 
   String get soldOutToday => _t({
-        'ru': 'Закончилось',
-        'en': 'Sold out',
-        'ar': 'نفد اليوم',
-        'tt': 'Бетте',
+        'ru': 'Нет в наличии',
+        'en': 'Unavailable',
+        'ar': 'غير متاح',
+        'tt': 'Юк',
       });
 
   String soldOutItems(String names) => _t({
-        'ru': 'Сегодня закончилось: $names. Уберите из корзины, чтобы продолжить.',
-        'en': 'Sold out today: $names. Remove it from the cart to continue.',
-        'ar': 'نفد اليوم: $names. احذفه من السلة للمتابعة.',
-        'tt': 'Бүген бетте: $names. Дәвам итү өчен кәрзиннән алыгыз.',
+        'ru': 'Сейчас нет в наличии: $names. Уберите из корзины, чтобы продолжить.',
+        'en': 'Not available right now: $names. Remove it from the cart to continue.',
+        'ar': 'غير متاح حالياً: $names. احذفه من السلة للمتابعة.',
+        'tt': 'Хәзер юк: $names. Дәвам итү өчен кәрзиннән алыгыз.',
       });
 
   String get checkAgain => _t({
