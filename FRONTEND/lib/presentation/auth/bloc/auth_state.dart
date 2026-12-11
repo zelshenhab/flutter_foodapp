@@ -30,8 +30,7 @@ class AuthState extends Equatable {
     this.devCode,
   });
 
-  bool get hasValidEmail =>
-      email.trim().isNotEmpty && email.contains('@');
+  bool get hasValidEmail => email.trim().isNotEmpty && email.contains('@');
 
   /// Email is enough to request OTP (name is optional for returning users).
   bool get canGetCode => hasValidEmail && !loading;
@@ -66,15 +65,15 @@ class AuthState extends Equatable {
 
   @override
   List<Object?> get props => [
-        name,
-        email,
-        otp,
-        step,
-        loading,
-        error,
-        resendIn,
-        codeSent,
-        requestId,
-        devCode,
-      ];
+    name,
+    email,
+    otp,
+    step,
+    loading,
+    error,
+    resendIn,
+    codeSent,
+    requestId,
+    devCode,
+  ];
 }

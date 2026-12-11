@@ -37,6 +37,20 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
     super.on<AuthVerifyPressed>(_onVerify);
     super.on<AuthResendCode>(_onResend);
+    super.on<AuthEditEmailRequested>((e, emit) {
+      _timer?.cancel();
+      // Back to the first screen; asking for a code again then opens the
+      // code screen again (the step really changes).
+      emit(
+        state.copyWith(
+          step: AuthStep.enterInfo,
+          otp: '',
+          loading: false,
+          error: null,
+          resendIn: 0,
+        ),
+      );
+    });
 
     super.on<AuthResendTick>(_onResendTick);
     super.on<AuthLogoutRequested>(_onLogout);
@@ -76,10 +90,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       _startTimer();
     } catch (err) {
       debugPrint('❌ Request OTP error: $err');
-      emit(state.copyWith(
-        loading: false,
-        error: friendlyError(err, fallback: LocaleCubit.l10n.sendCodeFailed),
-      ));
+      emit(
+        state.copyWith(
+          loading: false,
+          error: friendlyError(err, fallback: LocaleCubit.l10n.sendCodeFailed),
+        ),
+      );
     }
   }
 
@@ -137,7 +153,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   // Verify OTP
-Future<void> _onVerify(AuthVerifyPressed e, Emitter<AuthState> emit) async {
+  Future<void> _onVerify(AuthVerifyPressed e, Emitter<AuthState> emit) async {
     if (!state.canVerify) return;
     if (state.requestId == null || state.requestId!.isEmpty) {
       emit(state.copyWith(error: LocaleCubit.l10n.noRequestId));
@@ -155,12 +171,7 @@ Future<void> _onVerify(AuthVerifyPressed e, Emitter<AuthState> emit) async {
 
       await _saveSession(res);
       _timer?.cancel();
-      emit(
-        state.copyWith(
-          loading: false,
-          step: AuthStep.success,
-        ),
-      );
+      emit(state.copyWith(loading: false, step: AuthStep.success));
     } catch (err) {
       debugPrint('❌ Verify OTP error: $err');
       emit(state.copyWith(loading: false, error: _verifyErrorMessage(err)));
@@ -237,10 +248,7 @@ Future<void> _onVerify(AuthVerifyPressed e, Emitter<AuthState> emit) async {
     dio.options.headers.remove('Authorization');
   }
 
-  Future<void> _onLogout(
-    AuthLogoutRequested e,
-    Emitter<AuthState> emit,
-  ) async {
+  Future<void> _onLogout(AuthLogoutRequested e, Emitter<AuthState> emit) async {
     try {
       const storage = FlutterSecureStorage();
       final refreshToken = await storage.read(key: 'refresh_token');

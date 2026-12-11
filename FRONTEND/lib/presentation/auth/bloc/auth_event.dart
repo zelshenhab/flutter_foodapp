@@ -16,7 +16,6 @@ class AuthNameChanged extends AuthEvent {
   List<Object?> get props => [name];
 }
 
-
 class AuthEmailChanged extends AuthEvent {
   final String email;
   const AuthEmailChanged(this.email);
@@ -24,7 +23,6 @@ class AuthEmailChanged extends AuthEvent {
   @override
   List<Object?> get props => [email];
 }
-
 
 class AuthRequestCodePressed extends AuthEvent {}
 
@@ -38,6 +36,9 @@ class AuthOtpChanged extends AuthEvent {
 class AuthVerifyPressed extends AuthEvent {}
 
 class AuthResendCode extends AuthEvent {}
+
+/// Back from the code screen to fix the email (name/email are kept).
+class AuthEditEmailRequested extends AuthEvent {}
 
 class AuthResendTick extends AuthEvent {
   const AuthResendTick();
