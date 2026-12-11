@@ -39,12 +39,14 @@ export default function Orders() {
   const [sound, setSound] = useState(() => localStorage.getItem("orders_sound") !== "off");
   const [flash, setFlash] = useState<Set<number>>(new Set());
   const q = useDebounced(search);
-  const lastMax = useRef<number | null>(null);
+  const seen = useRef<{ view: string; ids: Set<number> }>({ view: "", ids: new Set() });
 
   useEffect(() => setPage(1), [tab, q]);
 
   const { data, setData, error, loading, reload } = useAsync(
-    () => api.get<Paged<Order> & { activeCount: number }>(`/admin/orders${qs({ status: tab === "all" ? "" : tab, search: q, page, limit: 25 })}`),
+    () => api.get<Paged<Order> & { activeCount: number; unpaidCount?: number }>(
+        `/admin/orders${qs({ status: tab === "all" || tab === "unpaid" ? "" : tab, unpaid: tab === "unpaid" ? "1" : "", search: q, page, limit: 25 })}`
+      ),
     [tab, q, page],
     { poll: 10000 }
   );
@@ -53,14 +55,21 @@ export default function Orders() {
   useEffect(() => {
     if (!data) return;
     window.dispatchEvent(new CustomEvent("active-orders", { detail: data.activeCount }));
-    const max = Math.max(0, ...data.data.map((o) => o.id));
-    if (lastMax.current !== null && max > lastMax.current) {
-      const fresh = data.data.filter((o) => o.id > lastMax.current!).map((o) => o.id);
-      setFlash(new Set(fresh));
-      toast.info(t("orders.new", { n: fresh.length }));
-      if (sound) beep();
+    // Orders appear here once they're paid, which can be in any id order, so
+    // remember which ones we've already seen in this view instead of the max id.
+    const view = `${tab}|${q}|${page}`;
+    const ids = data.data.map((o) => o.id);
+    if (seen.current.view !== view) {
+      seen.current = { view, ids: new Set(ids) };
+    } else {
+      const fresh = ids.filter((id) => !seen.current.ids.has(id));
+      fresh.forEach((id) => seen.current.ids.add(id));
+      if (fresh.length && tab !== "unpaid") {
+        setFlash(new Set(fresh));
+        toast.info(t("orders.new", { n: fresh.length }));
+        if (sound) beep();
+      }
     }
-    if (lastMax.current === null || max > lastMax.current) lastMax.current = max;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
 
@@ -106,9 +115,15 @@ export default function Orders() {
       </div>
 
       <div className="row" style={{ marginBottom: 14 }}>
-        <Seg value={tab} onChange={setTab} options={[{ value: "active", label: `${t("orders.active")}${data ? ` · ${data.activeCount}` : ""}` }, { value: "all", label: t("all") }, ...STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))]} />
+        <Seg value={tab} onChange={setTab} options={[{ value: "active", label: `${t("orders.active")}${data ? ` · ${data.activeCount}` : ""}` }, { value: "all", label: t("all") }, ...STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })), { value: "unpaid", label: `${t("orders.unpaid")}${data?.unpaidCount ? ` · ${data.unpaidCount}` : ""}` }]} />
         <SearchBox value={search} onChange={setSearch} placeholder={t("orders.search")} />
       </div>
+
+      {tab === "unpaid" && (
+        <p className="muted small" style={{ margin: "-4px 0 14px", display: "flex", gap: 6, alignItems: "center" }}>
+          <Icon name="info" size={14} />{t("orders.unpaidHint")}
+        </p>
+      )}
 
       {error ? <ErrorBox error={error} onRetry={() => reload()} /> : null}
 

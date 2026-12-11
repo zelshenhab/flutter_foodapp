@@ -71,9 +71,6 @@ async function createOrder(userId, input) {
      * --------------------------------------- */
     const cartRec = await cartSvc.getCartRecord(userId);
     const cart = await cartSvc.getCart(userId);
-    console.log("USER ID:", userId);
-    console.log("CREATE ORDER INPUT:", input);
-    console.log("CART:", cart);
     if (!cart.items.length) {
         throw {
             status: 400,
@@ -151,7 +148,6 @@ async function createOrder(userId, input) {
     `)
         .eq("cartId", cartRec.id)
         .order("id", { ascending: true });
-    console.log("CART ITEMS:", cartItems);
     if (cartItemsError || !cartItems?.length) {
         console.error("❌ CART ITEMS ERROR:", cartItemsError);
         throw {
@@ -183,12 +179,14 @@ async function createOrder(userId, input) {
             message: "Failed to create order items",
         };
     }
-    console.log("ORDER ITEMS CREATED:", orderItems);
-    /* -----------------------------------------
-     * 5. CLEAR CART
-     * --------------------------------------- */
-    console.log("CLEARING CART:", cartRec.id);
-    await cartSvc.clearCart(cartRec.id);
+    /*
+     * The cart is NOT cleared here: card orders clear it only once the payment
+     * succeeds (payment.service), so a customer who closes the payment page or
+     * whose card is declined still has their cart.
+     */
+    if (input.paymentMethod === "cod") {
+        await cartSvc.clearCart(cartRec.id);
+    }
     /*
      * Do not award loyalty points here.
      *
@@ -216,7 +214,9 @@ async function listOrders(userId, opts) {
         .from("Order")
         .select("*")
         .eq("userId", userId)
-        .eq("paymentStatus", "paid")
+        // Only orders that were actually paid. The payment flow writes "Paid";
+        // older rows may have "paid". Cash orders ("unpaid") are real orders too.
+        .or("paymentStatus.in.(Paid,paid),paymentMethod.eq.cod")
         .order("createdAt", {
         ascending: false,
     })

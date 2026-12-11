@@ -32,7 +32,7 @@ export async function requestOtp(email: string) {
   const requestId = randomBytes(12).toString("hex");
   const code = Math.floor(100000 + Math.random() * 900000).toString();
 
-  console.log("Sending OTP to:", email);
+  console.log("Sending OTP");
 
   const { error } = await supabase.from("OtpRequest").insert({
     email,

@@ -48,8 +48,7 @@ export class PaymentController {
 
   static async webhook(req: Request, res: Response) {
     try {
-      console.log("====== YOOKASSA WEBHOOK ======");
-      console.log("EVENT:", req.body);
+      console.log("YooKassa webhook:", req.body?.event, req.body?.object?.id);
 
       const event = req.body;
 
