@@ -28,15 +28,18 @@ class CategoryIconStrip extends StatefulWidget {
   });
 
   /// Height of the strip (also used by the menu's loading skeleton).
-  static const height = 134.0;
+  static const height = 128.0;
 
   @override
   State<CategoryIconStrip> createState() => _CategoryIconStripState();
 }
 
 class _CategoryIconStripState extends State<CategoryIconStrip> {
-  static const _chipWidth = 96.0;
-  static const _imageSize = 58.0;
+  static const _chipWidth = 86.0;
+  static const _pad = 5.0;
+  // The photo fills the chip's width: small box, big picture.
+  static const _imageW = _chipWidth - 2 * _pad;
+  static const _imageH = 64.0;
   static const _gap = 12.0;
   static const _sidePadding = 16.0;
 
@@ -153,7 +156,7 @@ class _CategoryChip extends StatelessWidget {
           duration: Motion.normal,
           curve: Motion.curve,
           width: _CategoryIconStripState._chipWidth,
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+          padding: const EdgeInsets.all(_CategoryIconStripState._pad),
           decoration: BoxDecoration(
             color: selected
                 ? Color.alphaBlend(
@@ -172,12 +175,12 @@ class _CategoryChip extends StatelessWidget {
             children: [
               if (iconPath != null)
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(11),
                   // Asset or uploaded photo (URL) — AppImage handles both.
                   child: AppImage(
                     iconPath!,
-                    width: _CategoryIconStripState._imageSize,
-                    height: _CategoryIconStripState._imageSize,
+                    width: _CategoryIconStripState._imageW,
+                    height: _CategoryIconStripState._imageH,
                   ),
                 )
               else
@@ -188,8 +191,8 @@ class _CategoryChip extends StatelessWidget {
                   duration: Motion.normal,
                   // Same box as a photo, so all chips line up.
                   builder: (_, color, __) => SizedBox(
-                    width: _CategoryIconStripState._imageSize,
-                    height: _CategoryIconStripState._imageSize,
+                    width: _CategoryIconStripState._imageW,
+                    height: _CategoryIconStripState._imageH,
                     child: Icon(
                       icon ?? Icons.category_outlined,
                       size: 34,
@@ -197,7 +200,7 @@ class _CategoryChip extends StatelessWidget {
                     ),
                   ),
                 ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               AnimatedDefaultTextStyle(
                 duration: Motion.normal,
                 style: TextStyle(
