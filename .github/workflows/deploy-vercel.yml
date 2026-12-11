@@ -1,0 +1,58 @@
+# Deploys BACKEND and ADMIN to Vercel projects on another person's account,
+# without connecting those projects to this GitHub repo.
+#
+# Needs these repository secrets (Settings → Secrets and variables → Actions):
+#   VERCEL_TOKEN              token created by the Vercel account owner
+#   VERCEL_ORG_ID             team ID (or user ID for a personal account)
+#   VERCEL_PROJECT_ID_BACKEND project ID of the API project
+#   VERCEL_PROJECT_ID_ADMIN   project ID of the dashboard project
+# In both Vercel projects, "Root Directory" must be empty: only the
+# BACKEND / ADMIN folder is uploaded.
+name: Deploy to Vercel
+
+on:
+  push:
+    branches: [main]
+    paths: ['BACKEND/**', 'ADMIN/**', '.github/workflows/deploy-vercel.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: vercel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: BACKEND
+            project_secret: VERCEL_PROJECT_ID_BACKEND
+          - app: ADMIN
+            project_secret: VERCEL_PROJECT_ID_ADMIN
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets[matrix.project_secret] }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip if secrets are not set yet
+        id: check
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "Vercel secrets missing for ${{ matrix.app }}, skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.skip != 'true'
+        with:
+          node-version: 20
+
+      - name: Deploy ${{ matrix.app }} (production)
+        if: steps.check.outputs.skip != 'true'
+        working-directory: ${{ matrix.app }}
+        run: |
+          npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN"
