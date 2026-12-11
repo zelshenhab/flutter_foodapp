@@ -50,6 +50,7 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
           categories: catsList,
           selectedCategoryId: first,
           items: filtered,
+          allItems: _allItems,
         ),
       );
     } catch (err) {
@@ -129,6 +130,7 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
         categories: cats,
         selectedCategoryId: selected,
         items: _applyFilters(categoryId: selected, query: state.searchQuery),
+        allItems: _allItems,
       ));
     } catch (err) {
       debugPrint('Menu sync skipped: $err');
@@ -158,7 +160,7 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
 
       final filtered = _applyFilters(categoryId: id, query: state.searchQuery);
 
-      emit(state.copyWith(loading: false, items: filtered));
+      emit(state.copyWith(loading: false, items: filtered, allItems: _allItems));
     } catch (err) {
       debugPrint('❌ Menu refresh error: $err');
       emit(
@@ -178,7 +180,7 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
   List<MenuItemModel> _applyFilters({String? categoryId, String query = ''}) {
     final q = query.toLowerCase();
 
-    return _allItems.where((item) {
+    final list = _allItems.where((item) {
       final categoryMatch = categoryId == null || item.categoryId == categoryId;
 
       final name = item.name.toLowerCase();
@@ -188,5 +190,11 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
 
       return categoryMatch && searchMatch;
     }).toList();
+    // Unavailable items go to the end, so the first things a customer sees
+    // can actually be ordered. (Stable: the server's order is kept otherwise.)
+    return [
+      ...list.where((i) => !i.soldOut),
+      ...list.where((i) => i.soldOut),
+    ];
   }
 }

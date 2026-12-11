@@ -245,6 +245,8 @@ const D: Record<string, [string, string, string]> = {
   "settings.announcementHint": ["Короткая строка над меню. Пусто — не показывается.", "A short line above the menu. Empty = hidden.", "سطر قصير فوق المنيو. لو فاضي مش هيظهر."],
   "settings.supportEmail": ["E-mail поддержки", "Support email", "إيميل الدعم"],
   "settings.supportPhone": ["Телефон поддержки", "Support phone", "تليفون الدعم"],
+  "settings.prep": ["Время приготовления, мин", "Preparation time, min", "وقت التحضير بالدقايق"],
+  "settings.prepHint": ["Клиент увидит «Будет готов примерно через … мин» после оплаты. 0 — не показывать.", "After paying, the customer sees “Ready in about … min”. 0 = don't show.", "بعد الدفع العميل هيشوف «هيكون جاهز خلال حوالي … دقيقة». 0 = متظهرش."],
   "settings.hours": ["Часы работы", "Opening hours", "مواعيد العمل"],
   "settings.loyalty": ["Бонусная программа", "Loyalty program", "برنامج النقاط"],
   "loyalty.perThousand": ["Баллов за каждые 1000 ₽", "Points per 1000 ₽", "نقاط لكل ١٠٠٠ ₽"],

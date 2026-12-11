@@ -22,6 +22,9 @@ import '../widgets/payment_method_selector.dart';
 import '../widgets/summary_panel.dart';
 import '../widgets/checkout_bar.dart';
 import '../widgets/promo_field.dart';
+import '../widgets/suggestions_strip.dart';
+import '../widgets/earn_points_hint.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/app_tabs.dart';
 
 class CartPage extends StatefulWidget {
   const CartPage({super.key});
@@ -140,10 +143,12 @@ class _CartScaffold extends StatelessWidget {
                   ],
                 ),
               ),
+              SuggestionsStrip(title: l10n.youMayLike),
               const SizedBox(height: 8),
               const PromoField(),
               const LoyaltyCard(),
               const PaymentMethodSelector(),
+              const EarnPointsHint(),
               SummaryPanel(pickup: true, pickupAddress: branch.fullAddress),
               const SizedBox(height: 80),
             ],
@@ -239,9 +244,71 @@ class _EmptyCartBodyState extends State<_EmptyCartBody> {
       );
     }
 
-    return StatusView(
-      icon: Icons.shopping_cart_outlined,
-      message: l10n.cartEmpty,
+    return const _EmptyCartView();
+  }
+}
+
+/// Empty cart for a signed-in customer: a friendly picture, a way back to the
+/// menu, and popular items to add straight from here.
+class _EmptyCartView extends StatelessWidget {
+  const _EmptyCartView();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return ListView(
+      padding: const EdgeInsets.only(top: 48, bottom: 24),
+      children: [
+        Center(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.8, end: 1),
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.easeOutBack,
+            builder: (_, v, child) => Transform.scale(scale: v, child: child),
+            child: Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.accent.withValues(alpha: 0.10),
+                border: Border.all(
+                  color: AppColors.accent.withValues(alpha: 0.30),
+                ),
+              ),
+              child: const Icon(
+                Icons.shopping_bag_outlined,
+                size: 54,
+                color: AppColors.accent,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Text(
+          l10n.cartEmptyTitle,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 40),
+          child: Text(
+            l10n.cartEmptySub,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.textMuted, height: 1.4),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Center(
+          child: ElevatedButton.icon(
+            onPressed: () => AppTabs.go(0),
+            icon: const Icon(Icons.restaurant_menu_rounded),
+            label: Text(l10n.browseMenu),
+          ),
+        ),
+        const SizedBox(height: 28),
+        SuggestionsStrip(title: l10n.popularPicks, forEmptyCart: true),
+      ],
     );
   }
 }

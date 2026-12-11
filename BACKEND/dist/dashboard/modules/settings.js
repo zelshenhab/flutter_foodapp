@@ -19,6 +19,8 @@ exports.DEFAULT_APP_SETTINGS = {
     announcement: "",
     notifyAdmins: true,
     testMode: false,
+    /** Typical preparation time shown after payment; 0 = don't show a time. */
+    prepMinutes: 0,
 };
 /** admin_settings columns are lower-case (supportemail…); the API uses camelCase. */
 const col = (k) => k.toLowerCase();
@@ -52,9 +54,15 @@ exports.settingsRouter.put("/app", async (req, res) => {
         notifyAdmins: (0, util_1.bool)(b.notifyAdmins, "Notify admins"),
         testMode: (0, util_1.bool)(b.testMode, "Test mode"),
     });
-    const merged = { ...(await getAppSettings()), ...patch };
+    const prepMinutes = (0, util_1.numField)(b.prepMinutes, "Preparation time", { int: true, min: 0, max: 240 });
+    const { prepMinutes: _p, ...merged } = { ...(await getAppSettings()), ...patch };
     const row = Object.fromEntries(Object.entries(merged).map(([k, v]) => [col(k), v]));
     await (0, util_1.run)(supabase_1.supabase.from("admin_settings").upsert({ id: 1, ...row }, { onConflict: "id" }), "settings");
+    // Saved on its own: a database without this newer column (migration 003)
+    // still saves every other setting.
+    if (prepMinutes !== undefined && prepMinutes !== null) {
+        await (0, util_1.run)(supabase_1.supabase.from("admin_settings").update({ prepminutes: prepMinutes }).eq("id", 1), "settings");
+    }
     res.json({ data: await getAppSettings() });
 });
 /* ---------------- LOYALTY (LoyaltySettings, single row; lower-case columns) ---------------- */

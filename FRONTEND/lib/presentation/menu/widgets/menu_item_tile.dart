@@ -1,11 +1,14 @@
 import 'package:flutter_foodapp/presentation/common/widgets/app_image.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
 import 'package:flutter_foodapp/core/utils/money.dart';
 
 import '../../common/widgets/animations.dart';
+import '../../common/widgets/cart_fly.dart';
 import '../models/menu_item.dart';
 
 class MenuItemTile extends StatelessWidget {
@@ -68,15 +71,21 @@ class MenuItemTile extends StatelessWidget {
 
                     return Row(
                       children: [
-                        Opacity(
-                          opacity: soldOut ? 0.45 : 1,
+                        KeyedSubtree(
+                          // Start point of the "fly to cart" animation.
+                          key: CartFly.keyFor('menu-${item.id}'),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(10),
-                            child: AppImage(
-                              item.image,
-                              width: imageSize,
-                              height: imageSize,
-                            ),
+                            child: soldOut
+                                ? _UnavailableImage(
+                                    image: item.image,
+                                    size: imageSize,
+                                  )
+                                : AppImage(
+                                    item.image,
+                                    width: imageSize,
+                                    height: imageSize,
+                                  ),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -273,6 +282,38 @@ class _SoldOutBadge extends StatelessWidget {
           fontWeight: FontWeight.w700,
           color: AppColors.textMuted,
         ),
+      ),
+    );
+  }
+}
+
+/// Blurred, dimmed photo with a small "unavailable" mark on top.
+class _UnavailableImage extends StatelessWidget {
+  final String image;
+  final double size;
+  const _UnavailableImage({required this.image, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 3.5, sigmaY: 3.5),
+            child: AppImage(image, width: size, height: size),
+          ),
+          ColoredBox(color: AppColors.background.withValues(alpha: 0.45)),
+          const Center(
+            child: Icon(
+              Icons.schedule_rounded,
+              size: 22,
+              color: AppColors.text,
+            ),
+          ),
+        ],
       ),
     );
   }

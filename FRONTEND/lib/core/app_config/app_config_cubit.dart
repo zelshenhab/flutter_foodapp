@@ -22,6 +22,9 @@ class AppConfig extends Equatable {
   final String businessHours;
   final List<RestaurantBranch> branches;
 
+  /// Typical preparation time set in the dashboard; 0 = not shown.
+  final int prepMinutes;
+
   const AppConfig({
     this.maintenanceMode = false,
     this.maintenanceMessage = '',
@@ -30,6 +33,7 @@ class AppConfig extends Equatable {
     this.supportPhone = defaultSupportPhone,
     this.businessHours = '',
     this.branches = RestaurantBranch.defaults,
+    this.prepMinutes = 0,
   });
 
   factory AppConfig.fromJson(Map<String, dynamic> j) {
@@ -54,6 +58,7 @@ class AppConfig extends Equatable {
       supportPhone: s('supportPhone', defaultSupportPhone),
       businessHours: s('businessHours'),
       branches: branches.isEmpty ? RestaurantBranch.defaults : branches,
+      prepMinutes: (j['prepMinutes'] is num) ? (j['prepMinutes'] as num).toInt() : 0,
     );
   }
 
@@ -65,6 +70,7 @@ class AppConfig extends Equatable {
         'supportPhone': supportPhone,
         'businessHours': businessHours,
         'branches': branches.map((b) => b.toJson()).toList(),
+        'prepMinutes': prepMinutes,
       };
 
   @override
@@ -76,6 +82,7 @@ class AppConfig extends Equatable {
         supportPhone,
         businessHours,
         branches,
+        prepMinutes,
       ];
 }
 

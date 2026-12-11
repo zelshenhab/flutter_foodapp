@@ -131,7 +131,7 @@ void main() {
       child: MenuItemTile(item: soldOut, onAdd: () => added++),
     )));
     await t.pumpAndSettle();
-    expect(find.text('Нет в наличии'), findsOneWidget);
+    expect(find.text('Сейчас нет'), findsOneWidget);
     expect(find.byIcon(Icons.add_rounded), findsNothing);
     expect(added, 0);
   });
