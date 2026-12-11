@@ -11,6 +11,7 @@ import 'package:flutter_foodapp/presentation/common/widgets/animations.dart';
 import '../bloc/cart_bloc.dart';
 import '../bloc/cart_state.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/safe_switcher.dart';
 
 class CheckoutBar extends StatelessWidget {
   final VoidCallback onCheckout;
@@ -69,7 +70,7 @@ class CheckoutBar extends StatelessWidget {
 
                         onCheckout();
                       },
-                child: AnimatedSwitcher(
+                child: SafeSwitcher(
                   duration: Motion.normal,
                   child: vm.isLoading
                       ? const SizedBox(

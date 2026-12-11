@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../common/widgets/animations.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/safe_switcher.dart';
 
 class AnimatedNavItem {
   final IconData icon;
@@ -177,7 +178,7 @@ class _BadgedIcon extends StatelessWidget {
           scale: selected ? 1.1 : 1,
           duration: const Duration(milliseconds: 320),
           curve: Curves.easeOutBack,
-          child: AnimatedSwitcher(
+          child: SafeSwitcher(
             duration: Motion.normal,
             transitionBuilder: (child, anim) => ScaleTransition(
               scale: Tween<double>(begin: 0.7, end: 1).animate(anim),

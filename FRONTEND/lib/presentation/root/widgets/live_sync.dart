@@ -8,6 +8,7 @@ import 'package:flutter_foodapp/core/app_config/app_config_cubit.dart';
 import '../../menu/bloc/menu_bloc.dart';
 import '../../menu/bloc/menu_event.dart';
 import 'maintenance_view.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/safe_switcher.dart';
 
 /// Keeps the app in step with the admin dashboard: every [interval] while the
 /// app is open (and right when it comes back to the foreground) it re-reads
@@ -72,7 +73,7 @@ class _LiveSyncState extends State<LiveSync> with WidgetsBindingObserver {
     final message = context.select<AppConfigCubit, String>(
       (c) => c.state.maintenanceMessage,
     );
-    return AnimatedSwitcher(
+    return SafeSwitcher(
       duration: const Duration(milliseconds: 300),
       child: maintenance
           ? MaintenanceView(

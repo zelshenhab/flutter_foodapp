@@ -7,6 +7,7 @@ import 'package:flutter_foodapp/core/theme/app_colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../common/widgets/auth_language_button.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/safe_switcher.dart';
 
 /// Darker gold of the logo gradient (already used across the app).
 const _deepGold = Color.fromARGB(255, 116, 94, 20);
@@ -171,7 +172,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                 height: 52,
                 child: ElevatedButton(
                   onPressed: _next,
-                  child: AnimatedSwitcher(
+                  child: SafeSwitcher(
                     duration: const Duration(milliseconds: 220),
                     child: Row(
                       key: ValueKey(last),

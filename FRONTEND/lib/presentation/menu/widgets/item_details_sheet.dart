@@ -10,6 +10,7 @@ import 'package:flutter_foodapp/core/utils/money.dart';
 import '../../common/widgets/animations.dart';
 import '../../common/widgets/app_image.dart';
 import '../models/menu_item.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/safe_switcher.dart';
 
 /// Full view of one menu item: big photo, full description, quantity and
 /// "Add to cart · total". Returns the chosen quantity (null = closed).
@@ -410,7 +411,7 @@ class _ItemDetailsState extends State<_ItemDetails> {
                               HapticFeedback.lightImpact();
                               Navigator.pop(context, _qty);
                             },
-                            child: AnimatedSwitcher(
+                            child: SafeSwitcher(
                               duration: Motion.fast,
                               child: Text(
                                 l10n.addToCartFor(money(item.price * _qty)),
@@ -472,7 +473,7 @@ class _Stepper extends StatelessWidget {
           btn(Icons.remove_rounded, qty > 1 ? () => onChanged(qty - 1) : null),
           SizedBox(
             width: 28,
-            child: AnimatedSwitcher(
+            child: SafeSwitcher(
               duration: Motion.fast,
               transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
               child: Text(
