@@ -737,6 +737,69 @@ class AppLocalizations {
         'tt': 'Көнчыгыш татлылары · чиратсыз заказ',
       });
 
+  String get onbSkip => _t({
+        'ru': 'Пропустить',
+        'en': 'Skip',
+        'ar': 'تخطي',
+        'tt': 'Калдыру',
+      });
+
+  String get onbNext => _t({
+        'ru': 'Далее',
+        'en': 'Next',
+        'ar': 'التالي',
+        'tt': 'Алга',
+      });
+
+  String get onbStart => _t({
+        'ru': 'Начать',
+        'en': 'Get started',
+        'ar': 'يلا نبدأ',
+        'tt': 'Башлау',
+      });
+
+  String get onb1Title => _t({
+        'ru': 'Свежие сладости каждый день',
+        'en': 'Fresh sweets every day',
+        'ar': 'حلويات طازة كل يوم',
+        'tt': 'Һәр көн яңа татлылар',
+      });
+
+  String get onb1Sub => _t({
+        'ru': 'Восточные сладости ручной работы — пахлава, лукум и многое другое.',
+        'en': 'Handmade oriental sweets — baklava, Turkish delight and more.',
+        'ar': 'حلويات شرقية معمولة بإيدينا — بقلاوة وملبن وحاجات تانية كتير.',
+        'tt': 'Кул белән ясалган көнчыгыш татлылары — пахлава, лукум һәм башкалар.',
+      });
+
+  String get onb2Title => _t({
+        'ru': 'Закажите за секунды',
+        'en': 'Order in seconds',
+        'ar': 'اطلب في ثواني',
+        'tt': 'Секундлар эчендә заказ',
+      });
+
+  String get onb2Sub => _t({
+        'ru': 'Выберите сладости, оплатите онлайн и заберите в филиале — без очереди.',
+        'en': 'Pick your sweets, pay online and collect at the branch — no queue.',
+        'ar': 'اختار حلوياتك، ادفع أونلاين واستلم من الفرع من غير طابور.',
+        'tt': 'Татлыларны сайлагыз, онлайн түләгез һәм филиалдан алыгыз — чиратсыз.',
+      });
+
+  String get onb3Title => _t({
+        'ru': 'Копите баллы и экономьте',
+        'en': 'Collect points, save more',
+        'ar': 'اجمع نقاط ووفّر',
+        'tt': 'Баллар җыегыз һәм экономиягез',
+      });
+
+  String get onb3Sub => _t({
+        'ru': 'Баллы за каждый заказ и промокоды на скидки.',
+        'en': 'Points on every order, plus promo codes for discounts.',
+        'ar': 'نقاط على كل طلب، وأكواد خصم توفّر عليك.',
+        'tt': 'Һәр заказ өчен баллар һәм ташлама промокодлары.',
+      });
+
   String get haveAccountQ => _t({
         'ru': 'Уже есть аккаунт?',
         'en': 'Already have an account?',

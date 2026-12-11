@@ -25,6 +25,7 @@ import 'presentation/root/app_shell.dart';
 import 'presentation/auth/bloc/auth_bloc.dart';
 import 'presentation/auth/bloc/auth_event.dart';
 import 'presentation/auth/data/real_auth_service.dart';
+import 'package:flutter_foodapp/presentation/onboarding/pages/onboarding_page.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -92,6 +93,7 @@ class MyApp extends StatelessWidget {
           ],
           routes: {
             '/login': (_) => const LoginInfoPage(),
+            '/onboarding': (_) => const OnboardingPage(),
             '/home': (_) => const AppShell(),
           },
           theme: buildAppTheme(),
@@ -178,6 +180,13 @@ class _SplashScreenState extends State<SplashScreen> {
       if (accessToken != null && accessToken.isNotEmpty) {
         Navigator.pushReplacementNamed(context, '/home');
       } else {
+        // First launch ever → the short intro, then sign-in.
+        if (await OnboardingPage.shouldShow()) {
+          if (!mounted) return;
+          Navigator.pushReplacementNamed(context, '/onboarding');
+          return;
+        }
+        if (!mounted) return;
         // Guest mode
         Navigator.pushReplacementNamed(context, '/home');
       }

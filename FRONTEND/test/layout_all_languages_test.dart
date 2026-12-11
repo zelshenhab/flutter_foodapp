@@ -25,6 +25,7 @@ import 'package:flutter_foodapp/presentation/cart/widgets/checkout_bar.dart';
 import 'package:flutter_foodapp/presentation/menu/models/menu_item.dart';
 import 'package:flutter_foodapp/presentation/menu/widgets/closed_banner.dart';
 import 'package:flutter_foodapp/presentation/menu/widgets/menu_item_tile.dart';
+import 'package:flutter_foodapp/presentation/onboarding/pages/onboarding_page.dart';
 import 'package:flutter_foodapp/presentation/orders/models/order_item.dart';
 import 'package:flutter_foodapp/presentation/orders/models/order_model.dart';
 import 'package:flutter_foodapp/presentation/orders/widgets/order_card.dart';
@@ -135,6 +136,9 @@ final screens = <String, Widget Function()>{
     bottomNavigationBar: CheckoutBar(onCheckout: () {}),
   ),
   'chat': () => TicketChatPage(ticket: _ticket),
+  'onboarding 1': () => const OnboardingPage(),
+  'onboarding 2': () => const OnboardingPage(initialPage: 1),
+  'onboarding 3': () => const OnboardingPage(initialPage: 2),
 };
 
 /// Real fonts from the Flutter SDK, so text widths match a phone (the default
@@ -226,9 +230,11 @@ void main() {
                   BlocProvider(create: (_) => CartBloc()),
                   BlocProvider(
                     create: (_) => AuthBloc(_NoAuth())
-                      ..emit(const AuthState(
-                        email: 'alexandra.konstantinopolskaya@example.com',
-                      )),
+                      ..emit(
+                        const AuthState(
+                          email: 'alexandra.konstantinopolskaya@example.com',
+                        ),
+                      ),
                   ),
                 ],
                 child: MaterialApp(
