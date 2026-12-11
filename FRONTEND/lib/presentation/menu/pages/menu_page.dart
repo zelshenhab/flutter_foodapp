@@ -339,7 +339,7 @@ class _MenuLoadingSliver extends StatelessWidget {
                   const SizedBox(height: 18),
                   box(double.infinity, 46),
                   const SizedBox(height: 14),
-                  box(double.infinity, 110, r: 16),
+                  box(double.infinity, CategoryIconStrip.height, r: 16),
                   const SizedBox(height: 18),
                   bar(90, 14),
                   const SizedBox(height: 12),
