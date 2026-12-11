@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { api, Category, endOfToday, imageSrc, isSoldOut, MenuItem, uploadImage } from "../api";
+import { api, availability, Availability, Category, imageSrc, isSoldOut, MenuItem, soldOutUntilFor, uploadImage } from "../api";
 import { money } from "../format";
 import { useLang, useT } from "../i18n";
 import { Chip, Empty, ErrorBox, Field, Icon, Loading, Modal, SearchBox, Seg, Spinner, Toggle, useAsync, useConfirm, useToast } from "../ui";
@@ -149,7 +149,8 @@ export default function Menu() {
             <div className="items">
               {visible.map((it, i) => {
                 const src = imageSrc(it.imageUrl);
-                const soldOut = isSoldOut(it);
+                const avail = availability(it);
+                const soldOut = avail !== "yes";
                 return (
                   <div key={it.id} className={`card item-card ${it.isActive && !soldOut ? "" : "off"}`} style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
                     <div className="img" onClick={() => setEditItem(it)}>
@@ -157,7 +158,7 @@ export default function Menu() {
                       <div className="tags">
                         {it.isPopular && <Chip color="var(--accent)"><Icon name="star" size={12} />{t("menu.popular")}</Chip>}
                         {!it.isActive && <Chip color="var(--error)">{t("menu.hiddenOne")}</Chip>}
-                        {soldOut && <Chip color="var(--warning)"><Icon name="soldout" size={12} />{t("menu.soldOut")}</Chip>}
+                        {soldOut && <Chip color="var(--warning)"><Icon name="soldout" size={12} />{t(avail === "today" ? "menu.availToday" : "menu.availOff")}</Chip>}
                       </div>
                     </div>
                     <div className="body">
@@ -165,18 +166,20 @@ export default function Menu() {
                       <div className="muted small">{catName(it.categoryId)}</div>
                       <div className="price num">{money(it.basePrice, lang)}</div>
                     </div>
+                    <div className="avail" title={t("menu.availHint")}>
+                      <Seg<Availability>
+                        value={avail}
+                        onChange={(v) => v !== avail && quick(it, { soldOutUntil: soldOutUntilFor(v) })}
+                        options={[
+                          { value: "yes", label: t("menu.availYes") },
+                          { value: "today", label: t("menu.availToday") },
+                          { value: "off", label: t("menu.availOff") },
+                        ]}
+                      />
+                    </div>
                     <div className="foot">
                       <Toggle checked={it.isActive} onChange={(v) => quick(it, { isActive: v })} label={<span className="small">{t("menu.inApp")}</span>} />
                       <div style={{ flex: 1 }} />
-                      <button
-                        className="btn ghost icon sm"
-                        style={soldOut ? { color: "var(--warning)" } : undefined}
-                        title={soldOut ? t("menu.backInStock") : t("menu.soldOutHint")}
-                        aria-label={soldOut ? t("menu.backInStock") : t("menu.soldOut")}
-                        onClick={() => quick(it, { soldOutUntil: soldOut ? null : endOfToday() })}
-                      >
-                        <Icon name="soldout" size={15} />
-                      </button>
                       <button className={`btn ghost icon sm`} style={it.isPopular ? { color: "var(--accent)" } : undefined} title={t("menu.popular")} onClick={() => quick(it, { isPopular: !it.isPopular })}><Icon name="star" size={15} /></button>
                       <button className="btn ghost icon sm" onClick={() => setEditItem(it)} aria-label={t("edit")}><Icon name="edit" size={15} /></button>
                       <button className="btn ghost icon sm danger" onClick={() => removeItem(it)} aria-label={t("delete")}><Icon name="trash" size={15} /></button>

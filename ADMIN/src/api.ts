@@ -111,3 +111,16 @@ export function endOfToday(): string {
   d.setHours(23, 59, 59, 999);
   return d.toISOString();
 }
+
+/** "Not available until I turn it back on" is stored as a far-future date. */
+export const UNTIL_REENABLED = "2100-01-01T00:00:00.000Z";
+
+export type Availability = "yes" | "today" | "off";
+
+export function availability(it: { soldOutUntil?: string | null }): Availability {
+  if (!isSoldOut(it)) return "yes";
+  return new Date(it.soldOutUntil!).getFullYear() >= 2100 ? "off" : "today";
+}
+
+export const soldOutUntilFor = (a: Availability): string | null =>
+  a === "yes" ? null : a === "today" ? endOfToday() : UNTIL_REENABLED;

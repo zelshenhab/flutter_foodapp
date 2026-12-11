@@ -124,9 +124,13 @@ const D: Record<string, [string, string, string]> = {
   "menu.hidden": ["Скрытые", "Hidden", "مخفي"],
   "menu.hiddenOne": ["Скрыто", "Hidden", "مخفي"],
   "menu.inApp": ["Показывать", "Visible in app", "يظهر في التطبيق"],
-  "menu.soldOut": ["Закончилось сегодня", "Sold out today", "نفد اليوم"],
-  "menu.soldOutHint": ["Отметить «закончилось» до конца дня — клиенты увидят, но не смогут заказать", "Mark sold out until end of today — customers see it but can't order it", "علّم إنه نفد لحد آخر النهارده — العميل هيشوفه بس مش هيقدر يطلبه"],
-  "menu.backInStock": ["Снова в наличии", "Back in stock", "رجع متاح"],
+  "menu.soldOut": ["Нет в наличии", "Unavailable", "غير متاح"],
+  "menu.availYes": ["В наличии", "Available", "متاح"],
+  "menu.availToday": ["Нет сегодня", "Not today", "مش متاح النهارده"],
+  "menu.availOff": ["Нет в наличии", "Unavailable", "مش متاح"],
+  "menu.availHint": ["Клиенты видят позицию с пометкой «нет в наличии» и не могут её заказать. «Нет сегодня» само вернётся завтра.", "Customers see the item marked unavailable and can't order it. “Not today” comes back by itself tomorrow.", "العميل بيشوف الصنف ومكتوب عليه «غير متاح» ومش بيقدر يطلبه. «مش متاح النهارده» بيرجع متاح لوحده بكرة."],
+  
+  
   "menu.popular": ["Хит", "Popular", "الأكثر طلباً"],
   "menu.empty": ["Ничего не найдено", "Nothing here", "مفيش أصناف"],
   "menu.deleteItem": ["Удалить «{name}»?", "Delete “{name}”?", "حذف «{name}»؟"],
