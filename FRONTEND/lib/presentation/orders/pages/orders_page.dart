@@ -14,6 +14,7 @@ import '../models/order_model.dart';
 import '../widgets/order_card.dart';
 import 'order_details_page.dart';
 import '../../common/widgets/list_skeleton.dart';
+import '../../common/widgets/gold_refresh.dart';
 
 class OrdersPage extends StatelessWidget {
   const OrdersPage({super.key});
@@ -127,7 +128,7 @@ class _OrdersLiveBodyState extends State<_OrdersLiveBody> {
           );
         }
 
-        return RefreshIndicator(
+        return GoldRefresh(
           onRefresh: refresh,
           child: ListView.separated(
             physics: const AlwaysScrollableScrollPhysics(),

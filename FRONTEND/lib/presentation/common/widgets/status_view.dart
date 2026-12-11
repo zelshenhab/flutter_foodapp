@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import 'animations.dart';
+import 'gold_refresh.dart';
 
 /// Centered icon + message (+ optional action) used for empty and error
 /// states, so every screen shows them the same way.
@@ -90,7 +91,7 @@ class RefreshableStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
+    return GoldRefresh(
       onRefresh: onRefresh,
       child: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(

@@ -31,6 +31,7 @@ import '../widgets/category_icon_strip.dart';
 import '../models/category.dart';
 import '../widgets/menu_item_tile.dart';
 import '../widgets/item_details_sheet.dart';
+import '../../common/widgets/gold_refresh.dart';
 
 // للربط مع السلة
 
@@ -49,7 +50,7 @@ class MenuPage extends StatelessWidget {
   Widget _body(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: RefreshIndicator(
+        child: GoldRefresh(
           onRefresh: () async {
             final bloc = context.read<MenuBloc>()..add(MenuRefreshed());
             // Keep the spinner until the reload actually finishes.
@@ -219,7 +220,11 @@ class MenuPage extends StatelessWidget {
                         final menuServerId =
                             item.serverId ?? int.tryParse(item.id);
                         return FadeSlideIn(
-                          key: ValueKey('menu-${item.id}'),
+                          // Category in the key → a new category's items
+                          // come in one after another.
+                          key: ValueKey(
+                            'menu-${state.selectedCategoryId}-${item.id}',
+                          ),
                           index: i,
                           child: _CartAwareMenuTile(
                             item: item,
@@ -230,6 +235,7 @@ class MenuPage extends StatelessWidget {
                                 context,
                                 item: item,
                                 inCart: inCart,
+                                heroTag: itemHeroTag(item),
                               );
                               if (qty != null && context.mounted) {
                                 await _addToCart(context, item, qty: qty);
@@ -440,6 +446,7 @@ class _CartAwareMenuTile extends StatelessWidget {
 
     return MenuItemTile(
       item: item,
+      heroTag: itemHeroTag(item),
       onAdd: onAdd,
       onTap: () => onOpen(line?.qty ?? 0),
       quantity: line?.qty ?? 0,

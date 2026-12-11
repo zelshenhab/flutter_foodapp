@@ -24,6 +24,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../common/widgets/status_view.dart';
 import '../widgets/profile_blocks.dart';
 import '../models/user_profile.dart';
+import '../../common/widgets/gold_refresh.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -72,7 +73,7 @@ class ProfilePage extends StatelessWidget {
             avatarPath: state.avatarUrl,
           );
 
-          return RefreshIndicator(
+          return GoldRefresh(
             onRefresh: () async {
               context.read<ProfileBloc>().add(const ProfileStarted());
             },

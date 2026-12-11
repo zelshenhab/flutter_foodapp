@@ -10,6 +10,7 @@ import 'package:flutter_foodapp/presentation/common/widgets/status_view.dart';
 import '../data/support_inbox.dart';
 import '../models/support_ticket.dart';
 import 'ticket_chat_page.dart';
+import '../../common/widgets/gold_refresh.dart';
 
 String supportTopicLabel(AppLocalizations l10n, String key) {
   switch (key) {
@@ -95,7 +96,7 @@ class _MyTicketsPageState extends State<MyTicketsPage> {
         ),
       );
     } else {
-      body = RefreshIndicator(
+      body = GoldRefresh(
         onRefresh: _load,
         child: ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
