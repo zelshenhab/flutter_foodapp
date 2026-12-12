@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,7 +16,10 @@ import '../bloc/promos_bloc.dart';
 import '../bloc/promos_event.dart';
 import '../bloc/promos_state.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
+import 'package:flutter_foodapp/core/utils/date_format.dart';
 import 'package:flutter_foodapp/core/utils/money.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/animations.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/safe_switcher.dart';
 import '../../common/widgets/gold_refresh.dart';
 
 class PromotionsPage extends StatelessWidget {
@@ -49,11 +55,18 @@ class PromotionsPage extends StatelessWidget {
               onRefresh: () async {
                 context.read<PromosBloc>().add(PromosRefreshed());
               },
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                itemCount: state.promos.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 4),
-                itemBuilder: (_, i) => _PromoCard(p: state.promos[i]),
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(top: 4, bottom: 28),
+                itemCount: state.promos.length + 1,
+                itemBuilder: (_, i) {
+                  if (i == 0) return const _CopyHint();
+                  return FadeSlideIn(
+                    index: i - 1,
+                    offsetY: 22,
+                    child: _PromoCard(p: state.promos[i - 1]),
+                  );
+                },
               ),
             );
           },
@@ -63,116 +76,475 @@ class PromotionsPage extends StatelessWidget {
   }
 }
 
-class _PromoCard extends StatelessWidget {
+class _CopyHint extends StatelessWidget {
+  const _CopyHint();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.touch_app_outlined,
+            size: 16,
+            color: AppColors.textMuted,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              context.l10n.promoTapToCopy,
+              style: const TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 12.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PromoCard extends StatefulWidget {
   final Promo p;
   const _PromoCard({required this.p});
 
   @override
+  State<_PromoCard> createState() => _PromoCardState();
+}
+
+class _PromoCardState extends State<_PromoCard> {
+  bool _copied = false;
+  Timer? _reset;
+
+  @override
+  void dispose() {
+    _reset?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copy() async {
+    final l10n = context.l10n;
+    final code = widget.p.code;
+    await Clipboard.setData(ClipboardData(text: code));
+    HapticFeedback.selectionClick();
+    if (!mounted) return;
+    setState(() => _copied = true);
+    AppToast.success(context, l10n.codeCopied(code));
+    _reset?.cancel();
+    _reset = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    const color = AppColors.card;
-    const border = AppColors.border;
+    final p = widget.p;
+    final validTo = p.validTo;
+    final endsSoon =
+        validTo != null && validTo.difference(DateTime.now()).inDays < 3;
 
-    String subtitle() {
-      final typeText = p.type == PromoType.percent
-          ? '${p.amount.toStringAsFixed(0)}%'
-          : money(p.amount);
-      final until = p.validTo == null
-          ? ''
-          : l10n.validUntil(
-              '${p.validTo!.day}.${p.validTo!.month}.${p.validTo!.year}',
-            );
-      return '$typeText$until';
-    }
+    final tags = <Widget>[
+      if (endsSoon)
+        _Tag(
+          leading: const PulseDot(color: AppColors.accent, size: 7),
+          text: l10n.promoEndsSoon,
+          highlight: true,
+        )
+      else if (validTo != null)
+        _Tag(
+          leading: const Icon(
+            Icons.event_outlined,
+            size: 14,
+            color: AppColors.textMuted,
+          ),
+          text: l10n.promoUntil(formatDate(validTo)),
+        ),
+      if (p.minSubtotal > 0)
+        _Tag(
+          leading: const Icon(
+            Icons.shopping_bag_outlined,
+            size: 14,
+            color: AppColors.textMuted,
+          ),
+          text: l10n.promoMinOrder(money(p.minSubtotal)),
+        ),
+    ];
 
-    return Card(
-      color: color,
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(p.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 4),
-            Text(
-              p.description,
-              style: const TextStyle(color: AppColors.textMuted),
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.18)),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [
+            AppColors.accent.withValues(alpha: 0.10),
+            Color.alphaBlend(
+              AppColors.accent.withValues(alpha: 0.03),
+              AppColors.card,
             ),
-            const SizedBox(height: 8),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              runSpacing: 8,
+            AppColors.card,
+          ],
+          stops: const [0, 0.35, 0.75],
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
+                _DiscountBadge(p: p),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        p.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          height: 1.25,
+                        ),
                       ),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: border),
+                      if (p.description.trim().isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          p.description,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 13,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (tags.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(spacing: 6, runSpacing: 6, children: tags),
+            ],
+            const SizedBox(height: 14),
+            Container(height: 1, color: AppColors.border),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _CodeField(
+                    code: p.code,
+                    copied: _copied,
+                    onTap: _copy,
+                    tooltip: l10n.copy,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 140),
+                  child: PressableScale(
+                    child: ElevatedButton(
+                      onPressed: () => _usePromo(context, p.code),
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(0, 46),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       child: Text(
-                        p.code,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                        l10n.usePromo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                     ),
-                    Text(
-                      subtitle(),
-                      style: const TextStyle(color: AppColors.textMuted),
-                    ),
-                  ],
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      tooltip: l10n.copy,
-                      onPressed: () async {
-                        await Clipboard.setData(ClipboardData(text: p.code));
-                        if (context.mounted) {
-                          AppToast.success(context, l10n.codeCopied(p.code));
-                        }
-                      },
-                      icon: const Icon(
-                        Icons.copy_rounded,
-                        size: 20,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                    Flexible(
-                      child: ElevatedButton.icon(
-                        onPressed: () => _usePromo(context, p.code),
-                        icon: const Icon(
-                          Icons.shopping_cart_outlined,
-                          size: 18,
-                        ),
-                        label: Text(
-                          l10n.usePromo,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(0, 40),
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Gold square with the discount: the number counts up once and a soft
+/// shine passes over it when the card appears.
+class _DiscountBadge extends StatefulWidget {
+  final Promo p;
+  const _DiscountBadge({required this.p});
+
+  @override
+  State<_DiscountBadge> createState() => _DiscountBadgeState();
+}
+
+class _DiscountBadgeState extends State<_DiscountBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shine = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(milliseconds: 350), () {
+      if (mounted) _shine.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _shine.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.p;
+    final percent = p.type == PromoType.percent;
+    const size = 68.0;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      AppColors.accent,
+                      Color.lerp(AppColors.accent, AppColors.background, 0.25)!,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: p.amount),
+                        duration: const Duration(milliseconds: 1100),
+                        curve: Curves.easeOutCubic,
+                        builder: (_, v, __) => Text(
+                          percent ? '${v.round()}%' : money(v.roundToDouble()),
+                          textDirection: TextDirection.ltr,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            color: AppColors.background,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            height: 1.1,
+                          ),
+                        ),
+                      ),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        context.l10n.promoOffLabel.toUpperCase(),
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: AppColors.background.withValues(alpha: 0.75),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _shine,
+                  builder: (_, __) {
+                    final t = Curves.easeInOut.transform(_shine.value);
+                    if (t == 0 || t == 1) return const SizedBox.shrink();
+                    return Transform.translate(
+                      offset: Offset((t * 2 - 1) * size * 1.4, 0),
+                      child: Transform.rotate(
+                        angle: math.pi / 8,
+                        child: Center(
+                          child: Container(
+                            width: 18,
+                            height: size * 2,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Colors.white.withValues(alpha: 0),
+                                  Colors.white.withValues(alpha: 0.45),
+                                  Colors.white.withValues(alpha: 0),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CodeField extends StatelessWidget {
+  final String code;
+  final bool copied;
+  final VoidCallback onTap;
+  final String tooltip;
+
+  const _CodeField({
+    required this.code,
+    required this.copied,
+    required this.onTap,
+    required this.tooltip,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final edge = copied
+        ? AppColors.success.withValues(alpha: 0.6)
+        : AppColors.accent.withValues(alpha: 0.35);
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: AnimatedContainer(
+            duration: Motion.normal,
+            height: 46,
+            padding: const EdgeInsetsDirectional.only(start: 12, end: 10),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: edge),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.confirmation_number_outlined,
+                  size: 18,
+                  color: AppColors.accent,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      code,
+                      textDirection: TextDirection.ltr,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.4,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                SafeSwitcher(
+                  duration: Motion.normal,
+                  transitionBuilder: (child, a) =>
+                      ScaleTransition(scale: a, child: child),
+                  child: Icon(
+                    copied ? Icons.check_circle_rounded : Icons.copy_rounded,
+                    key: ValueKey(copied),
+                    size: 19,
+                    color: copied ? AppColors.success : AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  final Widget leading;
+  final String text;
+  final bool highlight;
+
+  const _Tag({
+    required this.leading,
+    required this.text,
+    this.highlight = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: highlight
+            ? AppColors.accent.withValues(alpha: 0.12)
+            : AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: highlight
+              ? AppColors.accent.withValues(alpha: 0.35)
+              : AppColors.border,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          leading,
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: highlight ? AppColors.accent : AppColors.textMuted,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
