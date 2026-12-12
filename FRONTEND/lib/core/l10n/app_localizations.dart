@@ -11,6 +11,7 @@ class AppLocalizations {
     Locale('en'),
     Locale('ar'),
     Locale('tt'),
+    Locale('es'),
   ];
 
   static AppLocalizations of(BuildContext context) {
@@ -31,6 +32,7 @@ class AppLocalizations {
     'en': 'Adam & Eve',
     'ar': 'آدم وحواء',
     'tt': 'Адам һәм Һава',
+    'es': 'Adam & Eve',
   });
 
   String get retry => _t({
@@ -38,24 +40,46 @@ class AppLocalizations {
     'en': 'Retry',
     'ar': 'إعادة المحاولة',
     'tt': 'Кабатлау',
+    'es': 'Reintentar',
   });
 
-  String get save =>
-      _t({'ru': 'Сохранить', 'en': 'Save', 'ar': 'حفظ', 'tt': 'Саклау'});
+  String get save => _t({
+    'ru': 'Сохранить',
+    'en': 'Save',
+    'ar': 'حفظ',
+    'tt': 'Саклау',
+    'es': 'Guardar',
+  });
 
-  String get cancel =>
-      _t({'ru': 'Отмена', 'en': 'Cancel', 'ar': 'إلغاء', 'tt': 'Баш тарту'});
+  String get cancel => _t({
+    'ru': 'Отмена',
+    'en': 'Cancel',
+    'ar': 'إلغاء',
+    'tt': 'Баш тарту',
+    'es': 'Cancelar',
+  });
 
-  String get undo =>
-      _t({'ru': 'Отменить', 'en': 'Undo', 'ar': 'تراجع', 'tt': 'Кире кайтару'});
+  String get undo => _t({
+    'ru': 'Отменить',
+    'en': 'Undo',
+    'ar': 'تراجع',
+    'tt': 'Кире кайтару',
+    'es': 'Deshacer',
+  });
 
-  String get language =>
-      _t({'ru': 'Язык', 'en': 'Language', 'ar': 'اللغة', 'tt': 'Тел'});
+  String get language => _t({
+    'ru': 'Язык',
+    'en': 'Language',
+    'ar': 'اللغة',
+    'tt': 'Тел',
+    'es': 'Idioma',
+  });
 
   String get russian => 'Русский';
   String get english => 'English';
   String get arabic => 'العربية';
   String get tatar => 'Татарча';
+  String get spanish => 'Español';
 
   String languageName(String code) {
     switch (code) {
@@ -65,20 +89,37 @@ class AppLocalizations {
         return arabic;
       case 'tt':
         return tatar;
+      case 'es':
+        return spanish;
       default:
         return russian;
     }
   }
 
   // —— Nav ——
-  String get navMenu =>
-      _t({'ru': 'Меню', 'en': 'Menu', 'ar': 'القائمة', 'tt': 'Меню'});
+  String get navMenu => _t({
+    'ru': 'Меню',
+    'en': 'Menu',
+    'ar': 'القائمة',
+    'tt': 'Меню',
+    'es': 'Menú',
+  });
 
-  String get navCart =>
-      _t({'ru': 'Корзина', 'en': 'Cart', 'ar': 'السلة', 'tt': 'Кәрзин'});
+  String get navCart => _t({
+    'ru': 'Корзина',
+    'en': 'Cart',
+    'ar': 'السلة',
+    'tt': 'Кәрзин',
+    'es': 'Carrito',
+  });
 
-  String get navProfile =>
-      _t({'ru': 'Профиль', 'en': 'Profile', 'ar': 'الملف', 'tt': 'Профиль'});
+  String get navProfile => _t({
+    'ru': 'Профиль',
+    'en': 'Profile',
+    'ar': 'الملف',
+    'tt': 'Профиль',
+    'es': 'Perfil',
+  });
 
   // —— Auth / Login ——
   String get welcome => _t({
@@ -86,6 +127,7 @@ class AppLocalizations {
     'en': 'Welcome!',
     'ar': 'مرحباً!',
     'tt': 'Рәхим итегез!',
+    'es': '¡Bienvenido!',
   });
 
   String get welcomeBack => _t({
@@ -93,6 +135,7 @@ class AppLocalizations {
     'en': 'Welcome back!',
     'ar': 'أهلاً بعودتك!',
     'tt': 'Кабат рәхим итегез!',
+    'es': '¡Bienvenido de nuevo!',
   });
 
   String get alreadyHaveAccount => _t({
@@ -100,6 +143,7 @@ class AppLocalizations {
     'en': 'Already have an account? Sign in with email',
     'ar': 'عندك حساب؟ سجّل دخول بالإيميل',
     'tt': 'Аккаунтыгыз бармы? Email белән керегез',
+    'es': '¿Ya tienes una cuenta? Inicia sesión con tu email',
   });
 
   String get createNewAccount => _t({
@@ -107,6 +151,7 @@ class AppLocalizations {
     'en': 'New here? Create an account',
     'ar': 'مستخدم جديد؟ أنشئ حساباً',
     'tt': 'Яңа кулланучы? Аккаунт булдыру',
+    'es': '¿Eres nuevo? Crea una cuenta',
   });
 
   String get signInWithEmailHint => _t({
@@ -114,16 +159,23 @@ class AppLocalizations {
     'en': 'Enter your email — we will send a sign-in code',
     'ar': 'أدخل إيميلك — سنرسل رمز الدخول',
     'tt': 'Email кертегез — керү кодын җибәрәбез',
+    'es': 'Introduce tu email: te enviaremos un código de acceso',
   });
 
-  String get name =>
-      _t({'ru': 'Имя', 'en': 'Name', 'ar': 'الاسم', 'tt': 'Исем'});
+  String get name => _t({
+    'ru': 'Имя',
+    'en': 'Name',
+    'ar': 'الاسم',
+    'tt': 'Исем',
+    'es': 'Nombre',
+  });
 
   String get email => _t({
     'ru': 'Email',
     'en': 'Email',
     'ar': 'البريد الإلكتروني',
     'tt': 'Email',
+    'es': 'Email',
   });
 
   String get getCode => _t({
@@ -131,6 +183,7 @@ class AppLocalizations {
     'en': 'Get code',
     'ar': 'الحصول على الرمز',
     'tt': 'Код алу',
+    'es': 'Obtener código',
   });
 
   String get agreeHint => _t({
@@ -138,6 +191,7 @@ class AppLocalizations {
     'en': 'To continue, please accept the documents.',
     'ar': 'للمتابعة، يرجى الموافقة على المستندات.',
     'tt': 'Дәвам итү өчен документларга ризалыгызны раслагыз.',
+    'es': 'Para continuar, acepta los documentos.',
   });
 
   String get iAccept => _t({
@@ -145,16 +199,23 @@ class AppLocalizations {
     'en': 'I accept the ',
     'ar': 'أوافق على ',
     'tt': 'Мин кабул итәм ',
+    'es': 'Acepto los ',
   });
 
-  String get andWord =>
-      _t({'ru': ' и ', 'en': ' and ', 'ar': ' و', 'tt': ' һәм '});
+  String get andWord => _t({
+    'ru': ' и ',
+    'en': ' and ',
+    'ar': ' و',
+    'tt': ' һәм ',
+    'es': ' y la ',
+  });
 
   String get termsOfUse => _t({
     'ru': 'Условия использования',
     'en': 'Terms of Use',
     'ar': 'شروط الاستخدام',
     'tt': 'Куллану шартлары',
+    'es': 'Términos de uso',
   });
 
   String get privacyPolicy => _t({
@@ -162,6 +223,7 @@ class AppLocalizations {
     'en': 'Privacy Policy',
     'ar': 'سياسة الخصوصية',
     'tt': 'Конфиденциальлек сәясәтен',
+    'es': 'Política de privacidad',
   });
 
   String get privacyPolicyTitle => _t({
@@ -169,6 +231,7 @@ class AppLocalizations {
     'en': 'Privacy Policy',
     'ar': 'سياسة الخصوصية',
     'tt': 'Конфиденциальлек сәясәте',
+    'es': 'Política de privacidad',
   });
 
   String get enterOtp => _t({
@@ -176,6 +239,7 @@ class AppLocalizations {
     'en': 'Enter verification code',
     'ar': 'أدخل رمز التحقق',
     'tt': 'Раслау кодын кертегез',
+    'es': 'Introduce el código de verificación',
   });
 
   String codeSentTo(String email) => _t({
@@ -183,16 +247,23 @@ class AppLocalizations {
     'en': 'Code sent to $email',
     'ar': 'تم إرسال الرمز إلى $email',
     'tt': 'Код $email адресына җибәрелде',
+    'es': 'Código enviado a $email',
   });
 
-  String get verify =>
-      _t({'ru': 'Подтвердить', 'en': 'Verify', 'ar': 'تأكيد', 'tt': 'Раслау'});
+  String get verify => _t({
+    'ru': 'Подтвердить',
+    'en': 'Verify',
+    'ar': 'تأكيد',
+    'tt': 'Раслау',
+    'es': 'Verificar',
+  });
 
   String get didNotGetCode => _t({
     'ru': 'Не получили код?',
     'en': "Didn't get the code?",
     'ar': 'لم يصلك الرمز؟',
     'tt': 'Код килмәдеме?',
+    'es': '¿No recibiste el código?',
   });
 
   String get resendCode => _t({
@@ -200,6 +271,7 @@ class AppLocalizations {
     'en': 'Resend',
     'ar': 'إعادة الإرسال',
     'tt': 'Кабат җибәрү',
+    'es': 'Reenviar',
   });
 
   String resendIn(int sec) => _t({
@@ -207,6 +279,7 @@ class AppLocalizations {
     'en': 'Resend in $sec sec.',
     'ar': 'إعادة الإرسال خلال $sec ث.',
     'tt': '$sec сек. соң кабат җибәрү',
+    'es': 'Reenviar en $sec s',
   });
 
   // —— Menu ——
@@ -215,6 +288,7 @@ class AppLocalizations {
     'en': 'Categories',
     'ar': 'التصنيفات',
     'tt': 'Категорияләр',
+    'es': 'Categorías',
   });
 
   String get searchHint => _t({
@@ -222,6 +296,7 @@ class AppLocalizations {
     'en': 'Search dishes or categories',
     'ar': 'ابحث عن أطباق أو تصنيفات',
     'tt': 'Ашамлыклар яки категорияләр эзләү',
+    'es': 'Buscar platos o categorías',
   });
 
   String get nothingFound => _t({
@@ -229,6 +304,7 @@ class AppLocalizations {
     'en': 'Nothing found',
     'ar': 'لا توجد نتائج',
     'tt': 'Бернәрсә дә табылмады',
+    'es': 'No se encontró nada',
   });
 
   String get menuLoadError => _t({
@@ -236,6 +312,7 @@ class AppLocalizations {
     'en': 'Failed to load menu',
     'ar': 'فشل تحميل القائمة',
     'tt': 'Менюны йөкләгәндә хата',
+    'es': 'No se pudo cargar el menú',
   });
 
   String itemUnavailable(String id) => _t({
@@ -243,6 +320,7 @@ class AppLocalizations {
     'en': 'Item unavailable for order (id: $id)',
     'ar': 'المنتج غير متاح للطلب (id: $id)',
     'tt': 'Товар заказ өчен мөмкин түгел (id: $id)',
+    'es': 'Producto no disponible para pedir (id: $id)',
   });
 
   String get promoDiscount30 => _t({
@@ -250,6 +328,7 @@ class AppLocalizations {
     'en': '30% off',
     'ar': 'خصم 30٪',
     'tt': '30% ташлама',
+    'es': '30% de descuento',
   });
 
   String get promoFirstOrder => _t({
@@ -257,6 +336,7 @@ class AppLocalizations {
     'en': 'On first order from 3000₽',
     'ar': 'على أول طلب من 3000₽',
     'tt': 'Беренче заказга 3000₽ дан',
+    'es': 'En el primer pedido desde 3000₽',
   });
 
   String get orderNow => _t({
@@ -264,6 +344,7 @@ class AppLocalizations {
     'en': 'Order',
     'ar': 'اطلب',
     'tt': 'Заказ бирергә',
+    'es': 'Pedir',
   });
 
   String get locationKazan => _t({
@@ -271,6 +352,7 @@ class AppLocalizations {
     'en': 'Kazan, Russia',
     'ar': 'قازان، روسيا',
     'tt': 'Казан, Россия',
+    'es': 'Kazán, Rusia',
   });
 
   String get selectRestaurantAddress => _t({
@@ -278,6 +360,7 @@ class AppLocalizations {
     'en': 'Restaurant address',
     'ar': 'عنوان المطعم',
     'tt': 'Ресторан адресы',
+    'es': 'Dirección del restaurante',
   });
 
   String get openInMaps => _t({
@@ -285,6 +368,7 @@ class AppLocalizations {
     'en': 'Open in maps',
     'ar': 'فتح على الخريطة',
     'tt': 'Харитада ачу',
+    'es': 'Abrir en mapas',
   });
 
   String get restaurantAddress => _t({
@@ -292,17 +376,24 @@ class AppLocalizations {
     'en': 'Restaurant address',
     'ar': 'عنوان المطعم',
     'tt': 'Ресторан адресы',
+    'es': 'Dirección del restaurante',
   });
 
   // —— Cart ——
-  String get cart =>
-      _t({'ru': 'Корзина', 'en': 'Cart', 'ar': 'السلة', 'tt': 'Кәрзин'});
+  String get cart => _t({
+    'ru': 'Корзина',
+    'en': 'Cart',
+    'ar': 'السلة',
+    'tt': 'Кәрзин',
+    'es': 'Carrito',
+  });
 
   String get cartEmpty => _t({
     'ru': 'Корзина пуста',
     'en': 'Cart is empty',
     'ar': 'السلة فارغة',
     'tt': 'Кәрзин буш',
+    'es': 'El carrito está vacío',
   });
 
   String get pickup => _t({
@@ -310,6 +401,7 @@ class AppLocalizations {
     'en': 'Pickup',
     'ar': 'استلام',
     'tt': 'Үзең алып китү',
+    'es': 'Recogida',
   });
 
   String removedItem(String name) => _t({
@@ -317,6 +409,7 @@ class AppLocalizations {
     'en': 'Removed: $name',
     'ar': 'تم الحذف: $name',
     'tt': 'Бетерелде: $name',
+    'es': 'Eliminado: $name',
   });
 
   String get enterPromo => _t({
@@ -324,16 +417,23 @@ class AppLocalizations {
     'en': 'Enter promo code',
     'ar': 'أدخل رمز الخصم',
     'tt': 'Промокодны кертегез',
+    'es': 'Introduce el código promocional',
   });
 
-  String get apply =>
-      _t({'ru': 'Применить', 'en': 'Apply', 'ar': 'تطبيق', 'tt': 'Кулланырга'});
+  String get apply => _t({
+    'ru': 'Применить',
+    'en': 'Apply',
+    'ar': 'تطبيق',
+    'tt': 'Кулланырга',
+    'es': 'Aplicar',
+  });
 
   String get payOnlineCard => _t({
     'ru': 'Оплата онлайн (банковская карта)',
     'en': 'Online payment (bank card)',
     'ar': 'دفع إلكتروني (بطاقة بنكية)',
     'tt': 'Онлайн түләү (банк картасы)',
+    'es': 'Pago online (tarjeta bancaria)',
   });
 
   String pickupAt(String address) => _t({
@@ -341,6 +441,7 @@ class AppLocalizations {
     'en': 'Pickup — $address',
     'ar': 'استلام — $address',
     'tt': 'Үзең алып китү — $address',
+    'es': 'Recogida — $address',
   });
 
   String get orderSum => _t({
@@ -348,26 +449,39 @@ class AppLocalizations {
     'en': 'Order subtotal',
     'ar': 'مجموع الطلب',
     'tt': 'Заказ суммасы',
+    'es': 'Subtotal del pedido',
   });
 
-  String get discount =>
-      _t({'ru': 'Скидка', 'en': 'Discount', 'ar': 'الخصم', 'tt': 'Ташлама'});
+  String get discount => _t({
+    'ru': 'Скидка',
+    'en': 'Discount',
+    'ar': 'الخصم',
+    'tt': 'Ташлама',
+    'es': 'Descuento',
+  });
 
   String get serviceFee => _t({
     'ru': 'Сервис',
     'en': 'Service',
     'ar': 'رسوم الخدمة',
     'tt': 'Сервис',
+    'es': 'Servicio',
   });
 
-  String get total =>
-      _t({'ru': 'Итого', 'en': 'Total', 'ar': 'الإجمالي', 'tt': 'Барлыгы'});
+  String get total => _t({
+    'ru': 'Итого',
+    'en': 'Total',
+    'ar': 'الإجمالي',
+    'tt': 'Барлыгы',
+    'es': 'Total',
+  });
 
   String get checkoutPickup => _t({
     'ru': 'Оформить самовывоз',
     'en': 'Checkout pickup',
     'ar': 'إتمام الاستلام',
     'tt': 'Үзең алып китүне рәсмиләштерү',
+    'es': 'Pedir para recoger',
   });
 
   String get checkoutOrder => _t({
@@ -375,6 +489,7 @@ class AppLocalizations {
     'en': 'Place order',
     'ar': 'تأكيد الطلب',
     'tt': 'Заказны рәсмиләштерү',
+    'es': 'Realizar pedido',
   });
 
   String get cartCheckoutDescription => _t({
@@ -382,6 +497,7 @@ class AppLocalizations {
     'en': 'Pickup: cart order',
     'ar': 'استلام: طلب من السلة',
     'tt': 'Үзең алып китү: кәрзиннән заказ',
+    'es': 'Recogida: pedido del carrito',
   });
 
   // —— Profile ——
@@ -390,6 +506,7 @@ class AppLocalizations {
     'en': 'Profile',
     'ar': 'الملف الشخصي',
     'tt': 'Профиль',
+    'es': 'Perfil',
   });
 
   String get myData => _t({
@@ -397,6 +514,7 @@ class AppLocalizations {
     'en': 'My details',
     'ar': 'بياناتي',
     'tt': 'Минем мәгълүматлар',
+    'es': 'Mis datos',
   });
 
   String nameLabel(String name) => _t({
@@ -404,6 +522,7 @@ class AppLocalizations {
     'en': 'Name: $name',
     'ar': 'الاسم: $name',
     'tt': 'Исем: $name',
+    'es': 'Nombre: $name',
   });
 
   String emailLabel(String email) => _t({
@@ -411,16 +530,23 @@ class AppLocalizations {
     'en': 'Email: $email',
     'ar': 'البريد: $email',
     'tt': 'Эл.почта: $email',
+    'es': 'Email: $email',
   });
 
-  String get edit =>
-      _t({'ru': 'Редактировать', 'en': 'Edit', 'ar': 'تعديل', 'tt': 'Үзгәртү'});
+  String get edit => _t({
+    'ru': 'Редактировать',
+    'en': 'Edit',
+    'ar': 'تعديل',
+    'tt': 'Үзгәртү',
+    'es': 'Editar',
+  });
 
   String get myOrders => _t({
     'ru': 'Мои заказы',
     'en': 'My orders',
     'ar': 'طلباتي',
     'tt': 'Минем заказлар',
+    'es': 'Mis pedidos',
   });
 
   String get viewOrders => _t({
@@ -428,6 +554,7 @@ class AppLocalizations {
     'en': 'View orders',
     'ar': 'عرض الطلبات',
     'tt': 'Заказларны карау',
+    'es': 'Ver pedidos',
   });
 
   /// Kept for compatibility; same as restaurant address title.
@@ -438,6 +565,7 @@ class AppLocalizations {
     'en': 'Settings',
     'ar': 'الإعدادات',
     'tt': 'Көйләүләр',
+    'es': 'Ajustes',
   });
 
   String get notifications => _t({
@@ -445,16 +573,23 @@ class AppLocalizations {
     'en': 'Notifications',
     'ar': 'الإشعارات',
     'tt': 'Хәбәрнамәләр',
+    'es': 'Notificaciones',
   });
 
-  String get support =>
-      _t({'ru': 'Поддержка', 'en': 'Support', 'ar': 'الدعم', 'tt': 'Ярдәм'});
+  String get support => _t({
+    'ru': 'Поддержка',
+    'en': 'Support',
+    'ar': 'الدعم',
+    'tt': 'Ярдәм',
+    'es': 'Soporte',
+  });
 
   String get contactSupport => _t({
     'ru': 'Связаться с поддержкой',
     'en': 'Contact support',
     'ar': 'التواصل مع الدعم',
     'tt': 'Ярдәм белән элемтә',
+    'es': 'Contactar con soporte',
   });
 
   String get editData => _t({
@@ -462,6 +597,7 @@ class AppLocalizations {
     'en': 'Edit details',
     'ar': 'تعديل البيانات',
     'tt': 'Мәгълүматларны үзгәртү',
+    'es': 'Editar datos',
   });
 
   String get enterName => _t({
@@ -469,6 +605,7 @@ class AppLocalizations {
     'en': 'Enter name',
     'ar': 'أدخل الاسم',
     'tt': 'Исемне кертегез',
+    'es': 'Introduce tu nombre',
   });
 
   String get fillNameEmail => _t({
@@ -476,19 +613,31 @@ class AppLocalizations {
     'en': 'Fill in name and email',
     'ar': 'أدخل الاسم والبريد',
     'tt': 'Исем һәм email тутырыгыз',
+    'es': 'Rellena el nombre y el email',
   });
 
-  String get camera =>
-      _t({'ru': 'Камера', 'en': 'Camera', 'ar': 'الكاميرا', 'tt': 'Камера'});
+  String get camera => _t({
+    'ru': 'Камера',
+    'en': 'Camera',
+    'ar': 'الكاميرا',
+    'tt': 'Камера',
+    'es': 'Cámara',
+  });
 
-  String get gallery =>
-      _t({'ru': 'Галерея', 'en': 'Gallery', 'ar': 'المعرض', 'tt': 'Галерея'});
+  String get gallery => _t({
+    'ru': 'Галерея',
+    'en': 'Gallery',
+    'ar': 'المعرض',
+    'tt': 'Галерея',
+    'es': 'Galería',
+  });
 
   String get imagePickFailed => _t({
     'ru': 'Не удалось выбрать изображение',
     'en': 'Could not select image',
     'ar': 'تعذر اختيار الصورة',
     'tt': 'Рәсемне сайлап булмады',
+    'es': 'No se pudo seleccionar la imagen',
   });
 
   String get yourBonuses => _t({
@@ -496,6 +645,7 @@ class AppLocalizations {
     'en': 'Your bonuses',
     'ar': 'بونصاتك',
     'tt': 'Сезнең бонуслар',
+    'es': 'Tus bonos',
   });
 
   String get viewPromos => _t({
@@ -503,56 +653,68 @@ class AppLocalizations {
     'en': 'View promos',
     'ar': 'عرض العروض',
     'tt': 'Акцияләрне карау',
+    'es': 'Ver promociones',
   });
 
   // —— Orders ——
   String get ordersNow => _t({
-        'ru': 'Сейчас',
-        'en': 'In progress',
-        'ar': 'دلوقتي',
-        'tt': 'Хәзер',
-      });
+    'ru': 'Сейчас',
+    'en': 'In progress',
+    'ar': 'دلوقتي',
+    'tt': 'Хәзер',
+    'es': 'En curso',
+  });
 
   String get ordersHistory => _t({
-        'ru': 'История',
-        'en': 'History',
-        'ar': 'السابقة',
-        'tt': 'Тарих',
-      });
+    'ru': 'История',
+    'en': 'History',
+    'ar': 'السابقة',
+    'tt': 'Тарих',
+    'es': 'Historial',
+  });
 
   String get noOrdersSub => _t({
-        'ru': 'Выберите сладости в меню — заказ будет готов через несколько минут, а здесь появится его история.',
-        'en': 'Pick some sweets from the menu — your order will be ready in minutes, and it will show up here.',
-        'ar': 'اختار حلوياتك من المنيو، الطلب بيجهز في دقايق، وهيظهر هنا.',
-        'tt': 'Менюдан татлылар сайлагыз — заказ берничә минутта әзер булыр, ә монда аның тарихы күренер.',
-      });
+    'ru':
+        'Выберите сладости в меню — заказ будет готов через несколько минут, а здесь появится его история.',
+    'en':
+        'Pick some sweets from the menu — your order will be ready in minutes, and it will show up here.',
+    'ar': 'اختار حلوياتك من المنيو، الطلب بيجهز في دقايق، وهيظهر هنا.',
+    'tt':
+        'Менюдан татлылар сайлагыз — заказ берничә минутта әзер булыр, ә монда аның тарихы күренер.',
+    'es':
+        'Elige unos dulces del menú: tu pedido estará listo en minutos y aparecerá aquí.',
+  });
 
   String get stepAccepted => _t({
-        'ru': 'Принят',
-        'en': 'Received',
-        'ar': 'اتستلم',
-        'tt': 'Кабул ителде',
-      });
+    'ru': 'Принят',
+    'en': 'Received',
+    'ar': 'اتستلم',
+    'tt': 'Кабул ителде',
+    'es': 'Recibido',
+  });
 
   String get stepPreparing => _t({
-        'ru': 'Готовится',
-        'en': 'Preparing',
-        'ar': 'بيتجهز',
-        'tt': 'Әзерләнә',
-      });
+    'ru': 'Готовится',
+    'en': 'Preparing',
+    'ar': 'بيتجهز',
+    'tt': 'Әзерләнә',
+    'es': 'En preparación',
+  });
 
   String get stepReady => _t({
-        'ru': 'Готов',
-        'en': 'Ready',
-        'ar': 'جاهز',
-        'tt': 'Әзер',
-      });
+    'ru': 'Готов',
+    'en': 'Ready',
+    'ar': 'جاهز',
+    'tt': 'Әзер',
+    'es': 'Listo',
+  });
 
   String get noOrdersYet => _t({
     'ru': 'У вас пока нет заказов',
     'en': 'You have no orders yet',
     'ar': 'لا توجد طلبات بعد',
     'tt': 'Әлегә заказларыгыз юк',
+    'es': 'Todavía no tienes pedidos',
   });
 
   String orderNumber(Object id) => _t({
@@ -560,6 +722,7 @@ class AppLocalizations {
     'en': 'Order #$id',
     'ar': 'طلب رقم $id',
     'tt': 'Заказ №$id',
+    'es': 'Pedido #$id',
   });
 
   String get brandPickup => _t({
@@ -567,6 +730,7 @@ class AppLocalizations {
     'en': 'Adam & Eve — Pickup',
     'ar': 'آدم وحواء — استلام',
     'tt': 'Адам һәм Һава — Үзең алып китү',
+    'es': 'Adam & Eve — Recogida',
   });
 
   String get orderComposition => _t({
@@ -574,6 +738,7 @@ class AppLocalizations {
     'en': 'Order items',
     'ar': 'محتويات الطلب',
     'tt': 'Заказ составы',
+    'es': 'Productos del pedido',
   });
 
   String get noItemsInOrder => _t({
@@ -581,6 +746,7 @@ class AppLocalizations {
     'en': 'No items in order',
     'ar': 'لا توجد منتجات في الطلب',
     'tt': 'Заказда товарлар юк',
+    'es': 'No hay productos en el pedido',
   });
 
   String get confirmPickup => _t({
@@ -588,6 +754,7 @@ class AppLocalizations {
     'en': 'Confirm pickup',
     'ar': 'تأكيد الاستلام',
     'tt': 'Алуны раслау',
+    'es': 'Confirmar recogida',
   });
 
   String get enjoyMeal => _t({
@@ -595,6 +762,7 @@ class AppLocalizations {
     'en': 'Thanks! Enjoy your meal.',
     'ar': 'شكراً! بالهناء والشفاء.',
     'tt': 'Рәхмәт! Тәмле булсын.',
+    'es': '¡Gracias! Buen provecho.',
   });
 
   String get orderReadyTitle => _t({
@@ -602,6 +770,7 @@ class AppLocalizations {
     'en': 'Order ready',
     'ar': 'الطلب جاهز',
     'tt': 'Заказ әзер',
+    'es': 'Pedido listo',
   });
 
   String orderReadyBody(Object id) => _t({
@@ -609,6 +778,7 @@ class AppLocalizations {
     'en': 'Order #$id is ready for pickup',
     'ar': 'الطلب رقم $id جاهز للاستلام',
     'tt': 'Заказ №$id алуга әзер',
+    'es': 'El pedido #$id está listo para recoger',
   });
 
   String get pickupLocation => _t({
@@ -616,6 +786,7 @@ class AppLocalizations {
     'en': 'Pickup location',
     'ar': 'مكان الاستلام',
     'tt': 'Алып китү адресы',
+    'es': 'Lugar de recogida',
   });
 
   String promoCodeLabel(String code) => _t({
@@ -623,6 +794,7 @@ class AppLocalizations {
     'en': 'Promo: $code',
     'ar': 'رمز الخصم: $code',
     'tt': 'Промокод: $code',
+    'es': 'Promo: $code',
   });
 
   String sumLabel(String value) => _t({
@@ -630,6 +802,7 @@ class AppLocalizations {
     'en': 'Subtotal: $value',
     'ar': 'المجموع: $value',
     'tt': 'Сумма: $value',
+    'es': 'Subtotal: $value',
   });
 
   String discountLabel(String value) => _t({
@@ -637,6 +810,7 @@ class AppLocalizations {
     'en': 'Discount: -$value',
     'ar': 'الخصم: -$value',
     'tt': 'Ташлама: -$value',
+    'es': 'Descuento: -$value',
   });
 
   String serviceLabel(String value) => _t({
@@ -644,6 +818,7 @@ class AppLocalizations {
     'en': 'Service: $value',
     'ar': 'الخدمة: $value',
     'tt': 'Сервис: $value',
+    'es': 'Servicio: $value',
   });
 
   String statusText(String status) {
@@ -654,6 +829,7 @@ class AppLocalizations {
           'en': 'Pending',
           'ar': 'قيد الانتظار',
           'tt': 'Көтә',
+          'es': 'Pendiente',
         });
       case 'preparing':
         return _t({
@@ -661,6 +837,7 @@ class AppLocalizations {
           'en': 'Preparing',
           'ar': 'قيد التحضير',
           'tt': 'Әзерләнә',
+          'es': 'En preparación',
         });
       case 'ready':
         return _t({
@@ -668,6 +845,7 @@ class AppLocalizations {
           'en': 'Ready for pickup',
           'ar': 'جاهز للاستلام',
           'tt': 'Тапшыруга әзер',
+          'es': 'Listo para recoger',
         });
       case 'completed':
         return _t({
@@ -675,6 +853,7 @@ class AppLocalizations {
           'en': 'Completed',
           'ar': 'مكتمل',
           'tt': 'Тәмамланган',
+          'es': 'Completado',
         });
       case 'cancelled':
         return _t({
@@ -682,6 +861,7 @@ class AppLocalizations {
           'en': 'Cancelled',
           'ar': 'ملغى',
           'tt': 'Бетерелгән',
+          'es': 'Cancelado',
         });
       default:
         return status;
@@ -694,16 +874,23 @@ class AppLocalizations {
     'en': 'Online payment',
     'ar': 'الدفع الإلكتروني',
     'tt': 'Онлайн түләү',
+    'es': 'Pago online',
   });
 
-  String get payment =>
-      _t({'ru': 'Оплата', 'en': 'Payment', 'ar': 'الدفع', 'tt': 'Түләү'});
+  String get payment => _t({
+    'ru': 'Оплата',
+    'en': 'Payment',
+    'ar': 'الدفع',
+    'tt': 'Түләү',
+    'es': 'Pago',
+  });
 
   String get amountDue => _t({
     'ru': 'К оплате',
     'en': 'Amount due',
     'ar': 'المبلغ المستحق',
     'tt': 'Түләүгә',
+    'es': 'Importe a pagar',
   });
 
   String get onlineCardHint => _t({
@@ -711,6 +898,7 @@ class AppLocalizations {
     'en': 'Online bank card payment',
     'ar': 'الدفع ببطاقة بنكية عبر الإنترنت',
     'tt': 'Банк картасы белән онлайн түләү',
+    'es': 'Pago online con tarjeta bancaria',
   });
 
   String get payOrder => _t({
@@ -718,6 +906,7 @@ class AppLocalizations {
     'en': 'Pay order',
     'ar': 'ادفع الطلب',
     'tt': 'Заказны түләү',
+    'es': 'Pagar pedido',
   });
 
   String get paymentSuccess => _t({
@@ -725,6 +914,7 @@ class AppLocalizations {
     'en': 'Payment successful',
     'ar': 'تم الدفع بنجاح',
     'tt': 'Түләү уңышлы үтте',
+    'es': 'Pago realizado',
   });
 
   String paymentSuccessDetails(Object orderId, String amount) => _t({
@@ -732,16 +922,23 @@ class AppLocalizations {
     'en': 'Order #$orderId placed.\nAmount: $amount',
     'ar': 'تم إنشاء الطلب رقم $orderId.\nالمبلغ: $amount',
     'tt': 'Заказ №$orderId рәсмиләштерелде.\nСумма: $amount',
+    'es': 'Pedido #$orderId realizado.\nImporte: $amount',
   });
 
-  String get done =>
-      _t({'ru': 'Готово', 'en': 'Done', 'ar': 'تم', 'tt': 'Әзер'});
+  String get done => _t({
+    'ru': 'Готово',
+    'en': 'Done',
+    'ar': 'تم',
+    'tt': 'Әзер',
+    'es': 'Listo',
+  });
 
   String get paymentError => _t({
     'ru': 'Ошибка оплаты',
     'en': 'Payment error',
     'ar': 'خطأ في الدفع',
     'tt': 'Түләү хатасы',
+    'es': 'Error de pago',
   });
 
   String get paymentDeclined => _t({
@@ -749,6 +946,7 @@ class AppLocalizations {
     'en': 'Payment declined',
     'ar': 'تم رفض الدفع',
     'tt': 'Түләү кире кагылды',
+    'es': 'Pago rechazado',
   });
 
   String get tryAgain => _t({
@@ -756,6 +954,7 @@ class AppLocalizations {
     'en': 'Please try again',
     'ar': 'حاول مرة أخرى',
     'tt': 'Тагын бер кат сынап карагыз',
+    'es': 'Inténtalo de nuevo',
   });
 
   String get goBack => _t({
@@ -763,6 +962,7 @@ class AppLocalizations {
     'en': 'Go back',
     'ar': 'رجوع',
     'tt': 'Кире кайту',
+    'es': 'Volver',
   });
 
   String get paymentRejected => _t({
@@ -770,251 +970,290 @@ class AppLocalizations {
     'en': 'Payment was declined.',
     'ar': 'تم رفض عملية الدفع.',
     'tt': 'Түләү кире кагылды.',
+    'es': 'El pago fue rechazado.',
   });
 
   String get authTagline => _t({
-        'ru': 'Восточные сладости · заказ без очереди',
-        'en': 'Oriental sweets · order ahead, skip the line',
-        'ar': 'حلويات شرقية · اطلب واستلم من غير طابور',
-        'tt': 'Көнчыгыш татлылары · чиратсыз заказ',
-      });
+    'ru': 'Восточные сладости · заказ без очереди',
+    'en': 'Oriental sweets · order ahead, skip the line',
+    'ar': 'حلويات شرقية · اطلب واستلم من غير طابور',
+    'tt': 'Көнчыгыш татлылары · чиратсыз заказ',
+    'es': 'Dulces orientales · pide antes y evita la cola',
+  });
 
   String get onbSkip => _t({
-        'ru': 'Пропустить',
-        'en': 'Skip',
-        'ar': 'تخطي',
-        'tt': 'Калдыру',
-      });
+    'ru': 'Пропустить',
+    'en': 'Skip',
+    'ar': 'تخطي',
+    'tt': 'Калдыру',
+    'es': 'Saltar',
+  });
 
   String get onbNext => _t({
-        'ru': 'Далее',
-        'en': 'Next',
-        'ar': 'التالي',
-        'tt': 'Алга',
-      });
+    'ru': 'Далее',
+    'en': 'Next',
+    'ar': 'التالي',
+    'tt': 'Алга',
+    'es': 'Siguiente',
+  });
 
   String get onbStart => _t({
-        'ru': 'Начать',
-        'en': 'Get started',
-        'ar': 'يلا نبدأ',
-        'tt': 'Башлау',
-      });
+    'ru': 'Начать',
+    'en': 'Get started',
+    'ar': 'يلا نبدأ',
+    'tt': 'Башлау',
+    'es': 'Empezar',
+  });
 
   String get onb1Title => _t({
-        'ru': 'Свежие сладости каждый день',
-        'en': 'Fresh sweets every day',
-        'ar': 'حلويات طازة كل يوم',
-        'tt': 'Һәр көн яңа татлылар',
-      });
+    'ru': 'Свежие сладости каждый день',
+    'en': 'Fresh sweets every day',
+    'ar': 'حلويات طازة كل يوم',
+    'tt': 'Һәр көн яңа татлылар',
+    'es': 'Dulces frescos cada día',
+  });
 
   String get onb1Sub => _t({
-        'ru': 'Восточные сладости ручной работы — пахлава, лукум и многое другое.',
-        'en': 'Handmade oriental sweets — baklava, Turkish delight and more.',
-        'ar': 'حلويات شرقية معمولة بإيدينا — بقلاوة وملبن وحاجات تانية كتير.',
-        'tt': 'Кул белән ясалган көнчыгыш татлылары — пахлава, лукум һәм башкалар.',
-      });
+    'ru': 'Восточные сладости ручной работы — пахлава, лукум и многое другое.',
+    'en': 'Handmade oriental sweets — baklava, Turkish delight and more.',
+    'ar': 'حلويات شرقية معمولة بإيدينا — بقلاوة وملبن وحاجات تانية كتير.',
+    'tt': 'Кул белән ясалган көнчыгыш татлылары — пахлава, лукум һәм башкалар.',
+    'es': 'Dulces orientales hechos a mano: baklava, delicias turcas y más.',
+  });
 
   String get onb2Title => _t({
-        'ru': 'Закажите за секунды',
-        'en': 'Order in seconds',
-        'ar': 'اطلب في ثواني',
-        'tt': 'Секундлар эчендә заказ',
-      });
+    'ru': 'Закажите за секунды',
+    'en': 'Order in seconds',
+    'ar': 'اطلب في ثواني',
+    'tt': 'Секундлар эчендә заказ',
+    'es': 'Pide en segundos',
+  });
 
   String get onb2Sub => _t({
-        'ru': 'Выберите сладости, оплатите онлайн и заберите в филиале — без очереди.',
-        'en': 'Pick your sweets, pay online and collect at the branch — no queue.',
-        'ar': 'اختار حلوياتك، ادفع أونلاين واستلم من الفرع من غير طابور.',
-        'tt': 'Татлыларны сайлагыз, онлайн түләгез һәм филиалдан алыгыз — чиратсыз.',
-      });
+    'ru':
+        'Выберите сладости, оплатите онлайн и заберите в филиале — без очереди.',
+    'en': 'Pick your sweets, pay online and collect at the branch — no queue.',
+    'ar': 'اختار حلوياتك، ادفع أونلاين واستلم من الفرع من غير طابور.',
+    'tt':
+        'Татлыларны сайлагыз, онлайн түләгез һәм филиалдан алыгыз — чиратсыз.',
+    'es':
+        'Elige tus dulces, paga online y recógelos en la sucursal, sin colas.',
+  });
 
   String get onb3Title => _t({
-        'ru': 'Копите баллы и экономьте',
-        'en': 'Collect points, save more',
-        'ar': 'اجمع نقاط ووفّر',
-        'tt': 'Баллар җыегыз һәм экономиягез',
-      });
+    'ru': 'Копите баллы и экономьте',
+    'en': 'Collect points, save more',
+    'ar': 'اجمع نقاط ووفّر',
+    'tt': 'Баллар җыегыз һәм экономиягез',
+    'es': 'Acumula puntos y ahorra más',
+  });
 
   String get onb3Sub => _t({
-        'ru': 'Баллы за каждый заказ и промокоды на скидки.',
-        'en': 'Points on every order, plus promo codes for discounts.',
-        'ar': 'نقاط على كل طلب، وأكواد خصم توفّر عليك.',
-        'tt': 'Һәр заказ өчен баллар һәм ташлама промокодлары.',
-      });
+    'ru': 'Баллы за каждый заказ и промокоды на скидки.',
+    'en': 'Points on every order, plus promo codes for discounts.',
+    'ar': 'نقاط على كل طلب، وأكواد خصم توفّر عليك.',
+    'tt': 'Һәр заказ өчен баллар һәм ташлама промокодлары.',
+    'es': 'Puntos en cada pedido y códigos promocionales con descuentos.',
+  });
 
   String get haveAccountQ => _t({
-        'ru': 'Уже есть аккаунт?',
-        'en': 'Already have an account?',
-        'ar': 'عندك حساب؟',
-        'tt': 'Аккаунтыгыз бармы?',
-      });
+    'ru': 'Уже есть аккаунт?',
+    'en': 'Already have an account?',
+    'ar': 'عندك حساب؟',
+    'tt': 'Аккаунтыгыз бармы?',
+    'es': '¿Ya tienes una cuenta?',
+  });
 
   String get signInLink => _t({
-        'ru': 'Войти',
-        'en': 'Sign in',
-        'ar': 'سجّل دخول',
-        'tt': 'Керү',
-      });
+    'ru': 'Войти',
+    'en': 'Sign in',
+    'ar': 'سجّل دخول',
+    'tt': 'Керү',
+    'es': 'Iniciar sesión',
+  });
 
   String get newHereQ => _t({
-        'ru': 'Впервые у нас?',
-        'en': 'New here?',
-        'ar': 'أول مرة؟',
-        'tt': 'Беренче тапкырмы?',
-      });
+    'ru': 'Впервые у нас?',
+    'en': 'New here?',
+    'ar': 'أول مرة؟',
+    'tt': 'Беренче тапкырмы?',
+    'es': '¿Eres nuevo?',
+  });
 
   String get createAccountLink => _t({
-        'ru': 'Создать аккаунт',
-        'en': 'Create an account',
-        'ar': 'اعمل حساب',
-        'tt': 'Аккаунт булдыру',
-      });
+    'ru': 'Создать аккаунт',
+    'en': 'Create an account',
+    'ar': 'اعمل حساب',
+    'tt': 'Аккаунт булдыру',
+    'es': 'Crear una cuenta',
+  });
 
   String get changeEmail => _t({
-        'ru': 'Изменить',
-        'en': 'Change',
-        'ar': 'تغيير',
-        'tt': 'Үзгәртү',
-      });
+    'ru': 'Изменить',
+    'en': 'Change',
+    'ar': 'تغيير',
+    'tt': 'Үзгәртү',
+    'es': 'Cambiar',
+  });
 
   String get checkSpamHint => _t({
-        'ru': 'Письмо может прийти через минуту. Проверьте папку «Спам».',
-        'en': 'The email can take a minute. Check your Spam folder too.',
-        'ar': 'الإيميل ممكن ياخد دقيقة. بص كمان في الـ Spam.',
-        'tt': 'Хат бер минуттан килергә мөмкин. «Спам» папкасын да карагыз.',
-      });
+    'ru': 'Письмо может прийти через минуту. Проверьте папку «Спам».',
+    'en': 'The email can take a minute. Check your Spam folder too.',
+    'ar': 'الإيميل ممكن ياخد دقيقة. بص كمان في الـ Spam.',
+    'tt': 'Хат бер минуттан килергә мөмкин. «Спам» папкасын да карагыз.',
+    'es': 'El email puede tardar un minuto. Revisa también la carpeta de spam.',
+  });
 
   String get pasteCode => _t({
-        'ru': 'Вставить код',
-        'en': 'Paste code',
-        'ar': 'الصق الكود',
-        'tt': 'Кодны кую',
-      });
+    'ru': 'Вставить код',
+    'en': 'Paste code',
+    'ar': 'الصق الكود',
+    'tt': 'Кодны кую',
+    'es': 'Pegar código',
+  });
 
   String get noCodeInClipboard => _t({
-        'ru': 'Скопируйте 6 цифр из письма и нажмите ещё раз.',
-        'en': 'Copy the 6 digits from the email and tap again.',
-        'ar': 'انسخ الـ 6 أرقام من الإيميل ودوس تاني.',
-        'tt': 'Хаттагы 6 санны күчереп, тагын басыгыз.',
-      });
+    'ru': 'Скопируйте 6 цифр из письма и нажмите ещё раз.',
+    'en': 'Copy the 6 digits from the email and tap again.',
+    'ar': 'انسخ الـ 6 أرقام من الإيميل ودوس تاني.',
+    'tt': 'Хаттагы 6 санны күчереп, тагын басыгыз.',
+    'es': 'Copia los 6 dígitos del email y vuelve a tocar.',
+  });
 
   String get offlineShort => _t({
-        'ru': 'Нет подключения к интернету',
-        'en': 'No internet connection',
-        'ar': 'مفيش اتصال بالإنترنت',
-        'tt': 'Интернетка тоташу юк',
-      });
+    'ru': 'Нет подключения к интернету',
+    'en': 'No internet connection',
+    'ar': 'مفيش اتصال بالإنترنت',
+    'tt': 'Интернетка тоташу юк',
+    'es': 'Sin conexión a internet',
+  });
 
   String get backOnline => _t({
-        'ru': 'Снова онлайн',
-        'en': 'Back online',
-        'ar': 'رجع الاتصال',
-        'tt': 'Яңадан онлайн',
-      });
+    'ru': 'Снова онлайн',
+    'en': 'Back online',
+    'ar': 'رجع الاتصال',
+    'tt': 'Яңадан онлайн',
+    'es': 'Conexión restablecida',
+  });
 
   String get myMessages => _t({
-        'ru': 'Мои обращения',
-        'en': 'My messages',
-        'ar': 'رسايلي',
-        'tt': 'Минем мөрәҗәгатьләрем',
-      });
+    'ru': 'Мои обращения',
+    'en': 'My messages',
+    'ar': 'رسايلي',
+    'tt': 'Минем мөрәҗәгатьләрем',
+    'es': 'Mis mensajes',
+  });
 
   String get myMessagesHint => _t({
-        'ru': 'Ответы поддержки и история переписки',
-        'en': 'Answers from support and your conversations',
-        'ar': 'ردود الدعم وكل رسايلك',
-        'tt': 'Ярдәм җаваплары һәм хат алышу',
-      });
+    'ru': 'Ответы поддержки и история переписки',
+    'en': 'Answers from support and your conversations',
+    'ar': 'ردود الدعم وكل رسايلك',
+    'tt': 'Ярдәм җаваплары һәм хат алышу',
+    'es': 'Respuestas del soporte y tus conversaciones',
+  });
 
   String get noMessagesYet => _t({
-        'ru': 'Вы ещё не писали в поддержку. Ответы появятся здесь.',
-        'en': "You haven't written to support yet. Answers will appear here.",
-        'ar': 'لسه ما بعتّش رسايل للدعم. الردود هتظهر هنا.',
-        'tt': 'Сез әле ярдәмгә язмадыгыз. Җаваплар монда күренер.',
-      });
+    'ru': 'Вы ещё не писали в поддержку. Ответы появятся здесь.',
+    'en': "You haven't written to support yet. Answers will appear here.",
+    'ar': 'لسه ما بعتّش رسايل للدعم. الردود هتظهر هنا.',
+    'tt': 'Сез әле ярдәмгә язмадыгыз. Җаваплар монда күренер.',
+    'es': 'Aún no has escrito al soporte. Las respuestas aparecerán aquí.',
+  });
 
   String get replied => _t({
-        'ru': 'Есть ответ',
-        'en': 'Answered',
-        'ar': 'تم الرد',
-        'tt': 'Җавап бар',
-      });
+    'ru': 'Есть ответ',
+    'en': 'Answered',
+    'ar': 'تم الرد',
+    'tt': 'Җавап бар',
+    'es': 'Respondido',
+  });
 
   String get awaitingReply => _t({
-        'ru': 'Ждёт ответа',
-        'en': 'Waiting for reply',
-        'ar': 'مستني رد',
-        'tt': 'Җавап көтә',
-      });
+    'ru': 'Ждёт ответа',
+    'en': 'Waiting for reply',
+    'ar': 'مستني رد',
+    'tt': 'Җавап көтә',
+    'es': 'Esperando respuesta',
+  });
 
   String get ticketClosed => _t({
-        'ru': 'Закрыто',
-        'en': 'Closed',
-        'ar': 'مقفولة',
-        'tt': 'Ябык',
-      });
+    'ru': 'Закрыто',
+    'en': 'Closed',
+    'ar': 'مقفولة',
+    'tt': 'Ябык',
+    'es': 'Cerrado',
+  });
 
   String get chatToday => _t({
-        'ru': 'Сегодня',
-        'en': 'Today',
-        'ar': 'النهارده',
-        'tt': 'Бүген',
-      });
+    'ru': 'Сегодня',
+    'en': 'Today',
+    'ar': 'النهارده',
+    'tt': 'Бүген',
+    'es': 'Hoy',
+  });
 
   String get chatYesterday => _t({
-        'ru': 'Вчера',
-        'en': 'Yesterday',
-        'ar': 'امبارح',
-        'tt': 'Кичә',
-      });
+    'ru': 'Вчера',
+    'en': 'Yesterday',
+    'ar': 'امبارح',
+    'tt': 'Кичә',
+    'es': 'Ayer',
+  });
 
   String get chatClosedHint => _t({
-        'ru': 'Обращение закрыто. Напишите — и мы откроем его снова.',
-        'en': 'This chat is closed. Write to reopen it.',
-        'ar': 'المحادثة مقفولة. ابعت رسالة وهتتفتح تاني.',
-        'tt': 'Мөрәҗәгать ябык. Языгыз — без аны яңадан ачарбыз.',
-      });
+    'ru': 'Обращение закрыто. Напишите — и мы откроем его снова.',
+    'en': 'This chat is closed. Write to reopen it.',
+    'ar': 'المحادثة مقفولة. ابعت رسالة وهتتفتح تاني.',
+    'tt': 'Мөрәҗәгать ябык. Языгыз — без аны яңадан ачарбыз.',
+    'es': 'Este chat está cerrado. Escribe para reabrirlo.',
+  });
 
   String get chatTopic => _t({
-        'ru': 'Тема',
-        'en': 'Topic',
-        'ar': 'الموضوع',
-        'tt': 'Тема',
-      });
+    'ru': 'Тема',
+    'en': 'Topic',
+    'ar': 'الموضوع',
+    'tt': 'Тема',
+    'es': 'Tema',
+  });
 
   String get supportHeroTitle => _t({
-        'ru': 'Чем можем помочь?',
-        'en': 'How can we help?',
-        'ar': 'نقدر نساعدك إزاي؟',
-        'tt': 'Ничек ярдәм итә алабыз?',
-      });
+    'ru': 'Чем можем помочь?',
+    'en': 'How can we help?',
+    'ar': 'نقدر نساعدك إزاي؟',
+    'tt': 'Ничек ярдәм итә алабыз?',
+    'es': '¿Cómo podemos ayudarte?',
+  });
 
   String get supportHeroSub => _t({
-        'ru': 'Мы на связи и ответим как можно скорее.',
-        'en': 'We are here and will reply as soon as we can.',
-        'ar': 'إحنا موجودين وهنرد عليك في أسرع وقت.',
-        'tt': 'Без элемтәдә һәм тиз арада җавап бирербез.',
-      });
+    'ru': 'Мы на связи и ответим как можно скорее.',
+    'en': 'We are here and will reply as soon as we can.',
+    'ar': 'إحنا موجودين وهنرد عليك في أسرع وقت.',
+    'tt': 'Без элемтәдә һәм тиз арада җавап бирербез.',
+    'es': 'Estamos aquí y responderemos lo antes posible.',
+  });
 
   String get supportTeam => _t({
-        'ru': 'Поддержка',
-        'en': 'Support',
-        'ar': 'الدعم',
-        'tt': 'Ярдәм',
-      });
+    'ru': 'Поддержка',
+    'en': 'Support',
+    'ar': 'الدعم',
+    'tt': 'Ярдәм',
+    'es': 'Soporte',
+  });
 
   String get typeReply => _t({
-        'ru': 'Написать ответ…',
-        'en': 'Write a reply…',
-        'ar': 'اكتب ردك…',
-        'tt': 'Җавап язу…',
-      });
+    'ru': 'Написать ответ…',
+    'en': 'Write a reply…',
+    'ar': 'اكتب ردك…',
+    'tt': 'Җавап язу…',
+    'es': 'Escribe una respuesta…',
+  });
 
   String get favorites => _t({
     'ru': 'Избранное',
     'en': 'Favorites',
     'ar': 'المفضلة',
     'tt': 'Сайланганнар',
+    'es': 'Favoritos',
   });
 
   String get noFavorites => _t({
@@ -1022,6 +1261,7 @@ class AppLocalizations {
     'en': 'Tap ♡ on the sweets you love and they will show up here.',
     'ar': 'دوس على ♡ جنب الحلويات ال بتحبها وهتلاقيها هنا.',
     'tt': 'Яраткан татлыларыгызга ♡ басыгыз — алар монда күренер.',
+    'es': 'Toca ♡ en los dulces que te gusten y aparecerán aquí.',
   });
 
   String get addToFavorites => _t({
@@ -1029,6 +1269,7 @@ class AppLocalizations {
     'en': 'Add to favorites',
     'ar': 'إضافة للمفضلة',
     'tt': 'Сайланганнарга өстәү',
+    'es': 'Añadir a favoritos',
   });
 
   String get removeFromFavorites => _t({
@@ -1036,6 +1277,7 @@ class AppLocalizations {
     'en': 'Remove from favorites',
     'ar': 'إزالة من المفضلة',
     'tt': 'Сайланганнардан алу',
+    'es': 'Quitar de favoritos',
   });
 
   String get closedNow => _t({
@@ -1043,6 +1285,7 @@ class AppLocalizations {
     'en': 'Closed right now',
     'ar': 'مقفولين دلوقتي',
     'tt': 'Хәзер ябык',
+    'es': 'Cerrado ahora',
   });
 
   String opensAtTime(String time) => _t({
@@ -1050,6 +1293,7 @@ class AppLocalizations {
     'en': 'We open at $time. You can browse the menu meanwhile.',
     'ar': 'بنفتح الساعة $time. تقدر تتفرج على المنيو دلوقتي.',
     'tt': '$time ачылабыз. Менюны хәзер үк карый аласыз.',
+    'es': 'Abrimos a las $time. Mientras tanto, puedes ver el menú.',
   });
 
   String get opensLater => _t({
@@ -1057,6 +1301,7 @@ class AppLocalizations {
     'en': "We'll open soon. You can browse the menu meanwhile.",
     'ar': 'هنفتح قريب. تقدر تتفرج على المنيو دلوقتي.',
     'tt': 'Тиздән ачылабыз. Менюны хәзер үк карый аласыз.',
+    'es': 'Abriremos pronto. Mientras tanto, puedes ver el menú.',
   });
 
   String closedCheckout(String? time) => time == null
@@ -1066,6 +1311,7 @@ class AppLocalizations {
           'en': 'Closed · opens at $time',
           'ar': 'مقفول · بنفتح $time',
           'tt': 'Ябык · $time ачылабыз',
+          'es': 'Cerrado · abre a las $time',
         });
 
   String branchClosedError(String? time) => time == null
@@ -1074,22 +1320,30 @@ class AppLocalizations {
           'en': 'This branch is closed right now.',
           'ar': 'الفرع ده مقفول دلوقتي.',
           'tt': 'Бу филиал хәзер ябык.',
+          'es': 'Esta sucursal está cerrada ahora.',
         })
       : _t({
           'ru': 'Этот филиал сейчас закрыт. Откроемся в $time.',
           'en': 'This branch is closed right now. We open at $time.',
           'ar': 'الفرع ده مقفول دلوقتي. بنفتح الساعة $time.',
           'tt': 'Бу филиал хәзер ябык. $time ачылабыз.',
+          'es': 'Esta sucursal está cerrada ahora. Abrimos a las $time.',
         });
 
-  String get closedShort =>
-      _t({'ru': 'закрыто', 'en': 'closed', 'ar': 'مقفول', 'tt': 'ябык'});
+  String get closedShort => _t({
+    'ru': 'закрыто',
+    'en': 'closed',
+    'ar': 'مقفول',
+    'tt': 'ябык',
+    'es': 'cerrado',
+  });
 
   String get retryPayment => _t({
     'ru': 'Попробовать снова',
     'en': 'Try again',
     'ar': 'جرّب تاني',
     'tt': 'Яңадан сынап карау',
+    'es': 'Intentar de nuevo',
   });
 
   String get paymentMoneySafe => _t({
@@ -1103,6 +1357,8 @@ class AppLocalizations {
     'tt':
         'Акча төшсә, ә заказ күренмәсә — языгыз, '
         'без тикшереп акчаны кайтарырбыз.',
+    'es':
+        'Si se te cobró pero no apareció el pedido, escríbenos: lo revisaremos y te devolveremos el dinero.',
   });
 
   String get paymentHistory => _t({
@@ -1110,6 +1366,7 @@ class AppLocalizations {
     'en': 'Payment history',
     'ar': 'سجل المدفوعات',
     'tt': 'Түләү тарихы',
+    'es': 'Historial de pagos',
   });
 
   // —— Promos ——
@@ -1118,6 +1375,7 @@ class AppLocalizations {
     'en': 'Promos & codes',
     'ar': 'العروض والأكواد',
     'tt': 'Акцияләр һәм промокодлар',
+    'es': 'Promociones y códigos',
   });
 
   String get noPromos => _t({
@@ -1125,6 +1383,7 @@ class AppLocalizations {
     'en': 'No promos yet',
     'ar': 'لا توجد عروض بعد',
     'tt': 'Әлегә акцияләр юк',
+    'es': 'Aún no hay promociones',
   });
 
   String get noPromosSub => _t({
@@ -1132,61 +1391,79 @@ class AppLocalizations {
     'en': "Check back soon — we'll have something for you.",
     'ar': 'ارجع بعدين، هيبقى فيه عروض قريب.',
     'tt': 'Соңрак кереп карагыз — тиздән нәрсә дә булса уйлап табарбыз.',
+    'es': 'Vuelve pronto: tendremos algo para ti.',
   });
 
   String get promoOffLabel => _t({
-        'ru': 'скидка',
-        'en': 'off',
-        'ar': 'خصم',
-        'tt': 'ташлама',
-      });
+    'ru': 'скидка',
+    'en': 'off',
+    'ar': 'خصم',
+    'tt': 'ташлама',
+    'es': 'dto.',
+  });
 
   String get promoEndsSoon => _t({
-        'ru': 'Скоро закончится',
-        'en': 'Ends soon',
-        'ar': 'قرّب يخلص',
-        'tt': 'Тиздән бетә',
-      });
+    'ru': 'Скоро закончится',
+    'en': 'Ends soon',
+    'ar': 'قرّب يخلص',
+    'tt': 'Тиздән бетә',
+    'es': 'Termina pronto',
+  });
 
   String get promoTapToCopy => _t({
-        'ru': 'Нажмите на код, чтобы скопировать',
-        'en': 'Tap a code to copy it',
-        'ar': 'دوس على الكود عشان تنسخه',
-        'tt': 'Күчерү өчен кодка басыгыз',
-      });
+    'ru': 'Нажмите на код, чтобы скопировать',
+    'en': 'Tap a code to copy it',
+    'ar': 'دوس على الكود عشان تنسخه',
+    'tt': 'Күчерү өчен кодка басыгыз',
+    'es': 'Toca un código para copiarlo',
+  });
 
   String promoMinOrder(String amount) => _t({
-        'ru': 'Заказ от $amount',
-        'en': 'Orders from $amount',
-        'ar': 'لطلب من $amount',
-        'tt': '$amount дан заказ',
-      });
+    'ru': 'Заказ от $amount',
+    'en': 'Orders from $amount',
+    'ar': 'لطلب من $amount',
+    'tt': '$amount дан заказ',
+    'es': 'Pedidos desde $amount',
+  });
 
   String promoUntil(String date) => _t({
-        'ru': 'До $date',
-        'en': 'Until $date',
-        'ar': 'لحد $date',
-        'tt': '$date га кадәр',
-      });
+    'ru': 'До $date',
+    'en': 'Until $date',
+    'ar': 'لحد $date',
+    'tt': '$date га кадәр',
+    'es': 'Hasta el $date',
+  });
 
-  String get usePromo =>
-      _t({'ru': 'Применить', 'en': 'Use', 'ar': 'استخدم', 'tt': 'Куллану'});
+  String get usePromo => _t({
+    'ru': 'Применить',
+    'en': 'Use',
+    'ar': 'استخدم',
+    'tt': 'Куллану',
+    'es': 'Usar',
+  });
 
   String promoAddItemsFirst(String code) => _t({
     'ru': 'Код $code скопирован. Добавьте блюда в корзину и примените его.',
     'en': 'Code $code copied. Add items to your cart, then apply it.',
     'ar': 'الكود $code اتنسخ. ضيف أكل للسلة الأول وبعدين استخدمه.',
     'tt': '$code коды күчерелде. Кәрзингә ризык өстәп, аны кулланыгыз.',
+    'es': 'Código $code copiado. Añade productos al carrito y luego aplícalo.',
   });
 
-  String get copy =>
-      _t({'ru': 'Копировать', 'en': 'Copy', 'ar': 'نسخ', 'tt': 'Күчереп алу'});
+  String get copy => _t({
+    'ru': 'Копировать',
+    'en': 'Copy',
+    'ar': 'نسخ',
+    'tt': 'Күчереп алу',
+    'es': 'Copiar',
+  });
 
   String codeCopied(String code) => _t({
     'ru': 'Код $code скопирован',
     'en': 'Code $code copied',
     'ar': 'تم نسخ الرمز $code',
     'tt': '$code коды күчереп алынды',
+    'es': 'Código $code copiado',
   });
 
   String validUntil(String date) => _t({
@@ -1194,6 +1471,7 @@ class AppLocalizations {
     'en': ' · until $date',
     'ar': ' · حتى $date',
     'tt': ' · $date га кадәр',
+    'es': ' · hasta el $date',
   });
 
   // —— Support ——
@@ -1202,16 +1480,23 @@ class AppLocalizations {
     'en': 'Contact us',
     'ar': 'تواصل معنا',
     'tt': 'Безнең белән элемтә',
+    'es': 'Contáctanos',
   });
 
-  String get callUs =>
-      _t({'ru': 'Позвонить', 'en': 'Call', 'ar': 'اتصال', 'tt': 'Шалтырату'});
+  String get callUs => _t({
+    'ru': 'Позвонить',
+    'en': 'Call',
+    'ar': 'اتصال',
+    'tt': 'Шалтырату',
+    'es': 'Llamar',
+  });
 
   String get whatsappHello => _t({
     'ru': 'Здравствуйте!',
     'en': 'Hello!',
     'ar': 'مرحباً!',
     'tt': 'Исәнмесез!',
+    'es': '¡Hola!',
   });
 
   String get faq => _t({
@@ -1219,6 +1504,7 @@ class AppLocalizations {
     'en': 'FAQ',
     'ar': 'الأسئلة الشائعة',
     'tt': 'Еш бирелә торган сораулар',
+    'es': 'Preguntas frecuentes',
   });
 
   String get writeToSupport => _t({
@@ -1226,16 +1512,23 @@ class AppLocalizations {
     'en': 'Write to support',
     'ar': 'راسل الدعم',
     'tt': 'Ярдәмгә язу',
+    'es': 'Escribir al soporte',
   });
 
-  String get topic =>
-      _t({'ru': 'Тема', 'en': 'Topic', 'ar': 'الموضوع', 'tt': 'Тема'});
+  String get topic => _t({
+    'ru': 'Тема',
+    'en': 'Topic',
+    'ar': 'الموضوع',
+    'tt': 'Тема',
+    'es': 'Tema',
+  });
 
   String get orderNumberOptional => _t({
     'ru': 'Номер заказа (необязательно)',
     'en': 'Order number (optional)',
     'ar': 'رقم الطلب (اختياري)',
     'tt': 'Заказ номеры (мәҗбүри түгел)',
+    'es': 'Número de pedido (opcional)',
   });
 
   String get orderNumberHint => _t({
@@ -1243,26 +1536,39 @@ class AppLocalizations {
     'en': 'e.g. 1027',
     'ar': 'مثال: 1027',
     'tt': 'Мәсәлән: 1027',
+    'es': 'p. ej., 1027',
   });
 
-  String get message =>
-      _t({'ru': 'Сообщение', 'en': 'Message', 'ar': 'الرسالة', 'tt': 'Хәбәр'});
+  String get message => _t({
+    'ru': 'Сообщение',
+    'en': 'Message',
+    'ar': 'الرسالة',
+    'tt': 'Хәбәр',
+    'es': 'Mensaje',
+  });
 
   String get describeProblem => _t({
     'ru': 'Опишите проблему...',
     'en': 'Describe the issue...',
     'ar': 'صف المشكلة...',
     'tt': 'Проблеманы тасвирлагыз...',
+    'es': 'Describe el problema...',
   });
 
-  String get send =>
-      _t({'ru': 'Отправить', 'en': 'Send', 'ar': 'إرسال', 'tt': 'Җибәрү'});
+  String get send => _t({
+    'ru': 'Отправить',
+    'en': 'Send',
+    'ar': 'إرسال',
+    'tt': 'Җибәрү',
+    'es': 'Enviar',
+  });
 
   String get topicOrderIssue => _t({
     'ru': 'Проблема с заказом',
     'en': 'Order issue',
     'ar': 'مشكلة في الطلب',
     'tt': 'Заказ белән проблема',
+    'es': 'Problema con el pedido',
   });
 
   String get topicRefund => _t({
@@ -1270,6 +1576,7 @@ class AppLocalizations {
     'en': 'Refund / compensation',
     'ar': 'استرجاع / تعويض',
     'tt': 'Кире кайтару/компенсация',
+    'es': 'Reembolso / compensación',
   });
 
   String get topicPayment => _t({
@@ -1277,10 +1584,16 @@ class AppLocalizations {
     'en': 'Payment issue',
     'ar': 'مشكلة في الدفع',
     'tt': 'Түләү белән проблема',
+    'es': 'Problema con el pago',
   });
 
-  String get topicOther =>
-      _t({'ru': 'Другое', 'en': 'Other', 'ar': 'أخرى', 'tt': 'Башка'});
+  String get topicOther => _t({
+    'ru': 'Другое',
+    'en': 'Other',
+    'ar': 'أخرى',
+    'tt': 'Башка',
+    'es': 'Otro',
+  });
 
   List<String> get supportTopics => [
     topicOrderIssue,
@@ -1294,6 +1607,7 @@ class AppLocalizations {
     'en': 'Request sent • #$id',
     'ar': 'تم إرسال الطلب • رقم $id',
     'tt': 'Гариза җибәрелде • №$id',
+    'es': 'Solicitud enviada • #$id',
   });
 
   String get ticketSendFailed => _t({
@@ -1301,6 +1615,7 @@ class AppLocalizations {
     'en': 'Failed to send request',
     'ar': 'تعذر إرسال الطلب',
     'tt': 'Гаризаны җибәреп булмады',
+    'es': 'No se pudo enviar la solicitud',
   });
 
   String get faqChangeOrderQ => _t({
@@ -1308,6 +1623,7 @@ class AppLocalizations {
     'en': 'How do I change or cancel an order?',
     'ar': 'كيف أعدّل أو ألغي طلباً؟',
     'tt': 'Заказны ничек үзгәртергә яки бетерергә?',
+    'es': '¿Cómo cambio o cancelo un pedido?',
   });
 
   String get faqChangeOrderA => _t({
@@ -1319,6 +1635,8 @@ class AppLocalizations {
         'راسل الدعم برقم الطلب طالما الحالة «قيد الانتظار» أو «قيد التحضير». بعد «جاهز» لا يمكن تعديل الطلب.',
     'tt':
         'Статус «көтә» яки «әзерләнә» вакытта заказ номеры белән ярдәмгә языгыз. «Әзер» булгач үзгәртеп булмый.',
+    'es':
+        'Escribe al soporte con tu número de pedido mientras el estado sea Pendiente o En preparación. Cuando esté Listo, el pedido ya no se puede cambiar.',
   });
 
   String get faqPaymentQ => _t({
@@ -1326,6 +1644,7 @@ class AppLocalizations {
     'en': 'What payment methods are available?',
     'ar': 'ما طرق الدفع المتاحة؟',
     'tt': 'Нининди түләү ысуллары бар?',
+    'es': '¿Qué métodos de pago hay?',
   });
 
   String get faqPaymentA => _t({
@@ -1337,6 +1656,8 @@ class AppLocalizations {
         'الدفع أونلاين ببطاقة بنكية داخل التطبيق. بعد نجاح الدفع يذهب الطلب للمطبخ.',
     'tt':
         'Кушымтада банк картасы белән онлайн түләү. Түләү уңышлы булса, заказ кухняга китә.',
+    'es':
+        'Paga online con tarjeta bancaria en la app. Tras el pago, tu pedido pasa a la cocina.',
   });
 
   String get faqDeliveryQ => _t({
@@ -1344,6 +1665,7 @@ class AppLocalizations {
     'en': 'How does pickup work?',
     'ar': 'كيف يعمل الاستلام؟',
     'tt': 'Үзең алып китү ничек эшли?',
+    'es': '¿Cómo funciona la recogida?',
   });
 
   String get faqDeliveryA => _t({
@@ -1355,6 +1677,8 @@ class AppLocalizations {
         'نحضّر طلبك في الفرع الذي اخترته. عندما تصبح الحالة «جاهز»، استلمه بنفسك من عنوان المطعم الظاهر في التطبيق.',
     'tt':
         'Без сез сайлаган филиалда әзерлибез. Статус «әзер» булгач, кушымтадагы ресторан адресыннан үзегез алып китегез.',
+    'es':
+        'Preparamos tu pedido en la sucursal elegida. Cuando el estado sea Listo, recógelo en la dirección del restaurante que aparece en la app.',
   });
 
   String get faqPromoQ => _t({
@@ -1362,6 +1686,7 @@ class AppLocalizations {
     'en': 'I have a promo code issue',
     'ar': 'لدي مشكلة مع رمز الخصم',
     'tt': 'Промокод белән проблема бар',
+    'es': 'Tengo un problema con un código promocional',
   });
 
   String get faqPromoA => _t({
@@ -1371,6 +1696,8 @@ class AppLocalizations {
     'ar': 'تحقق من الصلاحية والحد الأدنى. إن لم يعمل — راسلنا.',
     'tt':
         'Гамәлдә булу срогын һәм минималь сумманы тикшерегез. Эшләмәсә — безгә языгыз.',
+    'es':
+        'Comprueba la fecha de caducidad y el importe mínimo. Si no funciona, escríbenos.',
   });
 
   // —— Notifications ——
@@ -1379,6 +1706,7 @@ class AppLocalizations {
     'en': "You're signed in 🎉",
     'ar': 'تم تسجيل دخولك 🎉',
     'tt': 'Котлыйбыз, сез системада 🎉',
+    'es': 'Has iniciado sesión 🎉',
   });
 
   // —— VPN / splash ——
@@ -1387,6 +1715,7 @@ class AppLocalizations {
     'en': 'VPN required',
     'ar': 'مطلوب VPN',
     'tt': 'VPN кирәк',
+    'es': 'Se necesita VPN',
   });
 
   String get vpnRequiredBody => _t({
@@ -1394,6 +1723,7 @@ class AppLocalizations {
     'en': 'You need to enable a VPN to access the app.',
     'ar': 'للوصول إلى التطبيق يجب تفعيل VPN.',
     'tt': 'Кушымтага керү өчен VPN кабызырга кирәк.',
+    'es': 'Debes activar una VPN para acceder a la app.',
   });
 
   String get vpnCheckHint => _t({
@@ -1401,6 +1731,7 @@ class AppLocalizations {
     'en': '📍 Make sure the VPN is working, then tap "Check again".',
     'ar': '📍 تأكد من عمل VPN ثم اضغط "تحقق مرة أخرى".',
     'tt': '📍 VPN эшләвен тикшерегез, аннары "Кабат тикшерү"не басыгыз.',
+    'es': '📍 Asegúrate de que la VPN funciona y toca "Comprobar de nuevo".',
   });
 
   String get vpnCheckInternet => _t({
@@ -1408,6 +1739,7 @@ class AppLocalizations {
     'en': 'Check your internet connection',
     'ar': 'تحقق من اتصال الإنترنت',
     'tt': 'Интернет тоташуын тикшерегез',
+    'es': 'Comprueba tu conexión a internet',
   });
 
   String get vpnEnableRestart => _t({
@@ -1415,6 +1747,7 @@ class AppLocalizations {
     'en': 'Enable VPN and restart the app',
     'ar': 'فعّل VPN وأعد تشغيل التطبيق',
     'tt': 'VPN кабызыгыз һәм кушымтаны яңадан эшләтегез',
+    'es': 'Activa la VPN y reinicia la app',
   });
 
   String get vpnTryLater => _t({
@@ -1422,6 +1755,7 @@ class AppLocalizations {
     'en': 'Or try again later',
     'ar': 'أو حاول لاحقاً',
     'tt': 'Яки соңрак сынап карагыз',
+    'es': 'O inténtalo más tarde',
   });
 
   String get soldOutToday => _t({
@@ -1429,6 +1763,7 @@ class AppLocalizations {
     'en': 'Unavailable now',
     'ar': 'غير متاح الآن',
     'tt': 'Хәзер юк',
+    'es': 'No disponible ahora',
   });
 
   String soldOutItems(String names) => _t({
@@ -1437,6 +1772,7 @@ class AppLocalizations {
         'Not available right now: $names. Remove it from the cart to continue.',
     'ar': 'غير متاح حالياً: $names. احذفه من السلة للمتابعة.',
     'tt': 'Хәзер юк: $names. Дәвам итү өчен кәрзиннән алыгыз.',
+    'es': 'No disponible ahora: $names. Quítalo del carrito para continuar.',
   });
 
   String pointsBannerTitle(int points) => _t({
@@ -1444,6 +1780,7 @@ class AppLocalizations {
     'en': 'You have $points points',
     'ar': 'عندك $points نقطة',
     'tt': 'Сездә $points балл',
+    'es': 'Tienes $points puntos',
   });
 
   String pointsBannerSub(String amount) => _t({
@@ -1451,6 +1788,7 @@ class AppLocalizations {
     'en': "That's $amount off your next order",
     'ar': 'يعني خصم $amount على طلبك الجاي',
     'tt': 'Бу киләсе заказга $amount ташлама',
+    'es': 'Son $amount de descuento en tu próximo pedido',
   });
 
   String earnPointsHint(int points) => _t({
@@ -1458,6 +1796,7 @@ class AppLocalizations {
     'en': "You'll earn +$points points with this order",
     'ar': 'هتكسب +$points نقطة من الطلب ده',
     'tt': 'Бу заказ өчен +$points балл аласыз',
+    'es': 'Ganarás +$points puntos con este pedido',
   });
 
   String earnedPointsAfterPay(int points) => _t({
@@ -1465,6 +1804,7 @@ class AppLocalizations {
     'en': '+$points points added to your balance',
     'ar': '+$points نقطة هتنزل في رصيدك',
     'tt': '+$points балл хисабыгызга',
+    'es': '+$points puntos añadidos a tu saldo',
   });
 
   String readyInMinutes(int minutes) => _t({
@@ -1472,6 +1812,7 @@ class AppLocalizations {
     'en': 'Ready in about $minutes min',
     'ar': 'هيكون جاهز خلال حوالي $minutes دقيقة',
     'tt': 'Якынча $minutes минуттан әзер булачак',
+    'es': 'Listo en unos $minutes min',
   });
 
   String get cartEmptyTitle => _t({
@@ -1479,6 +1820,7 @@ class AppLocalizations {
     'en': 'Your cart is empty',
     'ar': 'سلتك فاضية',
     'tt': 'Кәрзин әлегә буш',
+    'es': 'Tu carrito está vacío',
   });
 
   String get cartEmptySub => _t({
@@ -1486,6 +1828,7 @@ class AppLocalizations {
     'en': 'Have a look at the menu — baklava, nests and gift boxes',
     'ar': 'بص على المنيو — بقلاوة وعش البلبل وعلب هدايا',
     'tt': 'Менюга карагыз — пахлава, оялар һәм бүләк җыелмалары',
+    'es': 'Echa un vistazo al menú: baklava, nidos y cajas de regalo',
   });
 
   String get browseMenu => _t({
@@ -1493,6 +1836,7 @@ class AppLocalizations {
     'en': 'Browse the menu',
     'ar': 'تصفّح المنيو',
     'tt': 'Менюны ачу',
+    'es': 'Ver el menú',
   });
 
   String get youMayLike => _t({
@@ -1500,6 +1844,7 @@ class AppLocalizations {
     'en': 'You may also like',
     'ar': 'ممكن يعجبك كمان',
     'tt': 'Заказга өстәргәме?',
+    'es': 'También te puede gustar',
   });
 
   String get popularPicks => _t({
@@ -1507,6 +1852,7 @@ class AppLocalizations {
     'en': 'Popular picks',
     'ar': 'الأكثر طلباً',
     'tt': 'Популяр',
+    'es': 'Los más populares',
   });
 
   String addToCartFor(String amount) => _t({
@@ -1514,6 +1860,7 @@ class AppLocalizations {
     'en': 'Add to cart · $amount',
     'ar': 'أضف للسلة · $amount',
     'tt': 'Кәрзингә · $amount',
+    'es': 'Añadir al carrito · $amount',
   });
 
   String inCartCount(int n) => _t({
@@ -1521,6 +1868,7 @@ class AppLocalizations {
     'en': 'Already in cart: $n',
     'ar': 'في السلة: $n',
     'tt': 'Кәрзиндә: $n',
+    'es': 'Ya en el carrito: $n',
   });
 
   String get unavailableLong => _t({
@@ -1528,6 +1876,7 @@ class AppLocalizations {
     'en': "This item isn't available right now. Check back later!",
     'ar': 'الصنف ده مش متاح دلوقتي. جرّب تاني بعدين!',
     'tt': 'Бу позиция хәзер юк. Соңрак карагыз!',
+    'es': 'Este producto no está disponible ahora. ¡Vuelve más tarde!',
   });
 
   String get orderAgain => _t({
@@ -1535,6 +1884,7 @@ class AppLocalizations {
     'en': 'Order again',
     'ar': 'اطلب تاني',
     'tt': 'Кабат заказ бирү',
+    'es': 'Pedir de nuevo',
   });
 
   String get orderAgainDone => _t({
@@ -1542,6 +1892,7 @@ class AppLocalizations {
     'en': 'Everything was added to your cart',
     'ar': 'كل الأصناف اتضافت للسلة',
     'tt': 'Барысы да кәрзингә өстәлде',
+    'es': 'Todo se añadió a tu carrito',
   });
 
   String orderAgainPartial(String names) => _t({
@@ -1549,6 +1900,7 @@ class AppLocalizations {
     'en': 'Added to your cart. Not available now: $names',
     'ar': 'اتضافوا للسلة. مش متاح دلوقتي: $names',
     'tt': 'Кәрзингә өстәлде. Хәзер юк: $names',
+    'es': 'Añadido a tu carrito. No disponible ahora: $names',
   });
 
   String get orderAgainNone => _t({
@@ -1556,6 +1908,7 @@ class AppLocalizations {
     'en': "None of these items are available right now",
     'ar': 'الأصناف دي مش متاحة دلوقتي',
     'tt': 'Бу позицияләр хәзер менюда юк',
+    'es': 'Ninguno de estos productos está disponible ahora',
   });
 
   String pointsWorth(String amount) => _t({
@@ -1563,6 +1916,7 @@ class AppLocalizations {
     'en': '= $amount off',
     'ar': '= خصم $amount',
     'tt': '= $amount ташлама',
+    'es': '= $amount de descuento',
   });
 
   String get pointsHistory => _t({
@@ -1570,34 +1924,39 @@ class AppLocalizations {
     'en': 'Points history',
     'ar': 'سجل النقاط',
     'tt': 'Баллар тарихы',
+    'es': 'Historial de puntos',
   });
 
   String get pointsEarnedTotal => _t({
-        'ru': 'Начислено',
-        'en': 'Earned',
-        'ar': 'اتضافلك',
-        'tt': 'Өстәлде',
-      });
+    'ru': 'Начислено',
+    'en': 'Earned',
+    'ar': 'اتضافلك',
+    'tt': 'Өстәлде',
+    'es': 'Ganados',
+  });
 
   String get pointsSpentTotal => _t({
-        'ru': 'Потрачено',
-        'en': 'Spent',
-        'ar': 'اتصرف',
-        'tt': 'Тотылды',
-      });
+    'ru': 'Потрачено',
+    'en': 'Spent',
+    'ar': 'اتصرف',
+    'tt': 'Тотылды',
+    'es': 'Gastados',
+  });
 
   String get pointsBalanceNow => _t({
-        'ru': 'Доступно сейчас',
-        'en': 'Available now',
-        'ar': 'متاح دلوقتي',
-        'tt': 'Хәзер бар',
-      });
+    'ru': 'Доступно сейчас',
+    'en': 'Available now',
+    'ar': 'متاح دلوقتي',
+    'tt': 'Хәзер бар',
+    'es': 'Disponibles ahora',
+  });
 
   String get pointsHistoryEmpty => _t({
     'ru': 'Пока нет операций. Баллы начисляются за каждый оплаченный заказ.',
     'en': 'Nothing here yet. You earn points with every paid order.',
     'ar': 'لسه مفيش حركات. بتكسب نقاط مع كل طلب مدفوع.',
     'tt': 'Әлегә юк. Һәр түләнгән заказ өчен балл бирелә.',
+    'es': 'Aún no hay nada. Ganas puntos con cada pedido pagado.',
   });
 
   String howPointsWork(int percent) => _t({
@@ -1605,6 +1964,7 @@ class AppLocalizations {
     'en': '1 point = 1 ₽. Pay up to $percent% of an order with points.',
     'ar': 'النقطة = 1 ₽. تقدر تدفع بالنقاط لحد $percent% من الطلب.',
     'tt': '1 балл = 1 ₽. Заказның $percent% кадәр баллар белән түләгез.',
+    'es': '1 punto = 1 ₽. Paga hasta el $percent% de un pedido con puntos.',
   });
 
   String loyaltyTxTitle(String type, int? orderId) {
@@ -1616,6 +1976,7 @@ class AppLocalizations {
           'en': 'Welcome bonus',
           'ar': 'هدية الترحيب',
           'tt': 'Теркәлү бонусы',
+          'es': 'Bono de bienvenida',
         });
       case 'earned':
         return _t({
@@ -1623,6 +1984,7 @@ class AppLocalizations {
           'en': 'Order$n',
           'ar': 'من طلب$n',
           'tt': 'Заказ өчен$n',
+          'es': 'Pedido$n',
         });
       case 'redeemed':
         return _t({
@@ -1630,6 +1992,7 @@ class AppLocalizations {
           'en': 'Spent on order$n',
           'ar': 'اتصرفت في طلب$n',
           'tt': 'Заказ түләве$n',
+          'es': 'Gastados en el pedido$n',
         });
       case 'earned_reversed':
         return _t({
@@ -1637,6 +2000,7 @@ class AppLocalizations {
           'en': 'Order$n cancelled',
           'ar': 'إلغاء طلب$n',
           'tt': 'Заказ кире кагылды$n',
+          'es': 'Pedido$n cancelado',
         });
       case 'redeemed_refund':
         return _t({
@@ -1644,6 +2008,7 @@ class AppLocalizations {
           'en': 'Points returned, order$n',
           'ar': 'رجوع نقاط طلب$n',
           'tt': 'Баллар кайтарылды$n',
+          'es': 'Puntos devueltos, pedido$n',
         });
       default:
         return _t({
@@ -1651,6 +2016,7 @@ class AppLocalizations {
           'en': 'From the restaurant',
           'ar': 'من المطعم',
           'tt': 'Рестораннан',
+          'es': 'Del restaurante',
         });
     }
   }
@@ -1660,19 +2026,32 @@ class AppLocalizations {
     'en': "Sign out? You'll need a code from your email to sign in again.",
     'ar': 'تسجيل الخروج؟ هتحتاج كود من الإيميل عشان تدخل تاني.',
     'tt': 'Аккаунттан чыгаргамы? Кабат керү өчен хаттагы код кирәк булачак.',
+    'es':
+        '¿Cerrar sesión? Necesitarás un código de tu email para volver a entrar.',
   });
 
-  String get promosShort =>
-      _t({'ru': 'Акции', 'en': 'Promos', 'ar': 'العروض', 'tt': 'Акцияләр'});
+  String get promosShort => _t({
+    'ru': 'Акции',
+    'en': 'Promos',
+    'ar': 'العروض',
+    'tt': 'Акцияләр',
+    'es': 'Promociones',
+  });
 
-  String get branchLabel =>
-      _t({'ru': 'Филиал', 'en': 'Branch', 'ar': 'الفرع', 'tt': 'Филиал'});
+  String get branchLabel => _t({
+    'ru': 'Филиал',
+    'en': 'Branch',
+    'ar': 'الفرع',
+    'tt': 'Филиал',
+    'es': 'Sucursal',
+  });
 
   String get checkAgain => _t({
     'ru': 'Проверить снова',
     'en': 'Check again',
     'ar': 'تحقق مرة أخرى',
     'tt': 'Кабат тикшерү',
+    'es': 'Comprobar de nuevo',
   });
 
   String get closeApp => _t({
@@ -1680,6 +2059,7 @@ class AppLocalizations {
     'en': 'Close app',
     'ar': 'إغلاق التطبيق',
     'tt': 'Кушымтаны ябу',
+    'es': 'Cerrar la app',
   });
 
   String get pleaseEnableVpnRestart => _t({
@@ -1687,6 +2067,7 @@ class AppLocalizations {
     'en': 'Please enable VPN and restart the app',
     'ar': 'يرجى تفعيل VPN وإعادة تشغيل التطبيق',
     'tt': 'Зинһар, VPN кабызыгыз һәм кушымтаны яңадан эшләтегез',
+    'es': 'Activa la VPN y reinicia la app',
   });
 
   String get foodDelivery => _t({
@@ -1694,6 +2075,7 @@ class AppLocalizations {
     'en': 'Food delivery',
     'ar': 'توصيل الطعام',
     'tt': 'Ашамлык китерү',
+    'es': 'Comida a domicilio',
   });
 
   String get checkingConnection => _t({
@@ -1701,6 +2083,7 @@ class AppLocalizations {
     'en': 'Checking connection...',
     'ar': 'جاري فحص الاتصال...',
     'tt': 'Тоташуны тикшерү...',
+    'es': 'Comprobando la conexión...',
   });
 
   // —— Payment success / misc UI ——
@@ -1709,6 +2092,7 @@ class AppLocalizations {
     'en': 'We\'ll be right back',
     'ar': 'التطبيق في صيانة',
     'tt': 'Техник тәнәфес',
+    'es': 'Volvemos enseguida',
   });
 
   String get maintenanceDefault => _t({
@@ -1716,6 +2100,7 @@ class AppLocalizations {
     'en': 'We\'re updating the app right now. Please check back soon!',
     'ar': 'بنحدّث التطبيق دلوقتي. ارجع لنا بعد شوية!',
     'tt': 'Хәзер кушымтаны яңартабыз. Бераздан керегез!',
+    'es': 'Estamos actualizando la app. ¡Vuelve pronto!',
   });
 
   String get trackOrder => _t({
@@ -1723,6 +2108,7 @@ class AppLocalizations {
     'en': 'Track order',
     'ar': 'تتبع الطلب',
     'tt': 'Заказны күзәтү',
+    'es': 'Seguir pedido',
   });
 
   String get backToMenu => _t({
@@ -1730,6 +2116,7 @@ class AppLocalizations {
     'en': 'Back to menu',
     'ar': 'العودة إلى القائمة',
     'tt': 'Менюга кайту',
+    'es': 'Volver al menú',
   });
 
   String get orderAcceptedHint => _t({
@@ -1737,16 +2124,32 @@ class AppLocalizations {
     'en': "We've started preparing it. We'll let you know when it's ready.",
     'ar': 'بدأنا تحضير طلبك. سنخبرك عندما يصبح جاهزاً.',
     'tt': 'Без әзерли башладык. Заказ әзер булгач хәбәр итәрбез.',
+    'es': 'Ya hemos empezado a prepararlo. Te avisaremos cuando esté listo.',
   });
 
-  String get totalPaid =>
-      _t({'ru': 'Оплачено', 'en': 'Paid', 'ar': 'المدفوع', 'tt': 'Түләнде'});
+  String get totalPaid => _t({
+    'ru': 'Оплачено',
+    'en': 'Paid',
+    'ar': 'المدفوع',
+    'tt': 'Түләнде',
+    'es': 'Pagado',
+  });
 
-  String get bonusBalance =>
-      _t({'ru': 'Бонусы', 'en': 'Bonuses', 'ar': 'النقاط', 'tt': 'Бонуслар'});
+  String get bonusBalance => _t({
+    'ru': 'Бонусы',
+    'en': 'Bonuses',
+    'ar': 'النقاط',
+    'tt': 'Бонуслар',
+    'es': 'Bonos',
+  });
 
-  String get guestUser =>
-      _t({'ru': 'Гость', 'en': 'Guest', 'ar': 'ضيف', 'tt': 'Кунак'});
+  String get guestUser => _t({
+    'ru': 'Гость',
+    'en': 'Guest',
+    'ar': 'ضيف',
+    'tt': 'Кунак',
+    'es': 'Invitado',
+  });
 
   // —— Network / generic errors ——
   String get noInternetError => _t({
@@ -1754,6 +2157,7 @@ class AppLocalizations {
     'en': 'No internet connection. Check your network and try again.',
     'ar': 'لا يوجد اتصال بالإنترنت. تحقق من الشبكة وحاول مرة أخرى.',
     'tt': 'Интернет юк. Челтәрне тикшереп, кабат сынагыз.',
+    'es': 'Sin conexión a internet. Revisa tu red e inténtalo de nuevo.',
   });
 
   String get timeoutError => _t({
@@ -1761,6 +2165,7 @@ class AppLocalizations {
     'en': 'The server is taking too long. Please try again.',
     'ar': 'الخادم يستغرق وقتاً طويلاً. حاول مرة أخرى.',
     'tt': 'Сервер озак җавап бирми. Кабат сынагыз.',
+    'es': 'El servidor tarda demasiado. Inténtalo de nuevo.',
   });
 
   String get serverError => _t({
@@ -1768,6 +2173,7 @@ class AppLocalizations {
     'en': 'Server error. Please try again later.',
     'ar': 'خطأ في الخادم. حاول لاحقاً.',
     'tt': 'Сервер хатасы. Соңрак сынагыз.',
+    'es': 'Error del servidor. Inténtalo más tarde.',
   });
 
   String get tooManyAttempts => _t({
@@ -1775,6 +2181,7 @@ class AppLocalizations {
     'en': 'Too many attempts. Please request a new code.',
     'ar': 'محاولات كثيرة جداً. اطلب رمزاً جديداً.',
     'tt': 'Артык күп омтылыш. Яңа код сорагыз.',
+    'es': 'Demasiados intentos. Solicita un código nuevo.',
   });
 
   String get codeExpired => _t({
@@ -1782,6 +2189,7 @@ class AppLocalizations {
     'en': 'The code has expired. Request a new one.',
     'ar': 'انتهت صلاحية الرمز. اطلب رمزاً جديداً.',
     'tt': 'Кодның вакыты чыкты. Яңасын сорагыз.',
+    'es': 'El código ha caducado. Solicita uno nuevo.',
   });
 
   String get somethingWentWrong => _t({
@@ -1789,6 +2197,7 @@ class AppLocalizations {
     'en': 'Something went wrong. Please try again.',
     'ar': 'حدث خطأ ما. حاول مرة أخرى.',
     'tt': 'Нидер дөрес булмады. Кабат сынагыз.',
+    'es': 'Algo salió mal. Inténtalo de nuevo.',
   });
 
   String get deleteAccountFailed => _t({
@@ -1796,6 +2205,7 @@ class AppLocalizations {
     'en': 'Could not delete the account. Please try again.',
     'ar': 'تعذر حذف الحساب. حاول مرة أخرى.',
     'tt': 'Аккаунтны бетереп булмады. Кабат сынагыз.',
+    'es': 'No se pudo eliminar la cuenta. Inténtalo de nuevo.',
   });
 
   String get pickupConfirmFailed => _t({
@@ -1803,6 +2213,7 @@ class AppLocalizations {
     'en': 'Could not confirm the order pickup',
     'ar': 'تعذر تأكيد استلام الطلب',
     'tt': 'Заказны алуны раслап булмады',
+    'es': 'No se pudo confirmar la recogida del pedido',
   });
 
   String get orderLoadFailed => _t({
@@ -1810,19 +2221,27 @@ class AppLocalizations {
     'en': 'Could not load the order',
     'ar': 'تعذر تحميل الطلب',
     'tt': 'Заказны йөкләп булмады',
+    'es': 'No se pudo cargar el pedido',
   });
 
   // —— Auth extras ——
-  String get errorTitle =>
-      _t({'ru': 'Ошибка', 'en': 'Error', 'ar': 'خطأ', 'tt': 'Хата'});
+  String get errorTitle => _t({
+    'ru': 'Ошибка',
+    'en': 'Error',
+    'ar': 'خطأ',
+    'tt': 'Хата',
+    'es': 'Error',
+  });
 
-  String get ok => _t({'ru': 'Ок', 'en': 'OK', 'ar': 'حسناً', 'tt': 'Ок'});
+  String get ok =>
+      _t({'ru': 'Ок', 'en': 'OK', 'ar': 'حسناً', 'tt': 'Ок', 'es': 'OK'});
 
   String get continueAsGuest => _t({
     'ru': 'Продолжить как гость',
     'en': 'Continue as guest',
     'ar': 'المتابعة كضيف',
     'tt': 'Кунак буларак дәвам итү',
+    'es': 'Continuar como invitado',
   });
 
   String get sendCodeFailed => _t({
@@ -1830,6 +2249,7 @@ class AppLocalizations {
     'en': 'Failed to send code',
     'ar': 'تعذر إرسال الرمز',
     'tt': 'Кодны җибәреп булмады',
+    'es': 'No se pudo enviar el código',
   });
 
   String get noRequestId => _t({
@@ -1837,6 +2257,7 @@ class AppLocalizations {
     'en': 'Missing requestId. Request a new code.',
     'ar': 'لا يوجد requestId. اطلب رمزاً جديداً.',
     'tt': 'requestId юк. Кодны яңадан алыгыз.',
+    'es': 'Falta requestId. Solicita un código nuevo.',
   });
 
   String get invalidCode => _t({
@@ -1844,17 +2265,24 @@ class AppLocalizations {
     'en': 'Invalid code',
     'ar': 'رمز غير صالح',
     'tt': 'Ялгыш код',
+    'es': 'Código no válido',
   });
 
   // —— Cart / loyalty / promo ——
-  String get productFallback =>
-      _t({'ru': 'Товар', 'en': 'Product', 'ar': 'منتج', 'tt': 'Товар'});
+  String get productFallback => _t({
+    'ru': 'Товар',
+    'en': 'Product',
+    'ar': 'منتج',
+    'tt': 'Товар',
+    'es': 'Producto',
+  });
 
   String get cartLoadFailed => _t({
     'ru': 'Не удалось загрузить корзину',
     'en': 'Failed to load cart',
     'ar': 'تعذر تحميل السلة',
     'tt': 'Кәрзинне йөкләп булмады',
+    'es': 'No se pudo cargar el carrito',
   });
 
   String get addItemFailed => _t({
@@ -1862,6 +2290,7 @@ class AppLocalizations {
     'en': 'Failed to add item',
     'ar': 'تعذر إضافة المنتج',
     'tt': 'Товарны өстәп булмады',
+    'es': 'No se pudo añadir el producto',
   });
 
   String get removeItemFailed => _t({
@@ -1869,6 +2298,7 @@ class AppLocalizations {
     'en': 'Failed to remove item',
     'ar': 'تعذر حذف المنتج',
     'tt': 'Товарны бетереп булмады',
+    'es': 'No se pudo eliminar el producto',
   });
 
   String get qtyIncreaseFailed => _t({
@@ -1876,6 +2306,7 @@ class AppLocalizations {
     'en': 'Failed to increase quantity',
     'ar': 'تعذر زيادة الكمية',
     'tt': 'Санны арттырып булмады',
+    'es': 'No se pudo aumentar la cantidad',
   });
 
   String get qtyDecreaseFailed => _t({
@@ -1883,6 +2314,7 @@ class AppLocalizations {
     'en': 'Failed to decrease quantity',
     'ar': 'تعذر تقليل الكمية',
     'tt': 'Санны киметеп булмады',
+    'es': 'No se pudo reducir la cantidad',
   });
 
   String get invalidPromo => _t({
@@ -1890,6 +2322,7 @@ class AppLocalizations {
     'en': 'Invalid promo code',
     'ar': 'رمز خصم غير صالح',
     'tt': 'Ялгыш промокод',
+    'es': 'Código promocional no válido',
   });
 
   String get applyBonusesFailed => _t({
@@ -1897,6 +2330,7 @@ class AppLocalizations {
     'en': 'Failed to apply bonuses',
     'ar': 'تعذر تطبيق المكافآت',
     'tt': 'Бонусларны кулланып булмады',
+    'es': 'No se pudieron aplicar los bonos',
   });
 
   String get cancelBonusesFailed => _t({
@@ -1904,16 +2338,23 @@ class AppLocalizations {
     'en': 'Failed to cancel bonuses',
     'ar': 'تعذر إلغاء المكافآت',
     'tt': 'Бонусларны бетереп булмады',
+    'es': 'No se pudieron cancelar los bonos',
   });
 
-  String get delete =>
-      _t({'ru': 'Удалить', 'en': 'Delete', 'ar': 'حذف', 'tt': 'Бетерү'});
+  String get delete => _t({
+    'ru': 'Удалить',
+    'en': 'Delete',
+    'ar': 'حذف',
+    'tt': 'Бетерү',
+    'es': 'Eliminar',
+  });
 
   String get loginRequired => _t({
     'ru': 'Требуется вход',
     'en': 'Sign-in required',
     'ar': 'تسجيل الدخول مطلوب',
     'tt': 'Керү кирәк',
+    'es': 'Inicio de sesión necesario',
   });
 
   String get loginRequiredCheckout => _t({
@@ -1921,6 +2362,7 @@ class AppLocalizations {
     'en': 'Please sign in to place an order.',
     'ar': 'يرجى تسجيل الدخول لإتمام الطلب.',
     'tt': 'Заказ бирү өчен аккаунтка керегез.',
+    'es': 'Inicia sesión para realizar un pedido.',
   });
 
   String get loginRequiredAddToCart => _t({
@@ -1929,6 +2371,8 @@ class AppLocalizations {
     'en': 'You can browse the menu. Sign in to add items and place an order.',
     'ar': 'يمكنك تصفح القائمة. سجّل الدخول لإضافة منتجات وإتمام الطلب.',
     'tt': 'Сез менюны карый аласыз. Кәрзинә өстәү һәм заказ бирү өчен керегез.',
+    'es':
+        'Puedes ver el menú. Inicia sesión para añadir productos y hacer un pedido.',
   });
 
   String get guestBrowseHint => _t({
@@ -1936,6 +2380,7 @@ class AppLocalizations {
     'en': 'Browsing as guest. Sign in to place an order.',
     'ar': 'تتصفح كضيف. سجّل الدخول لإتمام الطلب.',
     'tt': 'Сез кунак буларак карыйсыз. Заказ бирү өчен керегез.',
+    'es': 'Navegando como invitado. Inicia sesión para hacer un pedido.',
   });
 
   String get guestCartHint => _t({
@@ -1947,6 +2392,8 @@ class AppLocalizations {
         'السلة تحتاج حسابًا. تصفّح القائمة ثم سجّل الدخول لإضافة المنتجات والدفع.',
     'tt':
         'Кәрзин өчен аккаунт кирәк. Менюны карагыз, аннары кереп өстәгез һәм заказ бирегез.',
+    'es':
+        'El carrito necesita una cuenta. Mira el menú y luego inicia sesión para añadir productos y pagar.',
   });
 
   String get loginRequiredProfile => _t({
@@ -1954,29 +2401,47 @@ class AppLocalizations {
     'en': 'Sign in to view your profile and place orders.',
     'ar': 'سجّل الدخول لعرض الملف وإتمام الطلبات.',
     'tt': 'Профильне карау һәм заказ бирү өчен аккаунтка керегез.',
+    'es': 'Inicia sesión para ver tu perfil y hacer pedidos.',
   });
 
-  String get signIn =>
-      _t({'ru': 'Войти', 'en': 'Sign in', 'ar': 'تسجيل الدخول', 'tt': 'Керү'});
+  String get signIn => _t({
+    'ru': 'Войти',
+    'en': 'Sign in',
+    'ar': 'تسجيل الدخول',
+    'tt': 'Керү',
+    'es': 'Iniciar sesión',
+  });
 
   String get loyaltyAccount => _t({
     'ru': 'Бонусный счет',
     'en': 'Loyalty balance',
     'ar': 'حساب المكافآت',
     'tt': 'Бонус хисабы',
+    'es': 'Saldo de fidelidad',
   });
 
-  String get points =>
-      _t({'ru': 'баллов', 'en': 'points', 'ar': 'نقاط', 'tt': 'балл'});
+  String get points => _t({
+    'ru': 'баллов',
+    'en': 'points',
+    'ar': 'نقاط',
+    'tt': 'балл',
+    'es': 'puntos',
+  });
 
-  String get pointsShort =>
-      _t({'ru': 'баллов', 'en': 'pts', 'ar': 'نقاط', 'tt': 'балл'});
+  String get pointsShort => _t({
+    'ru': 'баллов',
+    'en': 'pts',
+    'ar': 'نقاط',
+    'tt': 'балл',
+    'es': 'pts',
+  });
 
   String get pointEqualsRuble => _t({
     'ru': '1 балл = 1 ₽',
     'en': '1 point = 1 ₽',
     'ar': 'نقطة واحدة = 1 ₽',
     'tt': '1 балл = 1 ₽',
+    'es': '1 punto = 1 ₽',
   });
 
   String get usePoints => _t({
@@ -1984,6 +2449,7 @@ class AppLocalizations {
     'en': 'Redeem',
     'ar': 'استخدام',
     'tt': 'Кулланырга',
+    'es': 'Canjear',
   });
 
   String get used => _t({
@@ -1991,6 +2457,7 @@ class AppLocalizations {
     'en': 'Applied',
     'ar': 'تم الاستخدام',
     'tt': 'Кулланылган',
+    'es': 'Aplicado',
   });
 
   String get availableToRedeem => _t({
@@ -1998,6 +2465,7 @@ class AppLocalizations {
     'en': 'Available to redeem',
     'ar': 'متاح للاسترداد',
     'tt': 'Списать өчен мөмкин',
+    'es': 'Disponible para canjear',
   });
 
   String get maxToRedeem => _t({
@@ -2005,6 +2473,7 @@ class AppLocalizations {
     'en': 'Maximum to redeem',
     'ar': 'الحد الأقصى للاسترداد',
     'tt': 'Максимум списать',
+    'es': 'Máximo para canjear',
   });
 
   String pointsCount(Object n) => _t({
@@ -2012,6 +2481,7 @@ class AppLocalizations {
     'en': '$n points',
     'ar': '$n نقاط',
     'tt': '$n балл',
+    'es': '$n puntos',
   });
 
   String get max30Percent => _t({
@@ -2019,6 +2489,7 @@ class AppLocalizations {
     'en': 'No more than 30% of the order total',
     'ar': 'لا يزيد عن 30٪ من قيمة الطلب',
     'tt': 'Заказ суммасының 30% тан артык түгел',
+    'es': 'No más del 30% del total del pedido',
   });
 
   String pointsRedeemed(Object n) => _t({
@@ -2026,6 +2497,7 @@ class AppLocalizations {
     'en': 'Points redeemed: $n',
     'ar': 'النقاط المستردة: $n',
     'tt': 'Списан балл: $n',
+    'es': 'Puntos canjeados: $n',
   });
 
   String discountAmount(Object s) => _t({
@@ -2033,6 +2505,7 @@ class AppLocalizations {
     'en': 'Discount: $s ₽',
     'ar': 'الخصم: $s ₽',
     'tt': 'Ташлама: $s ₽',
+    'es': 'Descuento: $s ₽',
   });
 
   String get usePointsTitle => _t({
@@ -2040,6 +2513,7 @@ class AppLocalizations {
     'en': 'Redeem points',
     'ar': 'استخدام النقاط',
     'tt': 'Баллларны куллану',
+    'es': 'Canjear puntos',
   });
 
   String get availablePointsLabel => _t({
@@ -2047,6 +2521,7 @@ class AppLocalizations {
     'en': 'Available points',
     'ar': 'النقاط المتاحة',
     'tt': 'Мөмкин балллар',
+    'es': 'Puntos disponibles',
   });
 
   String get onePointEquals => _t({
@@ -2054,6 +2529,7 @@ class AppLocalizations {
     'en': '1 point =',
     'ar': 'نقطة واحدة =',
     'tt': '1 балл =',
+    'es': '1 punto =',
   });
 
   String get chooseRedeemAmount => _t({
@@ -2061,6 +2537,7 @@ class AppLocalizations {
     'en': 'Choose amount to redeem:',
     'ar': 'اختر مبلغ الاسترداد:',
     'tt': 'Списать суммасын сайлагыз:',
+    'es': 'Elige cuánto canjear:',
   });
 
   String maxRedeemHint(Object max) => _t({
@@ -2068,6 +2545,7 @@ class AppLocalizations {
     'en': 'Max redemption: $max points (30% of order total)',
     'ar': 'الحد الأقصى: $max نقطة (30٪ من قيمة الطلب)',
     'tt': 'Максимум списать: $max балл (заказ суммасының 30%)',
+    'es': 'Canje máximo: $max puntos (30% del total del pedido)',
   });
 
   String redeemedPointsSnack(Object n) => _t({
@@ -2075,6 +2553,7 @@ class AppLocalizations {
     'en': 'Redeemed $n points',
     'ar': 'تم استرداد $n نقطة',
     'tt': '$n балл списан',
+    'es': 'Has canjeado $n puntos',
   });
 
   String allPoints(Object n) => _t({
@@ -2082,6 +2561,7 @@ class AppLocalizations {
     'en': 'All ($n)',
     'ar': 'الكل ($n)',
     'tt': 'Барысы ($n)',
+    'es': 'Todos ($n)',
   });
 
   String promoApplied(Object code, Object discount) => _t({
@@ -2089,6 +2569,7 @@ class AppLocalizations {
     'en': 'Promo $code applied! Discount: $discount ₽',
     'ar': 'تم تطبيق الرمز $code! الخصم: $discount ₽',
     'tt': 'Промокод $code кулланылды! Ташлама: $discount ₽',
+    'es': '¡Promo $code aplicada! Descuento: $discount ₽',
   });
 
   // —— Menu / orders / payments / profile / promos errors ——
@@ -2097,6 +2578,7 @@ class AppLocalizations {
     'en': 'Failed to load menu',
     'ar': 'تعذر تحميل القائمة',
     'tt': 'Менюны йөкләп булмады',
+    'es': 'No se pudo cargar el menú',
   });
 
   String get dishesRefreshFailed => _t({
@@ -2104,6 +2586,7 @@ class AppLocalizations {
     'en': 'Failed to refresh dishes',
     'ar': 'تعذر تحديث الأطباق',
     'tt': 'Ашамлыкларны яңартып булмады',
+    'es': 'No se pudieron actualizar los platos',
   });
 
   String ordersLoadError(Object reason) => _t({
@@ -2111,6 +2594,7 @@ class AppLocalizations {
     'en': 'Failed to load orders. $reason',
     'ar': 'فشل تحميل الطلبات. $reason',
     'tt': 'Заказларны йөкләү хатасы. $reason',
+    'es': 'No se pudieron cargar los pedidos. $reason',
   });
 
   String get ordersRefreshError => _t({
@@ -2118,6 +2602,7 @@ class AppLocalizations {
     'en': 'Failed to refresh orders',
     'ar': 'فشل تحديث الطلبات',
     'tt': 'Заказларны яңарту хатасы',
+    'es': 'No se pudieron actualizar los pedidos',
   });
 
   String get untitled => _t({
@@ -2125,6 +2610,7 @@ class AppLocalizations {
     'en': 'Untitled',
     'ar': 'بدون عنوان',
     'tt': 'Исемсез',
+    'es': 'Sin título',
   });
 
   String get paymentOnlineDefault => _t({
@@ -2132,6 +2618,7 @@ class AppLocalizations {
     'en': 'Online payment',
     'ar': 'دفع عبر الإنترنت',
     'tt': 'Онлайн түләү',
+    'es': 'Pago online',
   });
 
   String get paymentOnlineMasked => _t({
@@ -2139,6 +2626,7 @@ class AppLocalizations {
     'en': 'Online · **** 1234',
     'ar': 'أونلاين · **** 1234',
     'tt': 'Онлайн · **** 1234',
+    'es': 'Online · **** 1234',
   });
 
   String get paymentRetryCartError => _t({
@@ -2150,6 +2638,8 @@ class AppLocalizations {
         'خطأ في الدفع. يرجى حذف المنتجات من السلة وإضافتها مجدداً ثم المحاولة.',
     'tt':
         'Түләү хатасы. Зинһар, товарларны кәрзиннән бетерегез, яңадан өстәгез һәм кабатлап карагыз.',
+    'es':
+        'Error de pago. Quita los productos del carrito, añádelos de nuevo y vuelve a intentarlo.',
   });
 
   String get paymentIdMissing => _t({
@@ -2157,6 +2647,7 @@ class AppLocalizations {
     'en': 'paymentId not found for verification.',
     'ar': 'لم يتم العثور على paymentId للتحقق.',
     'tt': 'Тикшерү өчен paymentId табылмады.',
+    'es': 'No se encontró paymentId para la verificación.',
   });
 
   String get paymentNotConfirmedYet => _t({
@@ -2164,6 +2655,8 @@ class AppLocalizations {
     'en': 'Payment is not confirmed yet. Try again in a few seconds.',
     'ar': 'لم يتم تأكيد الدفع بعد. حاول بعد ثوانٍ.',
     'tt': 'Түләү әле расланмаган. Берничә секундтан соң кабатлагыз.',
+    'es':
+        'El pago aún no está confirmado. Inténtalo de nuevo en unos segundos.',
   });
 
   String get paymentStatusCheckFailed => _t({
@@ -2171,6 +2664,7 @@ class AppLocalizations {
     'en': 'Failed to check payment status.',
     'ar': 'تعذر التحقق من حالة الدفع.',
     'tt': 'Түләү статусын тикшереп булмады.',
+    'es': 'No se pudo comprobar el estado del pago.',
   });
 
   String get openPaymentPageFailed => _t({
@@ -2178,19 +2672,31 @@ class AppLocalizations {
     'en': 'Failed to open payment page',
     'ar': 'تعذر فتح صفحة الدفع',
     'tt': 'Түләү битен ачып булмады',
+    'es': 'No se pudo abrir la página de pago',
   });
 
-  String get paymentSuccessStatus =>
-      _t({'ru': 'Успешно', 'en': 'Successful', 'ar': 'نجاح', 'tt': 'Уңышлы'});
+  String get paymentSuccessStatus => _t({
+    'ru': 'Успешно',
+    'en': 'Successful',
+    'ar': 'نجاح',
+    'tt': 'Уңышлы',
+    'es': 'Correcto',
+  });
 
-  String get paymentErrorStatus =>
-      _t({'ru': 'Ошибка', 'en': 'Error', 'ar': 'خطأ', 'tt': 'Хата'});
+  String get paymentErrorStatus => _t({
+    'ru': 'Ошибка',
+    'en': 'Error',
+    'ar': 'خطأ',
+    'tt': 'Хата',
+    'es': 'Error',
+  });
 
   String get paymentPendingStatus => _t({
     'ru': 'Ожидает',
     'en': 'Pending',
     'ar': 'قيد الانتظار',
     'tt': 'Көтә',
+    'es': 'Pendiente',
   });
 
   String get profileLoadFailed => _t({
@@ -2198,6 +2704,7 @@ class AppLocalizations {
     'en': 'Failed to load profile',
     'ar': 'تعذر تحميل الملف',
     'tt': 'Профильне йөкләп булмады',
+    'es': 'No se pudo cargar el perfil',
   });
 
   String get profileSaveFailed => _t({
@@ -2205,16 +2712,23 @@ class AppLocalizations {
     'en': 'Failed to save profile',
     'ar': 'تعذر حفظ الملف',
     'tt': 'Профильне саклап булмады',
+    'es': 'No se pudo guardar el perfil',
   });
 
-  String get account =>
-      _t({'ru': 'Аккаунт', 'en': 'Account', 'ar': 'الحساب', 'tt': 'Аккаунт'});
+  String get account => _t({
+    'ru': 'Аккаунт',
+    'en': 'Account',
+    'ar': 'الحساب',
+    'tt': 'Аккаунт',
+    'es': 'Cuenta',
+  });
 
   String get logout => _t({
     'ru': 'Выйти из аккаунта',
     'en': 'Log out',
     'ar': 'تسجيل الخروج',
     'tt': 'Аккаунттан чыгу',
+    'es': 'Cerrar sesión',
   });
 
   String get deleteAccount => _t({
@@ -2222,6 +2736,7 @@ class AppLocalizations {
     'en': 'Delete account',
     'ar': 'حذف الحساب',
     'tt': 'Аккаунтны бетерү',
+    'es': 'Eliminar cuenta',
   });
 
   String get deleteAccountConfirm => _t({
@@ -2229,6 +2744,7 @@ class AppLocalizations {
     'en': 'Are you sure you want to delete your account?',
     'ar': 'هل أنت متأكد أنك تريد حذف الحساب؟',
     'tt': 'Аккаунтны бетерергә телисезме?',
+    'es': '¿Seguro que quieres eliminar tu cuenta?',
   });
 
   String get promosLoadError => _t({
@@ -2236,13 +2752,19 @@ class AppLocalizations {
     'en': 'Failed to load promotions',
     'ar': 'فشل تحميل العروض',
     'tt': 'Акцияләрне йөкләү хатасы',
+    'es': 'No se pudieron cargar las promociones',
   });
 
   String get unitBox =>
-      _t({'ru': 'кор', 'en': 'box', 'ar': 'علبة', 'tt': 'кор'});
+      _t({'ru': 'кор', 'en': 'box', 'ar': 'علبة', 'tt': 'кор', 'es': 'caja'});
 
-  String get unitWeight =>
-      _t({'ru': 'вес', 'en': 'weight', 'ar': 'وزن', 'tt': 'авырлык'});
+  String get unitWeight => _t({
+    'ru': 'вес',
+    'en': 'weight',
+    'ar': 'وزن',
+    'tt': 'авырлык',
+    'es': 'peso',
+  });
 
   // —— Legal ——
   String get termsText => _legalTerms[_code] ?? _legalTerms['ru']!;
@@ -2255,7 +2777,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      ['ru', 'en', 'ar', 'tt'].contains(locale.languageCode);
+      ['ru', 'en', 'ar', 'tt', 'es'].contains(locale.languageCode);
 
   @override
   Future<AppLocalizations> load(Locale locale) {
@@ -2492,6 +3014,62 @@ Email: kauroah@gmail.com
 7. Элемтә мәгълүматы
 
 Кушымтаны куллану буенча сораулар өчен:
+
+Email: kauroah@gmail.com
+''',
+  'es': '''
+Términos de uso de la app «Adam & Eve»
+
+Fecha de entrada en vigor: 01.01.2026
+
+1. Disposiciones generales
+
+Estos Términos de uso regulan el uso de la aplicación móvil «Adam & Eve» (la «App»).
+
+Al usar la App, confirmas que has leído y aceptas estos Términos.
+
+Si no estás de acuerdo, debes dejar de usar la App.
+
+2. Registro y cuenta
+
+Algunas funciones pueden requerir registrarse con tu nombre y dirección de email.
+
+Te comprometes a proporcionar información veraz y actualizada.
+
+Eres responsable de mantener seguros tus datos de acceso.
+
+3. Descripción del servicio
+
+La App te permite:
+
+— Ver el menú;
+— Realizar pedidos;
+— Gestionar tu carrito;
+— Ver tu perfil.
+
+La administración puede cambiar las funciones de la App sin previo aviso.
+
+4. Limitación de responsabilidad
+
+La administración no se hace responsable de:
+
+— Cortes de internet;
+— La falta temporal de disponibilidad del servicio;
+— Las acciones de terceros.
+
+La App se ofrece «tal cual».
+
+5. Propiedad intelectual
+
+Todos los materiales de la App (diseño, logotipos, textos) pertenecen al titular de los derechos y están protegidos por la ley.
+
+6. Cambios en los términos
+
+La administración puede actualizar estos Términos. La versión vigente siempre está disponible en la App.
+
+7. Contacto
+
+Para preguntas sobre el uso de la App:
 
 Email: kauroah@gmail.com
 ''',
@@ -2739,6 +3317,67 @@ Email: kauroah@gmail.com
 7. Элемтә мәгълүматы
 
 Шәхси мәгълүматны эшкәртү буенча сораулар өчен:
+
+Email: kauroah@gmail.com
+''',
+  'es': '''
+Política de privacidad de la app «Adam & Eve»
+
+Fecha de entrada en vigor: 01.01.2026
+
+1. Disposiciones generales
+
+Esta Política de privacidad describe qué datos recopilamos, cómo los usamos y cómo los protegemos.
+
+Al usar la App, aceptas esta Política.
+
+2. Qué datos recopilamos
+
+Podemos recopilar:
+
+— Nombre;
+— Dirección de email;
+— Datos técnicos del dispositivo (tipo de dispositivo, versión del sistema operativo);
+— Datos de los pedidos dentro de la App.
+
+NO recopilamos los datos bancarios de los usuarios.
+
+3. Finalidades del tratamiento
+
+Los datos personales se usan para:
+
+— Crear y gestionar una cuenta;
+— Autenticar al usuario;
+— Procesar pedidos;
+— Mejorar la App;
+— Contactar con el usuario cuando sea necesario.
+
+4. Almacenamiento y protección
+
+Tomamos medidas técnicas y organizativas razonables para proteger los datos personales frente a accesos no autorizados, alteraciones o destrucción.
+
+Los datos se almacenan en servicios protegidos y no se comparten con terceros, salvo cuando lo exija la ley.
+
+5. Comunicación a terceros
+
+Los datos solo pueden compartirse:
+
+— Cuando lo exija la ley;
+— Con proveedores técnicos que hacen funcionar el servicio (por ejemplo, proveedores de hosting).
+
+6. Derechos del usuario
+
+Puedes:
+
+— Solicitar información sobre tus datos;
+— Solicitar su corrección o eliminación;
+— Retirar el consentimiento para su tratamiento.
+
+Para ello, envía una solicitud por email.
+
+7. Contacto
+
+Para preguntas sobre datos personales:
 
 Email: kauroah@gmail.com
 ''',

@@ -17,7 +17,7 @@ class LocaleCubit extends Cubit<Locale> {
   }
 
   static const _prefsKey = 'app_locale';
-  static const supportedCodes = ['ru', 'en', 'ar', 'tt'];
+  static const supportedCodes = ['ru', 'en', 'ar', 'tt', 'es'];
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();

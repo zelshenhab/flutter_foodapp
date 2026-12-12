@@ -98,6 +98,8 @@ class LanguageFlag extends StatelessWidget {
         return '🇬🇧';
       case 'ar':
         return '🇸🇦';
+      case 'es':
+        return '🇪🇸';
       default:
         return null;
     }
@@ -115,10 +117,7 @@ class LanguageFlag extends StatelessWidget {
         child: OverflowBox(
           maxWidth: size * 2,
           maxHeight: size * 2,
-          child: Text(
-            emoji,
-            style: TextStyle(fontSize: size * 1.3, height: 1),
-          ),
+          child: Text(emoji, style: TextStyle(fontSize: size * 1.3, height: 1)),
         ),
       );
     }

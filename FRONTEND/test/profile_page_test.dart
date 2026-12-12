@@ -80,7 +80,7 @@ void main() {
     expect(find.byType(LanguageFlag), findsOneWidget);
     await t.tap(find.text('Язык'));
     await t.pumpAndSettle();
-    expect(find.byType(LanguageFlag), findsNWidgets(1 + 4));
+    expect(find.byType(LanguageFlag), findsNWidgets(1 + LocaleCubit.supportedCodes.length));
     expect(t.takeException(), isNull);
   });
 }

@@ -225,7 +225,7 @@ Future<void> _fonts() async {
 
 void main() {
   setUpAll(_fonts);
-  for (final lang in ['ar', 'ru', 'en', 'tt']) {
+  for (final lang in ['ar', 'ru', 'en', 'tt', 'es']) {
     for (final scale in [1.0, 1.3]) {
       for (final entry in screens.entries) {
         testWidgets(

@@ -75,7 +75,7 @@ Future<void> _open(WidgetTester t, String lang, List<LoyaltyEntry> h) async {
 }
 
 void main() {
-  for (final lang in ['ru', 'en', 'ar', 'tt']) {
+  for (final lang in ['ru', 'en', 'ar', 'tt', 'es']) {
     testWidgets('points history sheet fits ($lang)', (t) async {
       await _open(t, lang, _history);
       expect(t.takeException(), isNull);
