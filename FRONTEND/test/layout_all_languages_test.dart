@@ -32,6 +32,11 @@ import 'package:flutter_foodapp/presentation/orders/bloc/orders_bloc.dart';
 import 'package:flutter_foodapp/presentation/orders/bloc/orders_state.dart';
 import 'package:flutter_foodapp/presentation/orders/pages/orders_page.dart';
 import 'package:flutter_foodapp/presentation/orders/widgets/order_card.dart';
+import 'package:flutter_foodapp/presentation/cart/bloc/cart_state.dart';
+import 'package:flutter_foodapp/presentation/cart/models/cart_item.dart';
+import 'package:flutter_foodapp/presentation/payments/bloc/payment_bloc.dart';
+import 'package:flutter_foodapp/presentation/payments/bloc/payment_state.dart';
+import 'package:flutter_foodapp/presentation/payments/pages/online_payment_page.dart';
 import 'package:flutter_foodapp/presentation/payments/pages/payment_failed_page.dart';
 import 'package:flutter_foodapp/presentation/payments/pages/payment_success_page.dart';
 import 'package:flutter_foodapp/presentation/profile/bloc/profile_bloc.dart';
@@ -159,6 +164,37 @@ final screens = <String, Widget Function()>{
       OrdersPage(debugBloc: OrdersBloc()..emit(const OrdersState())),
   'chat': () => TicketChatPage(ticket: _ticket),
   'support': () => const SupportPage(),
+  'pay': () => BlocProvider(
+    create: (_) => CartBloc()
+      ..emit(
+        CartState(
+          items: [
+            CartItem(item: _item, qty: 2),
+            CartItem(item: _item, qty: 1),
+            CartItem(item: _item, qty: 3),
+            CartItem(item: _item, qty: 1),
+          ],
+          subtotal: 87500,
+          discount: 12500,
+          promoCode: 'VERYLONGPROMOCODE2026',
+          pointsDiscount: 12450,
+          appliedPoints: 12450,
+          total: 62550,
+        ),
+      ),
+    child: OnlinePaymentPage(
+      amount: 62550,
+      addressText: 'ТЦ АРТ Центр, ул. Николая Ершова 62',
+      debugBloc: PaymentBloc()..emit(const PaymentState(amount: 62550)),
+    ),
+  ),
+  'pay busy': () => OnlinePaymentPage(
+    amount: 62550,
+    debugBloc: PaymentBloc()
+      ..emit(
+        const PaymentState(amount: 62550, step: PaymentStep.openingPayment),
+      ),
+  ),
   'promos': () => PromotionsPage(
     debugBloc: PromosBloc()
       ..emit(

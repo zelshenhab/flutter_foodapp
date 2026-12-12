@@ -901,6 +901,58 @@ class AppLocalizations {
     'es': 'Pago online con tarjeta bancaria',
   });
 
+  String get paySecureNote => _t({
+    'ru':
+        'Безопасная оплата через ЮKassa. Данные карты мы не видим и не храним.',
+    'en':
+        'Secure payment via YooKassa. We never see or store your card details.',
+    'ar': 'دفع آمن عبر YooKassa. لا نرى بيانات بطاقتك ولا نحفظها.',
+    'tt':
+        'ЮKassa аша куркынычсыз түләү. Карта мәгълүматларын без күрмибез һәм сакламыйбыз.',
+    'es':
+        'Pago seguro con YooKassa. Nunca vemos ni guardamos los datos de tu tarjeta.',
+  });
+
+  String get payStepCreating => _t({
+    'ru': 'Оформляем заказ…',
+    'en': 'Creating your order…',
+    'ar': 'جارٍ إنشاء طلبك…',
+    'tt': 'Заказ рәсмиләштерелә…',
+    'es': 'Creando tu pedido…',
+  });
+
+  String get payStepOpening => _t({
+    'ru': 'Открываем страницу оплаты…',
+    'en': 'Opening the payment page…',
+    'ar': 'جارٍ فتح صفحة الدفع…',
+    'tt': 'Түләү бите ачыла…',
+    'es': 'Abriendo la página de pago…',
+  });
+
+  String get payStepVerifying => _t({
+    'ru': 'Проверяем оплату…',
+    'en': 'Checking your payment…',
+    'ar': 'جارٍ التحقق من الدفع…',
+    'tt': 'Түләү тикшерелә…',
+    'es': 'Comprobando el pago…',
+  });
+
+  String get payKeepOpen => _t({
+    'ru': 'Пожалуйста, не закрывайте приложение',
+    'en': 'Please keep the app open',
+    'ar': 'من فضلك لا تغلق التطبيق',
+    'tt': 'Зинһар, кушымтаны япмагыз',
+    'es': 'Por favor, no cierres la app',
+  });
+
+  String get payMethodTitle => _t({
+    'ru': 'Способ оплаты',
+    'en': 'Payment method',
+    'ar': 'طريقة الدفع',
+    'tt': 'Түләү ысулы',
+    'es': 'Método de pago',
+  });
+
   String get payOrder => _t({
     'ru': 'Оплатить заказ',
     'en': 'Pay order',
