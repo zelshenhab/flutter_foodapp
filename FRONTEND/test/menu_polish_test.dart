@@ -4,12 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/favorites_cubit.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/theme/app_theme.dart';
-import 'package:flutter_foodapp/presentation/cart/bloc/cart_bloc.dart';
-import 'package:flutter_foodapp/presentation/cart/bloc/cart_state.dart';
-import 'package:flutter_foodapp/presentation/cart/models/cart_item.dart';
-import 'package:flutter_foodapp/presentation/common/widgets/app_tabs.dart';
 import 'package:flutter_foodapp/presentation/menu/models/menu_item.dart';
-import 'package:flutter_foodapp/presentation/menu/widgets/floating_cart_bar.dart';
 import 'package:flutter_foodapp/presentation/menu/widgets/menu_item_tile.dart';
 import 'package:flutter_foodapp/presentation/menu/widgets/menu_search_bar.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -132,62 +127,5 @@ void main() {
       return true;
     });
     expect(marked, ['Пах']);
-  });
-
-  testWidgets('cart bar: hidden when empty, shows count + total, opens cart', (
-    t,
-  ) async {
-    var tab = -1;
-    AppTabs.handler = (i) => tab = i;
-    addTearDown(() => AppTabs.handler = null);
-    final cart = CartBloc();
-    await t.pumpWidget(
-      _app(
-        BlocProvider.value(
-          value: cart,
-          child: const Align(
-            alignment: Alignment.bottomCenter,
-            child: FloatingCartBar(),
-          ),
-        ),
-      ),
-    );
-    await t.pumpAndSettle();
-    expect(
-      t
-          .widget<IgnorePointer>(
-            find
-                .descendant(
-                  of: find.byType(FloatingCartBar),
-                  matching: find.byType(IgnorePointer),
-                )
-                .first,
-          )
-          .ignoring,
-      isTrue,
-    );
-
-    cart.emit(
-      CartState(
-        items: [
-          CartItem(item: _item('a', price: 1250), qty: 2),
-          CartItem(item: _item('b', price: 300), qty: 1),
-        ],
-      ),
-    );
-    await t.pumpAndSettle();
-    expect(find.text('3 товара'), findsOneWidget);
-    expect(find.text('2 800 ₽'), findsOneWidget);
-    await t.tap(find.text('В корзину'));
-    expect(tab, 1);
-  });
-
-  test('cart bar wording: Russian plural', () {
-    final l = AppLocalizations(const Locale('ru'));
-    expect(l.cartBarItems(1), '1 товар');
-    expect(l.cartBarItems(3), '3 товара');
-    expect(l.cartBarItems(5), '5 товаров');
-    expect(l.cartBarItems(11), '11 товаров');
-    expect(l.cartBarItems(22), '22 товара');
   });
 }

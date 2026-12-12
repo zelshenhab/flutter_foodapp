@@ -24,7 +24,6 @@ import '../bloc/menu_state.dart';
 import '../widgets/menu_header.dart';
 import '../widgets/menu_search_bar.dart';
 import '../widgets/menu_banner_carousel.dart';
-import '../widgets/floating_cart_bar.dart';
 import '../widgets/category_icon_strip.dart';
 import '../models/category.dart';
 import '../widgets/menu_item_tile.dart';
@@ -48,30 +47,28 @@ class MenuPage extends StatelessWidget {
   Widget _body(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Stack(
-          children: [
-            GoldRefresh(
-              onRefresh: () async {
-                final bloc = context.read<MenuBloc>()..add(MenuRefreshed());
-                // Keep the spinner until the reload actually finishes.
-                await bloc.stream
-                    .firstWhere((s) => !s.loading)
-                    .timeout(
-                      const Duration(seconds: 30),
-                      onTimeout: () => bloc.state,
-                    );
-              },
-              child: BlocConsumer<MenuBloc, MenuState>(
-                // Refresh failed but the menu is still on screen → just a toast.
-                listenWhen: (p, c) => p.error != c.error && c.error != null,
-                listener: (context, state) {
-                  if (state.items.isNotEmpty || state.categories.isNotEmpty) {
-                    AppToast.error(context, state.error!);
-                  }
-                },
-                builder: (context, state) {
-                  final iconMap = <String, String>{
-                    /* 'shawarma': 'assets/images/Chicken-Shawarma-8.jpg',
+        child: GoldRefresh(
+          onRefresh: () async {
+            final bloc = context.read<MenuBloc>()..add(MenuRefreshed());
+            // Keep the spinner until the reload actually finishes.
+            await bloc.stream
+                .firstWhere((s) => !s.loading)
+                .timeout(
+                  const Duration(seconds: 30),
+                  onTimeout: () => bloc.state,
+                );
+          },
+          child: BlocConsumer<MenuBloc, MenuState>(
+            // Refresh failed but the menu is still on screen → just a toast.
+            listenWhen: (p, c) => p.error != c.error && c.error != null,
+            listener: (context, state) {
+              if (state.items.isNotEmpty || state.categories.isNotEmpty) {
+                AppToast.error(context, state.error!);
+              }
+            },
+            builder: (context, state) {
+              final iconMap = <String, String>{
+                /* 'shawarma': 'assets/images/Chicken-Shawarma-8.jpg',
                 'box': 'assets/images/Chicken-Shawarma-8.jpg',
                 'roll': 'assets/images/Chicken-Shawarma-8.jpg',
                 'eurobox': 'assets/images/Chicken-Shawarma-8.jpg',
@@ -80,207 +77,183 @@ class MenuPage extends StatelessWidget {
                 'main': 'assets/images/Chicken-Shawarma-8.jpg',
                 'breakfast': 'assets/images/Chicken-Shawarma-8.jpg',
                 'sauces': 'assets/images/Chicken-Shawarma-8.jpg',*/
-                    'bakhlava-box': 'assets/images/baklava-walnut-assorted.jpg',
-                    'bakhlava-vec': 'assets/images/baklava-walnut-assorted.jpg',
-                    'cookies': 'assets/images/arabic-cookies.jpg',
-                    'assorted-sweets':
-                        'assets/images/assorted-gnezdo-12pcs.jpg',
-                    'gift-boxes': 'assets/images/gift-box-walnut-900g.jpg',
-                    'gnezdo': 'assets/images/gnezdo-nuts.jpg',
-                    'shabiyat': 'assets/images/shabiyat.jpg',
-                    'kataifi': 'assets/images/kataifi-pistachio.jpg',
-                    'triangles-rolls': 'assets/images/mini-triangle-walnut.jpg',
-                    'luxury-arabic-sweets':
-                        'assets/images/luxury-arabic-sweets.jpg',
-                  };
-                  // Any category without a picked picture (e.g. one the admin just
-                  // created, or drinks) shows the photo of its first item.
-                  for (final c in state.categories) {
-                    if (iconMap.containsKey(c.id)) continue;
-                    for (final it in state.allItems) {
-                      if (it.categoryId == c.id && it.image.trim().isNotEmpty) {
-                        iconMap[c.id] = it.image;
-                        break;
-                      }
-                    }
+                'bakhlava-box': 'assets/images/baklava-walnut-assorted.jpg',
+                'bakhlava-vec': 'assets/images/baklava-walnut-assorted.jpg',
+                'cookies': 'assets/images/arabic-cookies.jpg',
+                'assorted-sweets': 'assets/images/assorted-gnezdo-12pcs.jpg',
+                'gift-boxes': 'assets/images/gift-box-walnut-900g.jpg',
+                'gnezdo': 'assets/images/gnezdo-nuts.jpg',
+                'shabiyat': 'assets/images/shabiyat.jpg',
+                'kataifi': 'assets/images/kataifi-pistachio.jpg',
+                'triangles-rolls': 'assets/images/mini-triangle-walnut.jpg',
+                'luxury-arabic-sweets':
+                    'assets/images/luxury-arabic-sweets.jpg',
+              };
+              // Any category without a picked picture (e.g. one the admin just
+              // created, or drinks) shows the photo of its first item.
+              for (final c in state.categories) {
+                if (iconMap.containsKey(c.id)) continue;
+                for (final it in state.allItems) {
+                  if (it.categoryId == c.id && it.image.trim().isNotEmpty) {
+                    iconMap[c.id] = it.image;
+                    break;
                   }
+                }
+              }
 
-                  if (state.loading && state.items.isEmpty) {
-                    return const _MenuLoadingSliver();
-                  }
+              if (state.loading && state.items.isEmpty) {
+                return const _MenuLoadingSliver();
+              }
 
-                  final l10n = context.l10n;
-                  final favorites = context.watch<FavoritesCubit>().state;
+              final l10n = context.l10n;
+              final favorites = context.watch<FavoritesCubit>().state;
 
-                  if (state.error != null &&
-                      state.items.isEmpty &&
-                      state.categories.isEmpty) {
-                    return CustomScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      slivers: [
-                        SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: StatusView.error(
-                            message: state.error!,
-                            actionLabel: l10n.retry,
-                            onAction: () =>
-                                context.read<MenuBloc>().add(MenuStarted()),
-                          ),
-                        ),
-                      ],
-                    );
-                  }
+              if (state.error != null &&
+                  state.items.isEmpty &&
+                  state.categories.isEmpty) {
+                return CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: StatusView.error(
+                        message: state.error!,
+                        actionLabel: l10n.retry,
+                        onAction: () =>
+                            context.read<MenuBloc>().add(MenuStarted()),
+                      ),
+                    ),
+                  ],
+                );
+              }
 
-                  final cartHasItems = context.select<CartBloc, bool>(
-                    (b) => b.state.items.isNotEmpty,
-                  );
+              return CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                // Scrolling the menu closes the search keyboard.
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                slivers: [
+                  const SliverToBoxAdapter(child: MenuHeader()),
+                  // Only "closed" stays its own card: it changes what the
+                  // customer can do. Everything else is in the carousel.
+                  const SliverToBoxAdapter(child: ClosedBanner()),
+                  SliverToBoxAdapter(
+                    child: MenuSearchBar(
+                      onChanged: (q) {
+                        context.read<MenuBloc>().add(MenuSearchChanged(q));
+                      },
+                    ),
+                  ),
+                  const SliverToBoxAdapter(child: MenuBannerCarousel()),
 
-                  return CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    // Scrolling the menu closes the search keyboard.
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    slivers: [
-                      const SliverToBoxAdapter(child: MenuHeader()),
-                      // Only "closed" stays its own card: it changes what the
-                      // customer can do. Everything else is in the carousel.
-                      const SliverToBoxAdapter(child: ClosedBanner()),
-                      SliverToBoxAdapter(
-                        child: MenuSearchBar(
-                          onChanged: (q) {
-                            context.read<MenuBloc>().add(MenuSearchChanged(q));
-                          },
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    sliver: SliverToBoxAdapter(
+                      child: Text(
+                        l10n.categories,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SliverToBoxAdapter(child: MenuBannerCarousel()),
+                    ),
+                  ),
 
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                        sliver: SliverToBoxAdapter(
-                          child: Text(
-                            l10n.categories,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      if (state.categories.isNotEmpty)
-                        SliverToBoxAdapter(
-                          child: CategoryIconStrip(
-                            categories: [
-                              // "Favorites" first once something is hearted
-                              // (kept while it's open, even if emptied).
-                              if (favorites.isNotEmpty ||
-                                  state.selectedCategoryId ==
-                                      FavoritesCubit.categoryId)
-                                Category(
-                                  id: FavoritesCubit.categoryId,
-                                  title: l10n.favorites,
-                                ),
-                              ...state.categories,
-                            ],
-                            iconByCategoryId: const {
-                              FavoritesCubit.categoryId: Icons.favorite_rounded,
-                            },
-                            selectedId: state.selectedCategoryId,
-                            iconAssetByCategoryId: iconMap,
-                            subtitleByCategoryId: {
-                              'bakhlava-box': context.l10n.unitBox,
-                              'bakhlava-vec': context.l10n.unitWeight,
-                            },
-                            onSelected: (id) => context.read<MenuBloc>().add(
-                              MenuCategorySelected(id),
-                            ),
-                          ),
-                        ),
-
-                      const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                      const SliverToBoxAdapter(
-                        child: Divider(height: 1, color: AppColors.border),
-                      ),
-
-                      if (state.items.isEmpty && !state.loading)
-                        SliverToBoxAdapter(
-                          child:
+                  if (state.categories.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: CategoryIconStrip(
+                        categories: [
+                          // "Favorites" first once something is hearted
+                          // (kept while it's open, even if emptied).
+                          if (favorites.isNotEmpty ||
                               state.selectedCategoryId ==
-                                      FavoritesCubit.categoryId &&
-                                  state.searchQuery.isEmpty
-                              ? StatusView(
-                                  icon: Icons.favorite_border_rounded,
-                                  message: l10n.noFavorites,
-                                )
-                              : StatusView(
-                                  icon: Icons.search_off_rounded,
-                                  message: l10n.nothingFound,
-                                ),
-                        ),
-
-                      SliverPadding(
-                        padding: const EdgeInsets.all(12),
-                        sliver: SliverList.separated(
-                          itemBuilder: (context, i) {
-                            final item = state.items[i];
-                            final menuServerId =
-                                item.serverId ?? int.tryParse(item.id);
-                            return FadeSlideIn(
-                              // Category in the key → a new category's items
-                              // come in one after another.
-                              key: ValueKey(
-                                'menu-${state.selectedCategoryId}-${item.id}',
-                              ),
-                              index: i,
-                              child: _CartAwareMenuTile(
-                                item: item,
-                                highlight: state.searchQuery,
-                                menuServerId: menuServerId,
-                                onAdd: () => _addToCart(context, item),
-                                onOpen: (inCart) async {
-                                  final qty = await showItemDetails(
-                                    context,
-                                    item: item,
-                                    inCart: inCart,
-                                    heroTag: itemHeroTag(item),
-                                  );
-                                  if (qty != null && context.mounted) {
-                                    await _addToCart(context, item, qty: qty);
-                                  }
-                                },
-                              ),
-                            );
-                          },
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 6),
-                          itemCount: state.items.length,
+                                  FavoritesCubit.categoryId)
+                            Category(
+                              id: FavoritesCubit.categoryId,
+                              title: l10n.favorites,
+                            ),
+                          ...state.categories,
+                        ],
+                        iconByCategoryId: const {
+                          FavoritesCubit.categoryId: Icons.favorite_rounded,
+                        },
+                        selectedId: state.selectedCategoryId,
+                        iconAssetByCategoryId: iconMap,
+                        subtitleByCategoryId: {
+                          'bakhlava-box': context.l10n.unitBox,
+                          'bakhlava-vec': context.l10n.unitWeight,
+                        },
+                        onSelected: (id) => context.read<MenuBloc>().add(
+                          MenuCategorySelected(id),
                         ),
                       ),
+                    ),
 
-                      // (Pull-to-refresh shows its own spinner at the top.)
-                      // Room under the last item for the floating cart bar.
-                      SliverToBoxAdapter(
-                        child: AnimatedSize(
-                          duration: Motion.normal,
-                          child: SizedBox(
-                            height: cartHasItems
-                                ? FloatingCartBar.reservedHeight
-                                : 24,
+                  const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                  const SliverToBoxAdapter(
+                    child: Divider(height: 1, color: AppColors.border),
+                  ),
+
+                  if (state.items.isEmpty && !state.loading)
+                    SliverToBoxAdapter(
+                      child:
+                          state.selectedCategoryId ==
+                                  FavoritesCubit.categoryId &&
+                              state.searchQuery.isEmpty
+                          ? StatusView(
+                              icon: Icons.favorite_border_rounded,
+                              message: l10n.noFavorites,
+                            )
+                          : StatusView(
+                              icon: Icons.search_off_rounded,
+                              message: l10n.nothingFound,
+                            ),
+                    ),
+
+                  SliverPadding(
+                    padding: const EdgeInsets.all(12),
+                    sliver: SliverList.separated(
+                      itemBuilder: (context, i) {
+                        final item = state.items[i];
+                        final menuServerId =
+                            item.serverId ?? int.tryParse(item.id);
+                        return FadeSlideIn(
+                          // Category in the key → a new category's items
+                          // come in one after another.
+                          key: ValueKey(
+                            'menu-${state.selectedCategoryId}-${item.id}',
                           ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-            const PositionedDirectional(
-              start: 0,
-              end: 0,
-              bottom: 0,
-              child: FloatingCartBar(),
-            ),
-          ],
+                          index: i,
+                          child: _CartAwareMenuTile(
+                            item: item,
+                            highlight: state.searchQuery,
+                            menuServerId: menuServerId,
+                            onAdd: () => _addToCart(context, item),
+                            onOpen: (inCart) async {
+                              final qty = await showItemDetails(
+                                context,
+                                item: item,
+                                inCart: inCart,
+                                heroTag: itemHeroTag(item),
+                              );
+                              if (qty != null && context.mounted) {
+                                await _addToCart(context, item, qty: qty);
+                              }
+                            },
+                          ),
+                        );
+                      },
+                      separatorBuilder: (_, __) => const SizedBox(height: 6),
+                      itemCount: state.items.length,
+                    ),
+                  ),
+
+                  // (Pull-to-refresh shows its own spinner at the top.)
+                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

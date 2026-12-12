@@ -364,35 +364,6 @@ class AppLocalizations {
     'es': 'Borrar',
   });
 
-  /// "3 товара" — with the right Russian plural.
-  String cartBarItems(int n) {
-    final m10 = n % 10, m100 = n % 100;
-    final ru = (m10 == 1 && m100 != 11)
-        ? 'товар'
-        : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14))
-        ? 'товара'
-        : 'товаров';
-    return _t({
-      'ru': '$n $ru',
-      'en': n == 1 ? '1 item' : '$n items',
-      'ar': n == 1
-          ? 'منتج واحد'
-          : n == 2
-          ? 'منتجان'
-          : (n <= 10 ? '$n منتجات' : '$n منتجًا'),
-      'tt': '$n товар',
-      'es': n == 1 ? '1 producto' : '$n productos',
-    });
-  }
-
-  String get viewCart => _t({
-    'ru': 'В корзину',
-    'en': 'View cart',
-    'ar': 'عرض السلة',
-    'tt': 'Кәрзингә',
-    'es': 'Ver carrito',
-  });
-
   String get searchHint => _t({
     'ru': 'Поиск блюд или категорий',
     'en': 'Search dishes or categories',
