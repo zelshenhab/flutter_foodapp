@@ -10,6 +10,7 @@ import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
 import 'package:flutter_foodapp/core/utils/money.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/animations.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/app_sheet.dart';
 
 import '../bloc/cart_bloc.dart';
 import '../bloc/cart_event.dart';
@@ -37,7 +38,8 @@ class LoyaltyCard extends StatelessWidget {
         final remainingTotal = state.subtotal - state.discount;
         final maxByOrder = (remainingTotal * _maxShare).floor();
         final usable = available > maxByOrder ? maxByOrder : available;
-        final canRedeem = available >= _minRedeem &&
+        final canRedeem =
+            available >= _minRedeem &&
             usable >= _minRedeem &&
             !hasApplied &&
             remainingTotal > 0;
@@ -87,52 +89,64 @@ class LoyaltyCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            TweenAnimationBuilder<double>(
-                              tween: Tween<double>(end: available.toDouble()),
-                              duration: Motion.slow,
-                              builder: (_, v, __) => Text(
-                                '${v.round()}',
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w800,
+                        TweenAnimationBuilder<double>(
+                          tween: Tween<double>(end: available.toDouble()),
+                          duration: Motion.slow,
+                          builder: (_, v, __) => Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: '${v.round()}',
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
-                              ),
+                                TextSpan(
+                                  text: ' ${l10n.points}',
+                                  style: const TextStyle(
+                                    color: AppColors.textMuted,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 4),
-                            Text(
-                              l10n.points,
-                              style: const TextStyle(
-                                color: AppColors.textMuted,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  SafeSwitcher(
-                    duration: Motion.normal,
-                    child: hasApplied
-                        ? _AppliedBadge(key: const ValueKey('applied'), label: l10n.used)
-                        : canRedeem
-                            ? OutlinedButton(
-                                key: const ValueKey('use'),
-                                onPressed: () =>
-                                    _showRedeemSheet(context, usable),
-                                style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(0, 38),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: SafeSwitcher(
+                      duration: Motion.normal,
+                      child: hasApplied
+                          ? _AppliedBadge(
+                              key: const ValueKey('applied'),
+                              label: l10n.used,
+                            )
+                          : canRedeem
+                          ? OutlinedButton(
+                              key: const ValueKey('use'),
+                              onPressed: () =>
+                                  _showRedeemSheet(context, usable),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 38),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
                                 ),
-                                child: Text(l10n.usePoints),
-                              )
-                            : const SizedBox.shrink(key: ValueKey('none')),
+                              ),
+                              child: Text(
+                                l10n.usePoints,
+                                maxLines: 2,
+                                textAlign: TextAlign.center,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            )
+                          : const SizedBox.shrink(key: ValueKey('none')),
+                    ),
                   ),
                 ],
               ),
@@ -166,11 +180,15 @@ class LoyaltyCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Text(
-                      l10n.max30Percent,
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 11,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        l10n.max30Percent,
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 11,
+                        ),
                       ),
                     ),
                   ],
@@ -194,7 +212,7 @@ class LoyaltyCard extends StatelessWidget {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                '${l10n.pointsRedeemed(applied)} · −${money(state.pointsDiscount)}',
+                                '${l10n.pointsRedeemed(applied)} · ${money(state.pointsDiscount, sign: '−')}',
                                 style: const TextStyle(
                                   color: AppColors.success,
                                   fontSize: 13,
@@ -207,9 +225,9 @@ class LoyaltyCard extends StatelessWidget {
                               visualDensity: VisualDensity.compact,
                               onPressed: () {
                                 HapticFeedback.selectionClick();
-                                context
-                                    .read<CartBloc>()
-                                    .add(const CartPointsRemoved());
+                                context.read<CartBloc>().add(
+                                  const CartPointsRemoved(),
+                                );
                               },
                               icon: const Icon(
                                 Icons.close_rounded,
@@ -233,68 +251,116 @@ class LoyaltyCard extends StatelessWidget {
     final cartBloc = context.read<CartBloc>();
     final l10n = context.l10n;
     final presets = [100, 200, 300, 500].where((p) => p < maxPoints).toList();
+    HapticFeedback.selectionClick();
 
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (sheetCtx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+    void pick(BuildContext sheet, int p) {
+      HapticFeedback.selectionClick();
+      Navigator.pop(sheet);
+      cartBloc.add(CartPointsApplied(p));
+    }
+
+    showAppSheet<void>(
+      context,
+      icon: Icons.stars_rounded,
+      title: l10n.usePointsTitle,
+      subtitle:
+          '${l10n.availablePointsLabel}: $maxPoints · ${l10n.pointEqualsRuble}',
+      children: (sheet) => [
+        for (final p in presets)
+          SheetOption(
+            selected: false,
+            onTap: () => pick(sheet, p),
+            leading: const _PointsCoin(),
+            body: _PointsOptionBody(title: '$p ${l10n.pointsShort}', amount: p),
+          ),
+        SheetOption(
+          selected: false,
+          onTap: () => pick(sheet, maxPoints),
+          leading: const _PointsCoin(all: true),
+          body: _PointsOptionBody(
+            title: l10n.allPoints(maxPoints),
+            amount: maxPoints,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
             children: [
-              Text(
-                l10n.usePointsTitle,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
+              const Icon(
+                Icons.info_outline_rounded,
+                size: 16,
+                color: AppColors.textMuted,
               ),
-              const SizedBox(height: 4),
-              Text(
-                '${l10n.availablePointsLabel}: $maxPoints · ${l10n.pointEqualsRuble}',
-                style: const TextStyle(color: AppColors.textMuted),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                l10n.chooseRedeemAmount,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (final p in presets)
-                    _PointsOption(
-                      label: '$p',
-                      onTap: () {
-                        Navigator.pop(sheetCtx);
-                        cartBloc.add(CartPointsApplied(p));
-                      },
-                    ),
-                  _PointsOption(
-                    label: l10n.allPoints(maxPoints),
-                    highlighted: true,
-                    onTap: () {
-                      Navigator.pop(sheetCtx);
-                      cartBloc.add(CartPointsApplied(maxPoints));
-                    },
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.maxRedeemHint(maxPoints),
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
                   ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                l10n.maxRedeemHint(maxPoints),
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 12,
                 ),
               ),
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Round gold coin in front of each redeem choice; the "all" one is filled.
+class _PointsCoin extends StatelessWidget {
+  final bool all;
+  const _PointsCoin({this.all = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: all
+            ? AppColors.accent
+            : AppColors.accent.withValues(alpha: 0.12),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.4)),
       ),
+      child: Icon(
+        all ? Icons.auto_awesome_rounded : Icons.stars_rounded,
+        size: 20,
+        color: all ? AppColors.background : AppColors.accent,
+      ),
+    );
+  }
+}
+
+class _PointsOptionBody extends StatelessWidget {
+  final String title;
+  final int amount;
+  const _PointsOptionBody({required this.title, required this.amount});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          money(amount, sign: '−'),
+          style: const TextStyle(
+            color: AppColors.success,
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -317,47 +383,6 @@ class _AppliedBadge extends StatelessWidget {
           color: AppColors.success,
           fontWeight: FontWeight.w700,
           fontSize: 12,
-        ),
-      ),
-    );
-  }
-}
-
-class _PointsOption extends StatelessWidget {
-  final String label;
-  final bool highlighted;
-  final VoidCallback onTap;
-
-  const _PointsOption({
-    required this.label,
-    required this.onTap,
-    this.highlighted = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return PressableScale(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 76, minHeight: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: highlighted ? AppColors.accent : AppColors.card,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: highlighted ? AppColors.accent : AppColors.border,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: highlighted ? Colors.white : AppColors.text,
-          ),
         ),
       ),
     );

@@ -132,7 +132,7 @@ class _SummaryPanelState extends State<SummaryPanel>
       tween: Tween<double>(end: value),
       duration: const Duration(milliseconds: 1500),
       curve: Curves.easeOutCubic,
-      builder: (_, v, __) => _row(l, '$prefix${money(v)}', bold: bold),
+      builder: (_, v, __) => _row(l, money(v, sign: prefix), bold: bold),
     );
   }
 

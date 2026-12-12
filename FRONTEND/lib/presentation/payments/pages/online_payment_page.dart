@@ -502,13 +502,13 @@ class _OrderSummary extends StatelessWidget {
               cart.promoCode != null
                   ? '${l10n.discount} · ${cart.promoCode}'
                   : l10n.discount,
-              '−${money(cart.discount)}',
+              money(cart.discount, sign: '−'),
               color: AppColors.success,
             ),
           if (cart.pointsDiscount > 0)
             _row(
               l10n.pointsRedeemed(cart.appliedPoints ?? 0),
-              '−${money(cart.pointsDiscount)}',
+              money(cart.pointsDiscount, sign: '−'),
               color: AppColors.success,
             ),
           const SizedBox(height: 4),
@@ -727,7 +727,7 @@ class _PayBar extends StatelessWidget {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        '${l10n.payOrder} · \u2066${money(amount)}\u2069',
+                        '${l10n.payOrder} · ${money(amount)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(

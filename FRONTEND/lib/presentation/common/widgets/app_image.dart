@@ -39,22 +39,7 @@ class AppImage extends StatelessWidget {
         cacheWidth: width == null
             ? null
             : (width! * MediaQuery.devicePixelRatioOf(context)).round(),
-        // Fade the photo in over the placeholder instead of popping in.
-        frameBuilder: (context, child, frame, wasSync) {
-          if (wasSync) return child;
-          return Stack(
-            fit: StackFit.passthrough,
-            children: [
-              Positioned.fill(child: _placeholder(loading: true)),
-              AnimatedOpacity(
-                opacity: frame == null ? 0 : 1,
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOut,
-                child: child,
-              ),
-            ],
-          );
-        },
+        frameBuilder: _reveal,
         errorBuilder: (_, __, ___) => _placeholder(),
       );
     }
@@ -64,12 +49,49 @@ class AppImage extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
+      // Bundled photos decode in a few ms: a still tile, no shimmer.
+      frameBuilder: (c, child, frame, sync) =>
+          _reveal(c, child, frame, sync, shimmer: false),
       errorBuilder: (_, __, ___) => _placeholder(),
     );
   }
 
+  /// Until the first frame is decoded the shimmering placeholder shows; then
+  /// the photo fades in with a slight zoom-out instead of popping in.
+  /// Images already in memory ([wasSync]) show straight away.
+  Widget _reveal(
+    BuildContext context,
+    Widget child,
+    int? frame,
+    bool wasSync, {
+    bool shimmer = true,
+  }) {
+    if (wasSync) return child;
+    final ready = frame != null;
+    // Clip so the zoom never spills outside the image's box.
+    return ClipRect(
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          Positioned.fill(child: _placeholder(loading: true, shimmer: shimmer)),
+          AnimatedOpacity(
+            opacity: ready ? 1 : 0,
+            duration: Motion.normal,
+            curve: Curves.easeOut,
+            child: AnimatedScale(
+              scale: ready ? 1 : 1.04,
+              duration: Motion.slow,
+              curve: Motion.curve,
+              child: child,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Soft brand-tinted tile with a pastry icon, sized to the space it fills.
-  Widget _placeholder({bool loading = false}) {
+  Widget _placeholder({bool loading = false, bool shimmer = true}) {
     final box = Container(
       width: width,
       height: height,
@@ -95,6 +117,6 @@ class AppImage extends StatelessWidget {
         },
       ),
     );
-    return loading ? AppShimmer(child: box) : box;
+    return loading && shimmer ? AppShimmer(child: box) : box;
   }
 }

@@ -179,13 +179,25 @@ Future<void> showPointsHistory(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    showDragHandle: true,
+    showDragHandle: false,
     backgroundColor: AppColors.card,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
     builder: (sheet) => ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(sheet).height * 0.85,
       ),
-      child: _PointsHistorySheet(history: history, balance: balance),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SheetHandle(),
+          const SizedBox(height: 16),
+          Flexible(
+            child: _PointsHistorySheet(history: history, balance: balance),
+          ),
+        ],
+      ),
     ),
   );
 }

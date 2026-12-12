@@ -231,8 +231,8 @@ class OrderCard extends StatelessWidget {
                               Text(
                                 order.promoCode != null &&
                                         order.promoCode!.isNotEmpty
-                                    ? '−${money(order.discount)} · ${order.promoCode}'
-                                    : '−${money(order.discount)}',
+                                    ? '${money(order.discount, sign: '−')} · ${order.promoCode}'
+                                    : money(order.discount, sign: '−'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(

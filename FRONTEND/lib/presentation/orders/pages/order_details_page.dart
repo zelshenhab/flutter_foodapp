@@ -287,7 +287,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                     if (order.deliveryFee > 0)
                       _row(l10n.serviceFee, money(order.deliveryFee)),
                     if (order.discount > 0)
-                      _row(l10n.discount, '-${money(order.discount)}'),
+                      _row(l10n.discount, money(order.discount, sign: '−')),
                     const Divider(color: AppColors.border),
                     _row(l10n.total, money(order.total), bold: true),
                   ],
