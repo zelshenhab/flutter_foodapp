@@ -46,6 +46,7 @@ import 'package:flutter_foodapp/presentation/payments/pages/payment_success_page
 import 'package:flutter_foodapp/presentation/profile/bloc/profile_bloc.dart';
 import 'package:flutter_foodapp/presentation/profile/bloc/profile_state.dart';
 import 'package:flutter_foodapp/presentation/profile/pages/profile_page.dart';
+import 'package:flutter_foodapp/presentation/root/widgets/animated_bottom_bar.dart';
 import 'package:flutter_foodapp/presentation/support/models/support_ticket.dart';
 import 'package:flutter_foodapp/presentation/promos/bloc/promos_bloc.dart';
 import 'package:flutter_foodapp/presentation/promos/bloc/promos_state.dart';
@@ -187,6 +188,33 @@ class _NoAuth implements IAuthService {
 
 final screens = <String, Widget Function()>{
   'menu': () => _menu(),
+  'bottom bar': () => Builder(
+    builder: (c) => Scaffold(
+      bottomNavigationBar: AnimatedBottomBar(
+        currentIndex: 1,
+        onTap: (_) {},
+        items: [
+          AnimatedNavItem(
+            icon: Icons.restaurant_menu_outlined,
+            activeIcon: Icons.restaurant_menu,
+            label: c.l10n.navMenu,
+          ),
+          AnimatedNavItem(
+            icon: Icons.shopping_cart_outlined,
+            activeIcon: Icons.shopping_cart,
+            label: c.l10n.navCart,
+            badge: 128,
+          ),
+          AnimatedNavItem(
+            icon: Icons.person_outline_rounded,
+            activeIcon: Icons.person_rounded,
+            label: c.l10n.navProfile,
+            badge: 3,
+          ),
+        ],
+      ),
+    ),
+  ),
   'menu search': () => _menu(search: 'пахлава'),
   'login': () => const LoginInfoPage(),
   'otp': () => const LoginOtpPage(),

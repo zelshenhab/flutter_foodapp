@@ -19,10 +19,11 @@ class AnimatedNavItem {
   });
 }
 
-/// Bottom navigation with:
-/// - a gold pill behind the selected tab that grows in,
+/// Bottom navigation:
+/// - dark bar with rounded top corners and a soft shadow above it,
+/// - every tab shows its icon and name (easier to read than icons alone),
+/// - a gold pill and a short glowing line slide to the selected tab,
 /// - outlined → filled icon swap with a small pop,
-/// - the label sliding open only for the selected tab,
 /// - a badge that bumps every time the count changes,
 /// - light haptic feedback on tap.
 class AnimatedBottomBar extends StatelessWidget {
@@ -37,30 +38,106 @@ class AnimatedBottomBar extends StatelessWidget {
     required this.onTap,
   });
 
+  static const _height = 62.0;
+  static const _slide = Duration(milliseconds: 420);
+  static const _slideCurve = Curves.easeOutCubic;
+
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      padding: EdgeInsets.fromLTRB(8, 8, 8, 8 + bottomInset * 0.6),
-      child: Row(
-        children: [
-          for (var i = 0; i < items.length; i++)
-            Expanded(
-              child: _NavButton(
-                item: items[i],
-                selected: i == currentIndex,
-                onTap: () {
-                  if (i != currentIndex) HapticFeedback.selectionClick();
-                  onTap(i);
-                },
-              ),
-            ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border(
+          top: BorderSide(color: AppColors.accent.withValues(alpha: 0.18)),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.45),
+            blurRadius: 24,
+            offset: const Offset(0, -6),
+          ),
         ],
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          10,
+          6,
+          10,
+          bottomInset > 0 ? bottomInset * 0.7 : 8,
+        ),
+        child: SizedBox(
+          height: _height,
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final tabW = c.maxWidth / items.length;
+              final pillW = (tabW - 12).clamp(40.0, 76.0);
+              final start = tabW * currentIndex;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // Short glowing line on the top edge.
+                  AnimatedPositionedDirectional(
+                    duration: _slide,
+                    curve: _slideCurve,
+                    top: -6,
+                    start: start + (tabW - 28) / 2,
+                    width: 28,
+                    height: 3,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.accent,
+                        borderRadius: const BorderRadius.vertical(
+                          bottom: Radius.circular(3),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.accent.withValues(alpha: 0.6),
+                            blurRadius: 10,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Soft pill behind the selected icon.
+                  AnimatedPositionedDirectional(
+                    duration: _slide,
+                    curve: _slideCurve,
+                    top: 6,
+                    start: start + (tabW - pillW) / 2,
+                    width: pillW,
+                    height: 30,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.accent.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      for (var i = 0; i < items.length; i++)
+                        Expanded(
+                          child: _NavButton(
+                            item: items[i],
+                            selected: i == currentIndex,
+                            onTap: () {
+                              if (i != currentIndex) {
+                                HapticFeedback.selectionClick();
+                              }
+                              onTap(i);
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -79,9 +156,6 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const duration = Duration(milliseconds: 320);
-    const curve = Curves.easeOutBack;
-
     return Semantics(
       button: true,
       selected: selected,
@@ -89,69 +163,36 @@ class _NavButton extends StatelessWidget {
       child: PressableScale(
         onTap: onTap,
         pressedScale: 0.9,
-        child: SizedBox(
-          height: 48,
-          child: Center(
-            child: AnimatedContainer(
-              duration: duration,
-              curve: Curves.easeOutCubic,
-              padding: EdgeInsets.symmetric(
-                horizontal: selected ? 14 : 10,
-                vertical: 8,
-              ),
-              decoration: BoxDecoration(
-                color: selected
-                    ? AppColors.accent.withValues(alpha: 0.14)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _BadgedIcon(
-                    icon: selected ? item.activeIcon : item.icon,
-                    selected: selected,
-                    badge: item.badge,
-                  ),
-                  // Label slides open for the selected tab only; Flexible so a
-                  // long label (e.g. Tatar) fades out instead of overflowing.
-                  Flexible(
-                    child: AnimatedSize(
-                      duration: duration,
-                      curve: Curves.easeOutCubic,
-                      child: selected
-                          ? Padding(
-                              padding: const EdgeInsetsDirectional.only(
-                                start: 8,
-                              ),
-                              child: TweenAnimationBuilder<double>(
-                                tween: Tween<double>(begin: 0, end: 1),
-                                duration: duration,
-                                curve: curve,
-                                builder: (_, t, child) => Opacity(
-                                  opacity: t.clamp(0.0, 1.0),
-                                  child: child,
-                                ),
-                                child: Text(
-                                  item.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.fade,
-                                  softWrap: false,
-                                  style: const TextStyle(
-                                    color: AppColors.accent,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            )
-                          : const SizedBox.shrink(),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            const SizedBox(height: 9),
+            _BadgedIcon(
+              icon: selected ? item.activeIcon : item.icon,
+              selected: selected,
+              badge: item.badge,
+            ),
+            const SizedBox(height: 9),
+            // Shrinks rather than cuts a long name (small phones, big text).
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: AnimatedDefaultTextStyle(
+                    duration: Motion.normal,
+                    style: (DefaultTextStyle.of(context).style).copyWith(
+                      color: selected ? AppColors.accent : AppColors.textMuted,
+                      fontSize: 11.5,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      letterSpacing: 0.2,
                     ),
+                    child: Text(item.label, maxLines: 1),
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -175,7 +216,7 @@ class _BadgedIcon extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         AnimatedScale(
-          scale: selected ? 1.1 : 1,
+          scale: selected ? 1.08 : 1,
           duration: const Duration(milliseconds: 320),
           curve: Curves.easeOutBack,
           child: SafeSwitcher(
@@ -207,7 +248,7 @@ class _BadgedIcon extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.accent,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.surface, width: 1.5),
+                  border: Border.all(color: AppColors.card, width: 1.5),
                 ),
                 child: Text(
                   badge > 99 ? '99+' : '$badge',
