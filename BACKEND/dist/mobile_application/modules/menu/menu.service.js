@@ -70,6 +70,8 @@ async function listItems(params) {
         description: row.description,
         serverId: row.id,
         soldOut: isSoldOut(row),
+        // Starred in the dashboard → "Bestseller" badge in the app.
+        popular: row.isPopular === true,
     })) || [];
 }
 //# sourceMappingURL=menu.service.js.map
