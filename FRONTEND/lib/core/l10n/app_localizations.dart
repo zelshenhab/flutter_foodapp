@@ -2073,6 +2073,30 @@ class AppLocalizations {
     }
   }
 
+  String get logoutTitle => _t({
+    'ru': 'Выйти из аккаунта?',
+    'en': 'Sign out?',
+    'ar': 'تسجيل الخروج؟',
+    'tt': 'Аккаунттан чыгаргамы?',
+    'es': '¿Cerrar sesión?',
+  });
+
+  String get logoutBody => _t({
+    'ru': 'Чтобы войти снова, мы отправим код на вашу почту.',
+    'en': 'To sign back in, we\'ll send a code to your email.',
+    'ar': 'عشان تدخل تاني هنبعتلك كود على الإيميل.',
+    'tt': 'Кабат керү өчен почтагызга код җибәрәбез.',
+    'es': 'Para volver a entrar, te enviaremos un código a tu email.',
+  });
+
+  String get logoutKeepNote => _t({
+    'ru': 'Ваши заказы и баллы сохранятся',
+    'en': 'Your orders and points stay saved',
+    'ar': 'طلباتك ونقاطك هتفضل محفوظة',
+    'tt': 'Заказларыгыз һәм баллар сакланып калачак',
+    'es': 'Tus pedidos y puntos se quedan guardados',
+  });
+
   String get logoutConfirm => _t({
     'ru': 'Выйти из аккаунта? Чтобы войти снова, понадобится код из письма.',
     'en': "Sign out? You'll need a code from your email to sign in again.",

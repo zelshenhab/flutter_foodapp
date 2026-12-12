@@ -11,6 +11,7 @@ import 'package:flutter_foodapp/presentation/profile/bloc/profile_state.dart';
 import 'package:flutter_foodapp/presentation/profile/models/loyalty_entry.dart';
 import 'package:flutter_foodapp/presentation/profile/pages/profile_page.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_foodapp/presentation/profile/widgets/logout_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -61,10 +62,12 @@ void main() {
     await pump(t);
     await t.tap(find.text('Выйти из аккаунта'));
     await t.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(LogoutDialog), findsOneWidget);
+    await t.ensureVisible(find.text('Отмена'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Отмена'));
     await t.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(LogoutDialog), findsNothing);
     expect(find.byType(ProfilePage), findsOneWidget);
   });
 

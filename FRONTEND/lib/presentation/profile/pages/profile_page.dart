@@ -2,6 +2,7 @@ import 'package:flutter_foodapp/presentation/support/data/support_inbox.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/presentation/profile/widgets/delete_account_dialog.dart';
+import 'package:flutter_foodapp/presentation/profile/widgets/logout_dialog.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/auth_language_button.dart';
@@ -164,23 +165,11 @@ class ProfilePage extends StatelessWidget {
   /// One accidental tap shouldn't sign the customer out (they'd need a new
   /// code from email to come back).
   Future<void> _confirmLogout(BuildContext context) async {
-    final l10n = context.l10n;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: Text(l10n.logout),
-        content: Text(l10n.logoutConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(d, false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(d, true),
-            child: Text(l10n.logout),
-          ),
-        ],
-      ),
+    final profile = context.read<ProfileBloc>().state;
+    final ok = await confirmLogout(
+      context,
+      name: profile.name,
+      email: profile.email,
     );
     if (ok != true || !context.mounted) return;
     context.read<AuthBloc>().add(AuthLogoutRequested());
