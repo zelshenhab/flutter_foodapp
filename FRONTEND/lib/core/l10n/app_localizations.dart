@@ -2791,6 +2791,54 @@ class AppLocalizations {
     'es': 'Eliminar cuenta',
   });
 
+  String get deleteWarnTitle => _t({
+    'ru': 'Удалить аккаунт?',
+    'en': 'Delete your account?',
+    'ar': 'حذف حسابك؟',
+    'tt': 'Аккаунтны бетерергәме?',
+    'es': '¿Eliminar tu cuenta?',
+  });
+
+  String get deleteWarnBody => _t({
+    'ru': 'Это действие нельзя отменить. Вместе с аккаунтом будут удалены:',
+    'en': 'This can\'t be undone. Deleting your account also removes:',
+    'ar': 'لا يمكن التراجع عن هذا. سيتم أيضاً حذف:',
+    'tt': 'Моны кире кайтарып булмый. Аккаунт белән бергә бетереләчәк:',
+    'es': 'No se puede deshacer. Al eliminar tu cuenta también se borrarán:',
+  });
+
+  String get deleteLoseOrders => _t({
+    'ru': 'История заказов',
+    'en': 'Your order history',
+    'ar': 'سجل طلباتك',
+    'tt': 'Заказлар тарихы',
+    'es': 'Tu historial de pedidos',
+  });
+
+  String deleteLosePoints(Object n) => _t({
+    'ru': 'Бонусные баллы: $n',
+    'en': 'Your bonus points: $n',
+    'ar': 'نقاط المكافآت: $n',
+    'tt': 'Бонус баллары: $n',
+    'es': 'Tus puntos de bonificación: $n',
+  });
+
+  String get deleteLoseProfile => _t({
+    'ru': 'Профиль и вход по email',
+    'en': 'Your profile and email sign-in',
+    'ar': 'ملفك الشخصي وتسجيل الدخول بالإيميل',
+    'tt': 'Профиль һәм email белән керү',
+    'es': 'Tu perfil y el acceso con email',
+  });
+
+  String get deleteUnderstand => _t({
+    'ru': 'Я понимаю, что это нельзя отменить',
+    'en': 'I understand this can\'t be undone',
+    'ar': 'أفهم أنه لا يمكن التراجع عن هذا',
+    'tt': 'Моны кире кайтарып булмаганын аңлыйм',
+    'es': 'Entiendo que no se puede deshacer',
+  });
+
   String get deleteAccountConfirm => _t({
     'ru': 'Вы уверены что хотите удалить аккаунт?',
     'en': 'Are you sure you want to delete your account?',

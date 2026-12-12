@@ -1,6 +1,7 @@
 import 'package:flutter_foodapp/presentation/support/data/support_inbox.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_foodapp/presentation/profile/widgets/delete_account_dialog.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/auth_language_button.dart';
@@ -186,31 +187,10 @@ class ProfilePage extends StatelessWidget {
     Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
   }
 
-  void _confirmDelete(BuildContext context) {
-    final l10n = context.l10n;
-    showDialog(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: Text(l10n.deleteAccount),
-        content: Text(l10n.deleteAccountConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(d),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(d);
-              await _deleteAccount(context);
-            },
-            child: Text(
-              l10n.delete,
-              style: const TextStyle(color: AppColors.error),
-            ),
-          ),
-        ],
-      ),
-    );
+  Future<void> _confirmDelete(BuildContext context) async {
+    final points = context.read<ProfileBloc>().state.loyaltyPoints;
+    final ok = await confirmDeleteAccount(context, points: points);
+    if (ok && context.mounted) await _deleteAccount(context);
   }
 
   /// Waits for the server before leaving the screen, so a failed delete

@@ -1,11 +1,12 @@
-import { useState } from "react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { api, qs } from "../api";
-import { money, num } from "../format";
+import { useEffect, useRef, useState } from "react";
+import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { api, Order, qs } from "../api";
+import { ago, money, num } from "../format";
 import { useLang, useT } from "../i18n";
-import { Empty, ErrorBox, Icon, Seg, STATUS_COLORS, useAsync } from "../ui";
+import { Avatar, Empty, ErrorBox, Icon, Seg, STATUS_COLORS, StatusChip, useAsync } from "../ui";
 
 type Period = "today" | "week" | "month" | "all";
+type Metric = "revenue" | "orders";
 
 interface Overview {
   revenue: number; discounts: number; orders: number; validOrders: number; avgOrder: number; customers: number; newUsers: number;
@@ -14,85 +15,160 @@ interface Overview {
   topItems: { menuItemId: number; title: string; qty: number; total: number }[];
 }
 
-function range(p: Period) {
+const STATUSES = ["pending", "preparing", "ready", "completed", "cancelled"];
+const DAYS: Record<Period, number> = { today: 1, week: 7, month: 30, all: 0 };
+const GOLD = "rgb(199,160,34)";
+const SUCCESS = "#4caf50";
+
+/** Current range, and the same stretch of time one period earlier (for the % change). */
+function ranges(p: Period): { cur: Record<string, string>; prev: Record<string, string> | null } {
+  if (p === "all") return { cur: {}, prev: null };
   const now = new Date();
   const start = new Date(now);
   start.setHours(0, 0, 0, 0);
-  if (p === "today") return { from: start.toISOString() };
-  if (p === "week") { start.setDate(start.getDate() - 6); return { from: start.toISOString() }; }
-  if (p === "month") { start.setDate(start.getDate() - 29); return { from: start.toISOString() }; }
-  return {};
+  start.setDate(start.getDate() - (DAYS[p] - 1));
+  const shift = DAYS[p] * 864e5;
+  return {
+    cur: { from: start.toISOString() },
+    prev: { from: new Date(start.getTime() - shift).toISOString(), to: new Date(now.getTime() - shift).toISOString() },
+  };
+}
+
+function fetchOverview(r: Record<string, string>) {
+  return api.get<{ data: Overview }>(`/admin/analytics/overview${qs({ ...r, tz: new Date().getTimezoneOffset() })}`).then((x) => x.data);
+}
+
+const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Animates a number from its previous value to [target]. */
+function useCountUp(target: number, ms = 900) {
+  const [v, setV] = useState(() => (reducedMotion() ? target : 0));
+  const from = useRef(0);
+  useEffect(() => {
+    if (reducedMotion()) { setV(target); from.current = target; return; }
+    const start = performance.now();
+    const a = from.current;
+    let raf = 0;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / ms);
+      const eased = 1 - Math.pow(1 - k, 3);
+      setV(a + (target - a) * eased);
+      if (k < 1) raf = requestAnimationFrame(step);
+      else from.current = target;
+    };
+    raf = requestAnimationFrame(step);
+    return () => { cancelAnimationFrame(raf); from.current = target; };
+  }, [target, ms]);
+  return v;
+}
+
+function delta(cur: number, prev: number | undefined) {
+  if (prev === undefined) return null;
+  if (prev === 0) return null; // nothing to compare with
+  return ((cur - prev) / prev) * 100;
+}
+
+function greetingKey() {
+  const h = new Date().getHours();
+  return h < 12 ? "overview.hello.morning" : h < 18 ? "overview.hello.day" : "overview.hello.evening";
 }
 
 export default function OverviewPage() {
   const t = useT();
   const { lang } = useLang();
-  const [period, setPeriod] = useState<Period>("week");
+  const [period, setPeriodState] = useState<Period>(() => {
+    const p = localStorage.getItem("dash_period") as Period | null;
+    return p && p in DAYS ? p : "week";
+  });
+  const setPeriod = (p: Period) => { localStorage.setItem("dash_period", p); setPeriodState(p); };
+  const [metric, setMetric] = useState<Metric>("revenue");
+
   const { data, error, loading, reload } = useAsync(
-    () => api.get<{ data: Overview }>(`/admin/analytics/overview${qs({ ...range(period), tz: new Date().getTimezoneOffset() })}`).then((r) => r.data),
+    async () => {
+      const r = ranges(period);
+      const [cur, prev] = await Promise.all([fetchOverview(r.cur), r.prev ? fetchOverview(r.prev).catch(() => null) : Promise.resolve(null)]);
+      return { cur, prev };
+    },
     [period],
     { poll: 60000 }
   );
+  const recent = useAsync(() => api.get<{ data: Order[] }>("/admin/orders?limit=6").then((r) => r.data), [], { poll: 20000 });
 
-  const kpis = data && [
-    { icon: "money", label: t("kpi.revenue"), value: money(data.revenue, lang) },
-    { icon: "bag", label: t("kpi.orders"), value: num(data.orders, lang) },
-    { icon: "chart", label: t("kpi.avg"), value: money(data.avgOrder, lang) },
-    { icon: "users", label: t("kpi.customers"), value: num(data.customers, lang) },
-    { icon: "plus", label: t("kpi.newUsers"), value: num(data.newUsers, lang) },
+  const cur = data?.cur;
+  const prev = data?.prev ?? undefined;
+  const fmtTick = (d: string) => (cur?.hourly ? d.slice(11, 16) : new Date(d).toLocaleDateString(lang === "ar" ? "ar-EG-u-nu-latn" : lang, { day: "2-digit", month: "short" }));
+  const today = new Date().toLocaleDateString(lang === "ar" ? "ar-EG-u-nu-latn" : lang, { weekday: "long", day: "numeric", month: "long" });
+
+  const kpis = cur && [
+    { id: "revenue", icon: "money", label: t("kpi.revenue"), value: cur.revenue, fmt: (v: number) => money(v, lang), d: delta(cur.revenue, prev?.revenue), spark: cur.series.map((s) => s.revenue), hero: true },
+    { id: "orders", icon: "bag", label: t("kpi.orders"), value: cur.orders, fmt: (v: number) => num(Math.round(v), lang), d: delta(cur.orders, prev?.orders), spark: cur.series.map((s) => s.orders) },
+    { id: "avg", icon: "chart", label: t("kpi.avg"), value: cur.avgOrder, fmt: (v: number) => money(v, lang), d: delta(cur.avgOrder, prev?.avgOrder) },
+    { id: "customers", icon: "users", label: t("kpi.customers"), value: cur.customers, fmt: (v: number) => num(Math.round(v), lang), d: delta(cur.customers, prev?.customers) },
+    { id: "new", icon: "plus", label: t("kpi.newUsers"), value: cur.newUsers, fmt: (v: number) => num(Math.round(v), lang), d: delta(cur.newUsers, prev?.newUsers) },
   ];
 
-  const statusTotal = data ? Object.values(data.byStatus).reduce((a, b) => a + b, 0) : 0;
-  const fmtTick = (d: string) => (data?.hourly ? d.slice(11, 16) : new Date(d).toLocaleDateString(lang === "ar" ? "ar-EG-u-nu-latn" : lang, { day: "2-digit", month: "short" }));
+  const statusTotal = cur ? STATUSES.reduce((a, s) => a + (cur.byStatus[s] ?? 0), 0) : 0;
+  const pie = cur ? STATUSES.map((s) => ({ s, v: cur.byStatus[s] ?? 0 })).filter((x) => x.v > 0) : [];
+  const topMax = cur?.topItems.reduce((m, x) => Math.max(m, x.total), 0) ?? 0;
+  const topSum = cur?.topItems.reduce((m, x) => m + x.total, 0) ?? 0;
+  const metricTotal = cur ? (metric === "revenue" ? money(cur.revenue, lang) : num(cur.orders, lang)) : "";
 
   return (
-    <div className="page">
+    <div className="page dash">
       <div className="page-head">
         <div>
-          <h1>{t("nav.overview")}</h1>
-          <div className="sub">{t("overview.sub")}</div>
+          <h1>{t(greetingKey())} 👋</h1>
+          <div className="sub" style={{ textTransform: "capitalize" }}>{today}</div>
         </div>
         <div className="grow" />
         <Seg value={period} onChange={setPeriod} options={(["today", "week", "month", "all"] as Period[]).map((p) => ({ value: p, label: t(`period.${p}`) }))} />
-        <button className="btn icon" onClick={() => reload()} aria-label={t("refresh")}><Icon name="refresh" size={16} /></button>
+        <button className="btn icon" onClick={() => { reload(); recent.reload(); }} aria-label={t("refresh")}>
+          <span className={loading ? "spin-once" : ""} style={{ display: "grid" }}><Icon name="refresh" size={16} /></span>
+        </button>
       </div>
 
       {error ? <ErrorBox error={error} onRetry={() => reload()} /> : null}
 
-      <div className="grid kpis" style={{ marginBottom: 16 }}>
+      <div className="dash-kpis">
         {(kpis ?? Array.from({ length: 5 }, () => null)).map((k, i) =>
           k ? (
-            <div key={i} className="card kpi" style={{ animation: `fadeUp .4s ${i * 50}ms var(--ease) both` }}>
-              <div className="label"><span className="icon"><Icon name={k.icon} size={16} /></span>{k.label}</div>
-              <div className="value num">{k.value}</div>
-            </div>
+            <Kpi key={k.id} index={i} {...k} vsPrev={t("overview.vsPrev")} />
           ) : (
-            <div key={i} className="skeleton" style={{ height: 96 }} />
+            <div key={i} className={`skeleton ${i === 0 ? "kpi-hero" : ""}`} style={{ height: 132 }} />
           )
         )}
       </div>
 
       <div className="grid two" style={{ marginBottom: 16 }}>
-        <div className="card card-pad" style={{ minHeight: 320 }}>
-          <h3>{t("overview.revenueChart")}</h3>
-          {loading && !data ? <div className="skeleton" style={{ height: 260 }} /> : data && data.series.length ? (
-            <ResponsiveContainer width="100%" height={260}>
-              <AreaChart data={data.series} margin={{ left: 0, right: 8, top: 6 }}>
+        <div className="card card-pad" style={{ minHeight: 340 }}>
+          <div className="card-head">
+            <div>
+              <h3 style={{ marginBottom: 2 }}>{metric === "revenue" ? t("overview.revenueChart") : t("kpi.orders")}</h3>
+              <div className="big num">{metricTotal}</div>
+            </div>
+            <Seg value={metric} onChange={setMetric} options={[{ value: "revenue", label: t("kpi.revenue") }, { value: "orders", label: t("kpi.orders") }]} />
+          </div>
+          {loading && !cur ? <div className="skeleton" style={{ height: 250 }} /> : cur && cur.series.length ? (
+            <ResponsiveContainer width="100%" height={250}>
+              <AreaChart data={cur.series} margin={{ left: 0, right: 8, top: 10 }}>
                 <defs>
-                  <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="rgb(199,160,34)" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="rgb(199,160,34)" stopOpacity={0} />
+                  <linearGradient id="dashArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={GOLD} stopOpacity={0.4} />
+                    <stop offset="100%" stopColor={GOLD} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid stroke="#2a2a2a" vertical={false} />
-                <XAxis dataKey="date" tickFormatter={fmtTick} stroke="#a7a7a7" fontSize={12} tickLine={false} axisLine={false} reversed={lang === "ar"} />
-                <YAxis stroke="#a7a7a7" fontSize={12} tickLine={false} axisLine={false} width={64} orientation={lang === "ar" ? "right" : "left"} tickFormatter={(v) => num(v, lang)} />
+                <CartesianGrid stroke="#2a2a2a" strokeDasharray="3 6" vertical={false} />
+                <XAxis dataKey="date" tickFormatter={fmtTick} stroke="#a7a7a7" fontSize={12} tickLine={false} axisLine={false} reversed={lang === "ar"} minTickGap={16} />
+                <YAxis stroke="#a7a7a7" fontSize={12} tickLine={false} axisLine={false} width={64} orientation={lang === "ar" ? "right" : "left"} allowDecimals={metric === "revenue"} tickFormatter={(v) => num(v, lang)} />
                 <Tooltip
-                  contentStyle={{ background: "#1e1e1e", border: "1px solid #2a2a2a", borderRadius: 10 }}
+                  cursor={{ stroke: GOLD, strokeOpacity: 0.4, strokeDasharray: "4 4" }}
+                  contentStyle={{ background: "#1e1e1e", border: "1px solid #2a2a2a", borderRadius: 12, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}
+                  labelStyle={{ color: "#a7a7a7", marginBottom: 4 }}
                   labelFormatter={(l) => fmtTick(String(l))}
-                  formatter={(v, name) => [name === "revenue" ? money(Number(v), lang) : num(Number(v), lang), name === "revenue" ? t("kpi.revenue") : t("kpi.orders")]}
+                  formatter={(v) => [metric === "revenue" ? money(Number(v), lang) : num(Number(v), lang), metric === "revenue" ? t("kpi.revenue") : t("kpi.orders")]}
                 />
-                <Area type="monotone" dataKey="revenue" stroke="rgb(199,160,34)" strokeWidth={2.2} fill="url(#rev)" animationDuration={700} />
+                <Area key={metric} type="monotone" dataKey={metric} stroke={GOLD} strokeWidth={2.4} fill="url(#dashArea)" isAnimationActive={!reducedMotion()} animationDuration={800}
+                  activeDot={{ r: 5, fill: GOLD, stroke: "#121212", strokeWidth: 2 }} />
               </AreaChart>
             </ResponsiveContainer>
           ) : (
@@ -102,27 +178,42 @@ export default function OverviewPage() {
 
         <div className="card card-pad">
           <h3>{t("overview.byStatus")}</h3>
-          <div style={{ display: "grid", gap: 14 }}>
-            {["pending", "preparing", "ready", "completed", "cancelled"].map((s) => {
-              const v = data?.byStatus[s] ?? 0;
-              return (
-                <div key={s} style={{ display: "grid", gap: 6 }}>
-                  <div className="row" style={{ justifyContent: "space-between" }}>
-                    <span>{t(`status.${s}`)}</span>
+          <div className="donut-wrap">
+            <div className="donut">
+              <PieChart width={150} height={150}>
+                  <Pie data={pie.length ? pie : [{ s: "none", v: 1 }]} dataKey="v" nameKey="s" innerRadius={54} outerRadius={75} paddingAngle={pie.length > 1 ? 3 : 0} stroke="none" animationDuration={800} isAnimationActive={!reducedMotion()}>
+                    {(pie.length ? pie : [{ s: "none", v: 1 }]).map((x) => (
+                      <Cell key={x.s} fill={x.s === "none" ? "#2a2a2a" : cssVar(STATUS_COLORS[x.s])} />
+                    ))}
+                  </Pie>
+              </PieChart>
+              <div className="donut-center">
+                <b className="num">{num(statusTotal, lang)}</b>
+                <span>{t("overview.ordersUnit")}</span>
+              </div>
+            </div>
+            <div className="legend">
+              {STATUSES.map((s) => {
+                const v = cur?.byStatus[s] ?? 0;
+                return (
+                  <div key={s} className="legend-row">
+                    <span className="dot" style={{ background: STATUS_COLORS[s] }} />
+                    <span className="grow">{t(`status.${s}`)}</span>
                     <b className="num">{num(v, lang)}</b>
+                    <span className="muted small num pct">{statusTotal ? Math.round((v / statusTotal) * 100) : 0}%</span>
                   </div>
-                  <div className="bar"><div style={{ width: `${statusTotal ? (v / statusTotal) * 100 : 0}%`, background: STATUS_COLORS[s] }} /></div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-          {data && Object.keys(data.byPayment).length > 0 && (
+          {cur && Object.keys(cur.byPayment).length > 0 && (
             <>
               <div className="divider" />
               <h3>{t("overview.payment")}</h3>
               <div className="lines">
-                {Object.entries(data.byPayment).map(([k, v]) => (
-                  <div key={k} className="line">
+                {Object.entries(cur.byPayment).map(([k, v]) => (
+                  <div key={k} className="line pay-line">
+                    <span className="pay-ico"><Icon name="money" size={15} /></span>
                     <span className="grow">{t(`pay.${k}`)}</span>
                     <span className="muted small num">{num(v.count, lang)}</span>
                     <b className="num">{money(v.total, lang)}</b>
@@ -134,28 +225,112 @@ export default function OverviewPage() {
         </div>
       </div>
 
-      <div className="card">
-        <div className="card-pad" style={{ paddingBottom: 0 }}><h3>{t("overview.topItems")}</h3></div>
-        {data && data.topItems.length ? (
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>#</th><th>{t("item")}</th><th>{t("qty")}</th><th>{t("kpi.revenue")}</th></tr></thead>
-              <tbody>
-                {data.topItems.map((it, i) => (
-                  <tr key={it.menuItemId}>
-                    <td className="muted num">{i + 1}</td>
-                    <td className="strong">{it.title}</td>
-                    <td className="num">{num(it.qty, lang)}</td>
-                    <td className="num">{money(it.total, lang)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <div className="grid two-even">
+        <div className="card card-pad">
+          <h3>{t("overview.topItems")}</h3>
+          {cur && cur.topItems.length ? (
+            <div className="top-list">
+              {cur.topItems.map((it, i) => (
+                <div key={it.menuItemId} className="top-row" style={{ animationDelay: `${i * 40}ms` }}>
+                  <span className={`rank r${i + 1}`}>{i + 1}</span>
+                  <div className="grow" style={{ minWidth: 0 }}>
+                    <div className="row" style={{ justifyContent: "space-between", flexWrap: "nowrap", gap: 12 }}>
+                      <span className="strong ellipsis">{it.title}</span>
+                      <b className="num nowrap">{money(it.total, lang)}</b>
+                    </div>
+                    <div className="row" style={{ flexWrap: "nowrap", gap: 10, marginTop: 6 }}>
+                      <div className="bar thin grow"><div style={{ width: `${topMax ? (it.total / topMax) * 100 : 0}%`, background: GOLD }} /></div>
+                      <span className="muted small num nowrap">× {num(it.qty, lang)} · {topSum ? Math.round((it.total / topSum) * 100) : 0}%</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Empty icon="star" text={loading ? "…" : t("overview.noData")} />
+          )}
+        </div>
+
+        <div className="card card-pad">
+          <div className="card-head">
+            <h3 style={{ margin: 0 }}>{t("overview.recent")}</h3>
+            <span className="live"><span className="dot" />{t("live")}</span>
           </div>
-        ) : (
-          <Empty icon="star" text={loading ? "…" : t("overview.noData")} />
-        )}
+          {recent.data && recent.data.length ? (
+            <div className="recent">
+              {recent.data.map((o, i) => (
+                <button key={o.id} className="recent-row" style={{ animationDelay: `${i * 40}ms` }} onClick={() => (location.hash = "/orders")}>
+                  <Avatar name={o.User?.name} email={o.User?.email} url={o.User?.avatarUrl} />
+                  <div className="grow" style={{ minWidth: 0, textAlign: "start" }}>
+                    <div className="strong ellipsis">#{o.id} · {o.User?.name || o.User?.email || "—"}</div>
+                    <div className="muted small">{ago(o.createdAt, lang)}</div>
+                  </div>
+                  <StatusChip status={o.status} />
+                  <b className="num nowrap" style={{ minWidth: 72, textAlign: "end" }}>{money(o.total, lang)}</b>
+                </button>
+              ))}
+            </div>
+          ) : recent.loading && !recent.data ? (
+            <div className="recent">{Array.from({ length: 4 }, (_, i) => <div key={i} className="skeleton" style={{ height: 52 }} />)}</div>
+          ) : (
+            <Empty icon="bag" text={t("overview.noOrders")} />
+          )}
+          <div className="divider" style={{ margin: "14px 0 10px" }} />
+          <button className="btn ghost sm" style={{ width: "100%" }} onClick={() => (location.hash = "/orders")}>
+            {t("overview.viewAll")} <span className="flip-rtl" style={{ display: "grid" }}><Icon name="next" size={15} /></span>
+          </button>
+        </div>
       </div>
     </div>
+  );
+}
+
+/** recharts needs a real colour, not a CSS variable. */
+function cssVar(v: string) {
+  const m = /var\((--[\w-]+)\)/.exec(v);
+  return m ? getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim() || "#a7a7a7" : v;
+}
+
+function Kpi(p: {
+  id: string; index: number; icon: string; label: string; value: number; fmt: (v: number) => string;
+  d: number | null; spark?: number[]; hero?: boolean; vsPrev: string;
+}) {
+  const v = useCountUp(p.value);
+  const up = (p.d ?? 0) >= 0;
+  return (
+    <div className={`card kpi ${p.hero ? "kpi-hero" : ""}`} style={{ animation: `fadeUp .45s ${p.index * 60}ms var(--ease) both` }}>
+      <div className="label"><span className="icon"><Icon name={p.icon} size={16} /></span>{p.label}</div>
+      <div className="value num">{p.fmt(v)}</div>
+      <div className="kpi-foot">
+        {p.d !== null ? (
+          <span className={`delta ${up ? "up" : "down"}`} title={p.vsPrev}>
+            {up ? "▲" : "▼"} {Math.abs(p.d) >= 1000 ? "999+" : Math.abs(p.d).toFixed(Math.abs(p.d) < 10 ? 1 : 0)}%
+          </span>
+        ) : <span />}
+        {p.d !== null && <span className="muted small ellipsis">{p.vsPrev}</span>}
+      </div>
+      {p.spark && p.spark.length > 1 && <Spark values={p.spark} color={p.hero ? GOLD : (p.d ?? 0) < 0 ? "#ff6b6b" : SUCCESS} />}
+    </div>
+  );
+}
+
+function Spark({ values, color }: { values: number[]; color: string }) {
+  const w = 120, h = 36;
+  const max = Math.max(...values), min = Math.min(...values);
+  const span = max - min || 1;
+  const pts = values.map((v, i) => [(i / (values.length - 1)) * w, h - 3 - ((v - min) / span) * (h - 6)]);
+  const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const id = `sp${color.replace(/\W/g, "")}`;
+  return (
+    <svg className="spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden>
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity={0.3} />
+          <stop offset="100%" stopColor={color} stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <path d={`${line} L${w},${h} L0,${h} Z`} fill={`url(#${id})`} />
+      <path d={line} fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="spark-line" />
+    </svg>
   );
 }

@@ -38,6 +38,7 @@ const paths: Record<string, string> = {
   soldout: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM4.9 4.9l14.2 14.2",
   clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2",
   mute: "M11 5 6 9H2v6h4l5 4zM23 9l-6 6M17 9l6 6",
+  next: "M9 18l6-6-6-6",
 };
 
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {
