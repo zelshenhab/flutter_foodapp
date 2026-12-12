@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/offline_banner.dart';
 import 'package:flutter_foodapp/core/favorites_cubit.dart';
 import 'package:flutter_foodapp/core/app_config/app_config_cubit.dart';
@@ -27,10 +28,22 @@ import 'presentation/auth/bloc/auth_event.dart';
 import 'presentation/auth/data/real_auth_service.dart';
 import 'package:flutter_foodapp/presentation/onboarding/pages/onboarding_page.dart';
 
+Future<void> _preferHighRefreshRate() async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+  try {
+    await FlutterDisplayMode.setHighRefreshRate();
+  } catch (_) {
+    // Old Android / emulator without the API: keep the default.
+  }
+}
+
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Many Android phones (90/120 Hz screens) keep apps at 60 Hz unless they
+  // ask; iOS gets the same through Info.plist (ProMotion).
+  unawaited(_preferHighRefreshRate());
   // Date names (months, etc.) for ru/en/ar used by core/utils/date_format.dart
   await initializeDateFormatting();
 

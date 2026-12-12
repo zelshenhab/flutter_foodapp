@@ -36,9 +36,7 @@ class AppImage extends StatelessWidget {
         height: height,
         fit: fit,
         // Decode at display size — uploaded photos can be large.
-        cacheWidth: width == null
-            ? null
-            : (width! * MediaQuery.devicePixelRatioOf(context)).round(),
+        cacheWidth: _decodeWidth(context),
         frameBuilder: _reveal,
         errorBuilder: (_, __, ___) => _placeholder(),
       );
@@ -49,11 +47,27 @@ class AppImage extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
+      // Bundled photos are up to 1280 px wide: decoding them at full size
+      // for a 100 px thumbnail is what makes scrolling stutter on Android.
+      cacheWidth: _decodeWidth(context),
       // Bundled photos decode in a few ms: a still tile, no shimmer.
       frameBuilder: (c, child, frame, sync) =>
           _reveal(c, child, frame, sync, shimmer: false),
       errorBuilder: (_, __, ___) => _placeholder(),
     );
+  }
+
+  /// Width to decode the photo at, so it is sharp but no bigger than needed.
+  /// Only the width can be given (the height follows the photo's shape), so
+  /// for "cover" boxes it is made wide enough that photos up to 1.8 : 1
+  /// still fill the box's height without being blown up. Null (full size)
+  /// when the box width isn't known.
+  int? _decodeWidth(BuildContext context) {
+    final w = width;
+    if (w == null || !w.isFinite) return null;
+    final h = (height != null && height!.isFinite) ? height! : 0.0;
+    final side = fit == BoxFit.cover ? (h * 1.8 > w ? h * 1.8 : w) : w;
+    return (side * MediaQuery.devicePixelRatioOf(context)).round();
   }
 
   /// Until the first frame is decoded the shimmering placeholder shows; then

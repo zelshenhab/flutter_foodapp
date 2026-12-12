@@ -60,12 +60,15 @@ class _FadeSlideInState extends State<FadeSlideIn>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _t,
-      child: widget.child,
-      builder: (context, child) => Opacity(
-        opacity: _t.value,
-        child: Transform.translate(
+    // FadeTransition + a transform-only builder: each frame only repaints
+    // (no rebuild of the child, no extra layer once fully shown) — keeps
+    // long lists smooth on slower Android phones.
+    return FadeTransition(
+      opacity: _t,
+      child: AnimatedBuilder(
+        animation: _t,
+        child: widget.child,
+        builder: (context, child) => Transform.translate(
           offset: Offset(0, widget.offsetY * (1 - _t.value)),
           child: child,
         ),
