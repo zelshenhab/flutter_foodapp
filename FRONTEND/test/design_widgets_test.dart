@@ -14,7 +14,7 @@ import 'package:flutter_foodapp/presentation/menu/bloc/menu_bloc.dart';
 import 'package:flutter_foodapp/presentation/menu/bloc/menu_state.dart';
 import 'package:flutter_foodapp/presentation/menu/models/menu_item.dart';
 import 'package:flutter_foodapp/presentation/menu/widgets/menu_item_tile.dart';
-import 'package:flutter_foodapp/presentation/menu/widgets/points_banner.dart';
+import 'package:flutter_foodapp/presentation/menu/widgets/menu_banner_carousel.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -81,10 +81,17 @@ void main() {
   });
 
   testWidgets('points banner: shown only when the customer has points', (t) async {
-    await pumpWith(t, const PointsBanner(), points: 450);
+    await pumpWith(t, const MenuBannerCarousel(debugIsGuest: false), points: 450);
+    // Offer first, then points: swipe to the second slide.
+    await t.drag(find.byType(PageView), const Offset(-600, 0));
+    await t.pumpAndSettle();
     expect(find.text('У вас 450 баллов'), findsOneWidget);
-    await pumpWith(t, const PointsBanner(), points: 0);
-    expect(find.text('У вас 450 баллов'), findsNothing);
+    await pumpWith(
+      t,
+      const MenuBannerCarousel(key: ValueKey('none'), debugIsGuest: false),
+      points: 0,
+    );
+    expect(find.text('У вас 450 баллов', skipOffstage: false), findsNothing);
   });
 
   testWidgets('earn hint uses the dashboard rate', (t) async {

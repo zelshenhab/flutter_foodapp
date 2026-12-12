@@ -6,7 +6,7 @@ import 'package:flutter_foodapp/core/branches/restaurant_branch.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/theme/app_theme.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_image.dart';
-import 'package:flutter_foodapp/presentation/menu/widgets/announcement_banner.dart';
+import 'package:flutter_foodapp/presentation/menu/widgets/menu_banner_carousel.dart';
 import 'package:flutter_foodapp/presentation/root/widgets/maintenance_view.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -107,16 +107,17 @@ void main() {
   testWidgets('Announcement banner appears only when set', (tester) async {
     await tester.pumpWidget(_wrap(BlocProvider<AppConfigCubit>(
       create: (_) => _FixedConfig(const AppConfig(announcement: 'Скидка 10% до воскресенья')),
-      child: const AnnouncementBanner(),
+      child: const MenuBannerCarousel(debugIsGuest: false),
     )));
+    // First slide of the carousel.
     expect(find.text('Скидка 10% до воскресенья'), findsOneWidget);
 
     await tester.pumpWidget(_wrap(BlocProvider<AppConfigCubit>(
       key: const ValueKey('empty'),
       create: (_) => _FixedConfig(const AppConfig()),
-      child: const AnnouncementBanner(),
+      child: const MenuBannerCarousel(debugIsGuest: false),
     )));
-    expect(find.byIcon(Icons.campaign_outlined), findsNothing);
+    expect(find.byIcon(Icons.campaign_rounded, skipOffstage: false), findsNothing);
   });
 
   testWidgets('Maintenance view shows the admin message, or a default', (tester) async {

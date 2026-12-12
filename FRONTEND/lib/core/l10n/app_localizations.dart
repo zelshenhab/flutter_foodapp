@@ -291,6 +291,108 @@ class AppLocalizations {
     'es': 'Categorías',
   });
 
+  // —— Menu: header, banners, badges, cart bar ——
+  /// "Good morning" etc. by the hour; with the customer's first name if known.
+  String greeting(int hour, String? name) {
+    final String g;
+    if (hour >= 5 && hour < 12) {
+      g = _t({
+        'ru': 'Доброе утро',
+        'en': 'Good morning',
+        'ar': 'صباح الخير',
+        'tt': 'Хәерле иртә',
+        'es': 'Buenos días',
+      });
+    } else if (hour >= 12 && hour < 17) {
+      g = _t({
+        'ru': 'Добрый день',
+        'en': 'Good afternoon',
+        'ar': 'مساء الخير',
+        'tt': 'Хәерле көн',
+        'es': 'Buenas tardes',
+      });
+    } else if (hour >= 17 && hour < 23) {
+      g = _t({
+        'ru': 'Добрый вечер',
+        'en': 'Good evening',
+        'ar': 'مساء الخير',
+        'tt': 'Хәерле кич',
+        'es': 'Buenas tardes',
+      });
+    } else {
+      g = _t({
+        'ru': 'Доброй ночи',
+        'en': 'Good night',
+        'ar': 'مساء الخير',
+        'tt': 'Хәерле төн',
+        'es': 'Buenas noches',
+      });
+    }
+    final n = name?.trim().split(RegExp(r'\s+')).first ?? '';
+    return n.isEmpty ? g : '$g, $n';
+  }
+
+  String get menuHeadline => _t({
+    'ru': 'Что порадует вас сегодня?',
+    'en': 'What would you like today?',
+    'ar': 'ماذا تحب أن تتذوق اليوم؟',
+    'tt': 'Бүген сезне нәрсә шатландыра?',
+    'es': '¿Qué te apetece hoy?',
+  });
+
+  String get bestseller => _t({
+    'ru': 'Хит',
+    'en': 'Bestseller',
+    'ar': 'الأكثر مبيعًا',
+    'tt': 'Хит',
+    'es': 'Más vendido',
+  });
+
+  String get recentSearches => _t({
+    'ru': 'Вы искали',
+    'en': 'Recent searches',
+    'ar': 'عمليات البحث الأخيرة',
+    'tt': 'Сез эзләгән',
+    'es': 'Búsquedas recientes',
+  });
+
+  String get clearHistory => _t({
+    'ru': 'Очистить',
+    'en': 'Clear',
+    'ar': 'مسح',
+    'tt': 'Чистарту',
+    'es': 'Borrar',
+  });
+
+  /// "3 товара" — with the right Russian plural.
+  String cartBarItems(int n) {
+    final m10 = n % 10, m100 = n % 100;
+    final ru = (m10 == 1 && m100 != 11)
+        ? 'товар'
+        : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14))
+        ? 'товара'
+        : 'товаров';
+    return _t({
+      'ru': '$n $ru',
+      'en': n == 1 ? '1 item' : '$n items',
+      'ar': n == 1
+          ? 'منتج واحد'
+          : n == 2
+          ? 'منتجان'
+          : (n <= 10 ? '$n منتجات' : '$n منتجًا'),
+      'tt': '$n товар',
+      'es': n == 1 ? '1 producto' : '$n productos',
+    });
+  }
+
+  String get viewCart => _t({
+    'ru': 'В корзину',
+    'en': 'View cart',
+    'ar': 'عرض السلة',
+    'tt': 'Кәрзингә',
+    'es': 'Ver carrito',
+  });
+
   String get searchHint => _t({
     'ru': 'Поиск блюд или категорий',
     'en': 'Search dishes or categories',

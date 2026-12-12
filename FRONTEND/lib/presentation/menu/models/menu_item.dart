@@ -11,6 +11,9 @@ class MenuItemModel {
   /// "Sold out today" (set from the admin dashboard): shown but can't be added.
   final bool soldOut;
 
+  /// Starred as popular in the dashboard → "Bestseller" badge.
+  final bool popular;
+
   MenuItemModel({
     required this.id,
     required this.name,
@@ -20,6 +23,7 @@ class MenuItemModel {
     this.description,
     this.serverId,
     this.soldOut = false,
+    this.popular = false,
   });
 
   factory MenuItemModel.fromJson(Map<String, dynamic> j) => MenuItemModel(
@@ -31,5 +35,6 @@ class MenuItemModel {
     description: j['description'] as String?,
     serverId: (j['serverId'] is num) ? (j['serverId'] as num).toInt() : null,
     soldOut: j['soldOut'] == true,
+    popular: j['popular'] == true,
   );
 }

@@ -27,6 +27,9 @@ class MenuItemTile extends StatelessWidget {
   /// screen may use a given tag.
   final String? heroTag;
 
+  /// Search text to mark in the name.
+  final String highlight;
+
   const MenuItemTile({
     super.key,
     required this.item,
@@ -36,19 +39,26 @@ class MenuItemTile extends StatelessWidget {
     this.onIncrease,
     this.onDecrease,
     this.heroTag,
+    this.highlight = '',
   });
 
   Widget _withHero(Widget photo) =>
       heroTag == null ? photo : Hero(tag: heroTag!, child: photo);
 
+  /// Photo side for the card width: large enough to sell the pastry, but
+  /// leaving room for the name and buttons on narrow phones.
+  static double photoSize(double width) =>
+      width >= 380 ? 104 : (width >= 330 ? 96 : 84);
+
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(12);
+    final radius = BorderRadius.circular(16);
     final inCart = quantity > 0;
     final soldOut = item.soldOut;
+    final desc = item.description?.trim() ?? '';
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: PressableScale(
         enabled: onTap != null,
         pressedScale: 0.98,
@@ -60,7 +70,7 @@ class MenuItemTile extends StatelessWidget {
             border: Border.all(
               // Item already in the cart → subtle gold outline.
               color: inCart
-                  ? AppColors.accent.withValues(alpha: 0.45)
+                  ? AppColors.accent.withValues(alpha: 0.55)
                   : AppColors.border,
             ),
           ),
@@ -74,114 +84,126 @@ class MenuItemTile extends StatelessWidget {
                 padding: const EdgeInsets.all(10),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final w = constraints.maxWidth;
-                    final double imageSize = w >= 380
-                        ? 72
-                        : (w >= 330 ? 64 : 56);
+                    final size = photoSize(constraints.maxWidth);
 
                     return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            CartFlyAnchor(
-                              // Start point of the "fly to cart" animation.
-                              id: 'menu-${item.id}',
-                              child: _withHero(
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: soldOut
-                                      ? _UnavailableImage(
-                                          image: item.image,
-                                          size: imageSize,
-                                        )
-                                      : AppImage(
-                                          item.image,
-                                          width: imageSize,
-                                          height: imageSize,
-                                        ),
-                                ),
-                              ),
-                            ),
-                            PositionedDirectional(
-                              top: -10,
-                              start: -10,
-                              child: FavoriteButton(itemId: item.id, size: 24),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(width: 10),
+                        _Photo(item: item, size: size, wrap: _withHero),
+                        const SizedBox(width: 12),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: soldOut ? AppColors.textMuted : null,
-                                ),
-                              ),
-                              if (item.description != null &&
-                                  item.description!.trim().isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Text(
-                                    item.description!,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textMuted,
+                          // At least as tall as the photo, so the price row
+                          // sits at the photo's bottom edge.
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(minHeight: size),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text.rich(
+                                      _highlighted(
+                                        item.name,
+                                        highlight,
+                                        TextStyle(
+                                          fontSize: 15.5,
+                                          height: 1.25,
+                                          fontWeight: FontWeight.w700,
+                                          color: soldOut
+                                              ? AppColors.textMuted
+                                              : AppColors.text,
+                                        ),
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                  ),
+                                    if (desc.isNotEmpty)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 4),
+                                        child: Text(
+                                          desc,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            height: 1.3,
+                                            color: AppColors.textMuted,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
-                              const SizedBox(height: 6),
-                              Text(
-                                money(item.price),
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: soldOut
-                                      ? AppColors.textMuted
-                                      : AppColors.accent,
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment:
+                                            AlignmentDirectional.centerStart,
+                                        child: Text(
+                                          money(item.price),
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w800,
+                                            color: soldOut
+                                                ? AppColors.textMuted
+                                                : AppColors.accent,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    // "+" morphs into a "− n +" stepper once
+                                    // in the cart.
+                                    Flexible(
+                                      flex: 2,
+                                      child: Align(
+                                        alignment:
+                                            AlignmentDirectional.centerEnd,
+                                        child: SafeSwitcher(
+                                          duration: Motion.normal,
+                                          switchInCurve: Motion.curve,
+                                          switchOutCurve: Curves.easeIn,
+                                          transitionBuilder: (child, anim) =>
+                                              FadeTransition(
+                                                opacity: anim,
+                                                child: ScaleTransition(
+                                                  scale: Tween<double>(
+                                                    begin: 0.8,
+                                                    end: 1,
+                                                  ).animate(anim),
+                                                  child: child,
+                                                ),
+                                              ),
+                                          child: soldOut
+                                              ? const _SoldOutBadge(
+                                                  key: ValueKey('soldout'),
+                                                )
+                                              : inCart
+                                              ? _QtyStepper(
+                                                  key: const ValueKey(
+                                                    'stepper',
+                                                  ),
+                                                  quantity: quantity,
+                                                  onIncrease:
+                                                      onIncrease ?? onAdd,
+                                                  onDecrease: onDecrease,
+                                                )
+                                              : _AddButton(
+                                                  key: const ValueKey('add'),
+                                                  onTap: onAdd,
+                                                ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        // "+" morphs into a "− n +" stepper once in the cart.
-                        SafeSwitcher(
-                          duration: Motion.normal,
-                          switchInCurve: Motion.curve,
-                          switchOutCurve: Curves.easeIn,
-                          transitionBuilder: (child, anim) => FadeTransition(
-                            opacity: anim,
-                            child: ScaleTransition(
-                              scale: Tween<double>(
-                                begin: 0.8,
-                                end: 1,
-                              ).animate(anim),
-                              child: child,
+                              ],
                             ),
                           ),
-                          child: soldOut
-                              ? const _SoldOutBadge(key: ValueKey('soldout'))
-                              : inCart
-                              ? _QtyStepper(
-                                  key: const ValueKey('stepper'),
-                                  quantity: quantity,
-                                  onIncrease: onIncrease ?? onAdd,
-                                  onDecrease: onDecrease,
-                                )
-                              : _AddButton(
-                                  key: const ValueKey('add'),
-                                  onTap: onAdd,
-                                ),
                         ),
                       ],
                     );
@@ -191,6 +213,126 @@ class MenuItemTile extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// [text] with every match of [query] (any case) in gold.
+  static TextSpan _highlighted(String text, String query, TextStyle style) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return TextSpan(text: text, style: style);
+    final lower = text.toLowerCase();
+    // Lower-casing can change the length (rare letters): then don't mark.
+    if (lower.length != text.length) return TextSpan(text: text, style: style);
+    final spans = <TextSpan>[];
+    var from = 0;
+    while (true) {
+      final i = lower.indexOf(q, from);
+      if (i < 0) break;
+      if (i > from) spans.add(TextSpan(text: text.substring(from, i)));
+      spans.add(
+        TextSpan(
+          text: text.substring(i, i + q.length),
+          style: TextStyle(
+            color: AppColors.accent,
+            backgroundColor: AppColors.accent.withValues(alpha: 0.14),
+          ),
+        ),
+      );
+      from = i + q.length;
+    }
+    if (from < text.length) spans.add(TextSpan(text: text.substring(from)));
+    return TextSpan(style: style, children: spans);
+  }
+}
+
+/// Item photo with the heart in the corner and, for starred items, a
+/// "Bestseller" ribbon along the bottom.
+class _Photo extends StatelessWidget {
+  final MenuItemModel item;
+  final double size;
+  final Widget Function(Widget) wrap;
+
+  const _Photo({required this.item, required this.size, required this.wrap});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          CartFlyAnchor(
+            // Start point of the "fly to cart" animation.
+            id: 'menu-${item.id}',
+            child: wrap(
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: item.soldOut
+                    ? _UnavailableImage(image: item.image, size: size)
+                    : AppImage(item.image, width: size, height: size),
+              ),
+            ),
+          ),
+          if (item.popular && !item.soldOut)
+            PositionedDirectional(
+              start: 6,
+              end: 6,
+              bottom: 6,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: _BestsellerBadge(label: context.l10n.bestseller),
+                ),
+              ),
+            ),
+          PositionedDirectional(
+            top: -8,
+            start: -8,
+            child: FavoriteButton(itemId: item.id, size: 24),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BestsellerBadge extends StatelessWidget {
+  final String label;
+  const _BestsellerBadge({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(5, 3, 7, 3),
+      decoration: BoxDecoration(
+        color: AppColors.accent,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 6),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.local_fire_department_rounded,
+            size: 12,
+            color: Colors.white,
+          ),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            maxLines: 1,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -299,6 +441,9 @@ class _SoldOutBadge extends StatelessWidget {
       ),
       child: Text(
         context.l10n.soldOutToday,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,

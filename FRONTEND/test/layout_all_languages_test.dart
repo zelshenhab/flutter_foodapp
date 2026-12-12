@@ -22,7 +22,11 @@ import 'package:flutter_foodapp/presentation/auth/pages/login_otp_page.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_foodapp/presentation/cart/bloc/cart_bloc.dart';
 import 'package:flutter_foodapp/presentation/cart/widgets/checkout_bar.dart';
+import 'package:flutter_foodapp/presentation/menu/bloc/menu_bloc.dart';
+import 'package:flutter_foodapp/presentation/menu/bloc/menu_state.dart';
+import 'package:flutter_foodapp/presentation/menu/models/category.dart';
 import 'package:flutter_foodapp/presentation/menu/models/menu_item.dart';
+import 'package:flutter_foodapp/presentation/menu/pages/menu_page.dart';
 import 'package:flutter_foodapp/presentation/menu/widgets/closed_banner.dart';
 import 'package:flutter_foodapp/presentation/menu/widgets/menu_item_tile.dart';
 import 'package:flutter_foodapp/presentation/onboarding/pages/onboarding_page.dart';
@@ -73,6 +77,62 @@ final _item = MenuItemModel(
   image: '',
   categoryId: 'c',
   description: 'Очень длинное описание товара, чтобы проверить обрезку текста',
+);
+
+final _menuItems = [
+  MenuItemModel(
+    id: 'p',
+    serverId: 2,
+    name: 'Пахлава ассорти с грецким орехом и фисташкой большая коробка',
+    price: 12500,
+    image: '',
+    categoryId: 'c',
+    description:
+        'Очень длинное описание товара, чтобы проверить обрезку текста',
+    popular: true,
+  ),
+  _item,
+  MenuItemModel(
+    id: 's',
+    serverId: 3,
+    name: 'Кунафа',
+    price: 450,
+    image: '',
+    categoryId: 'c',
+    soldOut: true,
+  ),
+];
+
+/// Whole menu: header, carousel, categories, tiles (bestseller, in cart,
+/// sold out) and the floating cart bar.
+Widget _menu({String search = ''}) => MultiBlocProvider(
+  providers: [
+    BlocProvider<MenuBloc>(
+      create: (_) => MenuBloc()
+        ..emit(
+          MenuState(
+            categories: [
+              Category(id: 'c', title: 'Восточные сладости'),
+              Category(id: 'd', title: 'Подарочные наборы'),
+            ],
+            selectedCategoryId: 'c',
+            items: _menuItems,
+            allItems: _menuItems,
+            searchQuery: search,
+          ),
+        ),
+    ),
+    BlocProvider<CartBloc>(
+      create: (_) => CartBloc()
+        ..emit(
+          CartState(
+            items: [CartItem(item: _item, qty: 12)],
+            availablePoints: 12450,
+          ),
+        ),
+    ),
+  ],
+  child: const MenuPage(),
 );
 
 final _order = OrderModel(
@@ -126,6 +186,8 @@ class _NoAuth implements IAuthService {
 }
 
 final screens = <String, Widget Function()>{
+  'menu': () => _menu(),
+  'menu search': () => _menu(search: 'пахлава'),
   'login': () => const LoginInfoPage(),
   'otp': () => const LoginOtpPage(),
   'profile': () => const ProfilePage(),
