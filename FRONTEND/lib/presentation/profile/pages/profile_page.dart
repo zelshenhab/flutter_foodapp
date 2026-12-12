@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/presentation/profile/widgets/delete_account_dialog.dart';
 import 'package:flutter_foodapp/presentation/profile/widgets/logout_dialog.dart';
+import 'package:flutter_foodapp/presentation/profile/widgets/edit_name_sheet.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/auth_language_button.dart';
@@ -215,104 +216,19 @@ class ProfilePage extends StatelessWidget {
 
   /// Only the name can be changed here: the email is the sign-in address
   /// (codes are sent to it), so it isn't editable in the app.
-  void _showEditDataSheet(BuildContext context, String currentName) {
-    final l10n = context.l10n;
-    final nameCtrl = TextEditingController(
-      text: currentName != '-' ? currentName : '',
+  Future<void> _showEditDataSheet(
+    BuildContext context,
+    String currentName,
+  ) async {
+    final bloc = context.read<ProfileBloc>();
+    final name = await showEditNameSheet(
+      context,
+      currentName: currentName != '-' ? currentName : '',
+      email: bloc.state.email,
     );
-
-    const fieldBg = AppColors.surface;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.card,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            top: 16,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l10n.editData,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _buildLabel(l10n.name),
-              TextField(
-                controller: nameCtrl,
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-                style: const TextStyle(color: AppColors.text),
-                decoration: _inputDecoration(l10n.enterName, fieldBg),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 44,
-                child: ElevatedButton(
-                  onPressed: () {
-                    final name = nameCtrl.text.trim();
-                    if (name.isEmpty) {
-                      AppToast.error(context, l10n.enterName);
-                      return;
-                    }
-
-                    final bloc = context.read<ProfileBloc>();
-                    bloc
-                      ..add(ProfileNameChanged(name))
-                      ..add(const ProfileSaved());
-
-                    Navigator.pop(context);
-                  },
-                  child: Text(l10n.save),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildLabel(String text) => Align(
-    alignment: AlignmentDirectional.centerStart,
-    child: Text(
-      text,
-      style: const TextStyle(
-        color: Colors.white70,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-  );
-
-  InputDecoration _inputDecoration(String hint, Color fieldBg) {
-    const borderColor = AppColors.border;
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(color: AppColors.textMuted),
-      filled: true,
-      fillColor: fieldBg,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      enabledBorder: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
-        borderSide: BorderSide(color: borderColor),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.accent),
-      ),
-    );
+    if (name == null) return;
+    bloc
+      ..add(ProfileNameChanged(name))
+      ..add(const ProfileSaved());
   }
 }

@@ -592,6 +592,22 @@ class AppLocalizations {
     'es': 'Contactar con soporte',
   });
 
+  String get nameSheetSub => _t({
+    'ru': 'Так мы будем обращаться к вам в заказах и поддержке',
+    'en': 'This is how we\'ll address you in orders and support',
+    'ar': 'ده الاسم اللي هيظهر في طلباتك والدعم',
+    'tt': 'Заказларда һәм ярдәмдә сезгә шулай мөрәҗәгать итәрбез',
+    'es': 'Así te llamaremos en los pedidos y el soporte',
+  });
+
+  String get emailLockedHint => _t({
+    'ru': 'Email нужен для входа и не меняется',
+    'en': 'Your email is used to sign in and can\'t be changed',
+    'ar': 'الإيميل بيستخدم لتسجيل الدخول ومينفعش يتغير',
+    'tt': 'Email керү өчен кирәк һәм үзгәрми',
+    'es': 'Tu email se usa para entrar y no se puede cambiar',
+  });
+
   String get editData => _t({
     'ru': 'Редактировать данные',
     'en': 'Edit details',
