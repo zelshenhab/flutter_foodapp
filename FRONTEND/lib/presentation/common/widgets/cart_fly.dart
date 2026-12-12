@@ -78,10 +78,7 @@ class _FlyerState extends State<_Flyer> with SingleTickerProviderStateMixin {
     final start = widget.from.center;
     final end = widget.to;
     // Arc: the control point sits above the start, so the photo "jumps" first.
-    final control = Offset(
-      (start.dx + end.dx) / 2,
-      start.dy - 120,
-    );
+    final control = Offset((start.dx + end.dx) / 2, start.dy - 120);
     final startSize = widget.from.shortestSide;
     const endSize = 20.0;
 

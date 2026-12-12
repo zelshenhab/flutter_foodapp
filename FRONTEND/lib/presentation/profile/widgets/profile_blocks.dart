@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/app_sheet.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
@@ -817,29 +818,47 @@ Future<void> showLanguagePicker(BuildContext context) {
   final cubit = context.read<LocaleCubit>();
   final current = cubit.state.languageCode;
   final l10n = context.l10n;
-  return showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    backgroundColor: AppColors.card,
-    builder: (sheet) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final code in LocaleCubit.supportedCodes)
-            ListTile(
-              leading: LanguageFlag(code: code, size: 22),
-              title: Text(l10n.languageName(code)),
-              trailing: code == current
-                  ? const Icon(Icons.check_rounded, color: AppColors.accent)
-                  : null,
-              onTap: () {
-                Navigator.pop(sheet);
-                if (code != current) cubit.setLocale(code);
-              },
+  return showAppSheet<void>(
+    context,
+    icon: Icons.translate_rounded,
+    title: l10n.language,
+    children: (sheet) => [
+      for (final code in LocaleCubit.supportedCodes)
+        SheetOption(
+          selected: code == current,
+          onTap: () {
+            Navigator.pop(sheet);
+            if (code != current) cubit.setLocale(code);
+          },
+          leading: Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.card,
             ),
-          const SizedBox(height: 8),
-        ],
-      ),
-    ),
+            child: LanguageFlag(code: code, size: 22),
+          ),
+          body: Text(
+            l10n.languageName(code),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: code == current ? FontWeight.w800 : FontWeight.w600,
+            ),
+          ),
+          trailing: Text(
+            code.toUpperCase(),
+            style: const TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1,
+            ),
+          ),
+        ),
+    ],
   );
 }
