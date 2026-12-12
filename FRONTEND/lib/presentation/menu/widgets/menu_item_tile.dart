@@ -84,9 +84,9 @@ class MenuItemTile extends StatelessWidget {
                         Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            KeyedSubtree(
+                            CartFlyAnchor(
                               // Start point of the "fly to cart" animation.
-                              key: CartFly.keyFor('menu-${item.id}'),
+                              id: 'menu-${item.id}',
                               child: _withHero(
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(10),

@@ -114,8 +114,8 @@ class _SuggestionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            KeyedSubtree(
-              key: CartFly.keyFor('suggest-${item.id}'),
+            CartFlyAnchor(
+              id: 'suggest-${item.id}',
               child: AppImage(item.image, width: 140, height: 100),
             ),
             Expanded(

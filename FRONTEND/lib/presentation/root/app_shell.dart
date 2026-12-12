@@ -147,8 +147,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               },
               child: Scaffold(
                 body: FadeIndexedStack(index: _index, children: _pages),
-                bottomNavigationBar: KeyedSubtree(
-                  key: CartFly.barKey,
+                bottomNavigationBar: CartFlyAnchor(
+                  id: CartFly.barId,
                   child: Builder(
                     builder: (context) {
                       final cartCount = context.select<CartBloc, int>(

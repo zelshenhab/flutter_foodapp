@@ -9,17 +9,26 @@ import 'app_image.dart';
 class CartFly {
   CartFly._();
 
-  static final Map<String, GlobalKey> _keys = {};
+  /// Mounted anchors by id. No GlobalKeys here: the same id can be on
+  /// screen twice (e.g. the old and the new home during the switch after
+  /// signing in), which a GlobalKey turns into a crash.
+  static final Map<String, List<State>> _anchors = {};
 
-  /// Key to put on the photo the animation starts from.
-  static GlobalKey keyFor(String id) => _keys.putIfAbsent(id, GlobalKey.new);
+  /// Id of the bottom bar anchor; the cart is its middle tab.
+  static const barId = '__cart_bar__';
 
-  /// Put on the bottom bar; the cart is its middle tab.
-  static final GlobalKey barKey = GlobalKey();
+  static void _add(String id, State s) => (_anchors[id] ??= []).add(s);
+
+  static void _remove(String id, State s) {
+    final list = _anchors[id];
+    if (list == null) return;
+    list.remove(s);
+    if (list.isEmpty) _anchors.remove(id);
+  }
 
   static void fly(BuildContext context, String id, String image) {
-    final from = _rectOf(_keys[id]);
-    final bar = _rectOf(barKey);
+    final from = _rectOf(id);
+    final bar = _rectOf(barId);
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (from == null || bar == null || overlay == null) return;
     if (MediaQuery.disableAnimationsOf(context)) return;
@@ -37,11 +46,54 @@ class CartFly {
     overlay.insert(entry);
   }
 
-  static Rect? _rectOf(GlobalKey? key) {
-    final box = key?.currentContext?.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    return box.localToGlobal(Offset.zero) & box.size;
+  /// Where the newest still-visible anchor with [id] is on screen.
+  static Rect? _rectOf(String id) {
+    for (final st in (_anchors[id] ?? const <State>[]).reversed) {
+      if (!st.mounted) continue;
+      final box = st.context.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) continue;
+      return box.localToGlobal(Offset.zero) & box.size;
+    }
+    return null;
   }
+}
+
+/// Marks [child] as a start point (an item photo) or, with
+/// [CartFly.barId], the end point of the "fly to cart" animation.
+class CartFlyAnchor extends StatefulWidget {
+  final String id;
+  final Widget child;
+
+  const CartFlyAnchor({super.key, required this.id, required this.child});
+
+  @override
+  State<CartFlyAnchor> createState() => _CartFlyAnchorState();
+}
+
+class _CartFlyAnchorState extends State<CartFlyAnchor> {
+  @override
+  void initState() {
+    super.initState();
+    CartFly._add(widget.id, this);
+  }
+
+  @override
+  void didUpdateWidget(CartFlyAnchor old) {
+    super.didUpdateWidget(old);
+    if (old.id != widget.id) {
+      CartFly._remove(old.id, this);
+      CartFly._add(widget.id, this);
+    }
+  }
+
+  @override
+  void dispose() {
+    CartFly._remove(widget.id, this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _Flyer extends StatefulWidget {
