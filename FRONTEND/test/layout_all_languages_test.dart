@@ -23,6 +23,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_foodapp/presentation/cart/bloc/cart_bloc.dart';
 import 'package:flutter_foodapp/presentation/cart/pages/cart_page.dart';
 import 'package:flutter_foodapp/presentation/cart/widgets/checkout_bar.dart';
+import 'package:flutter_foodapp/presentation/root/widgets/update_required_view.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/status_view.dart';
 import 'package:flutter_foodapp/presentation/profile/widgets/last_order_section.dart';
 import 'package:flutter_foodapp/presentation/menu/bloc/menu_bloc.dart';
@@ -68,8 +69,8 @@ class _Branch extends BranchCubit {
 }
 
 class _Config extends AppConfigCubit {
-  _Config() {
-    emit(const AppConfig(prepMinutes: 15));
+  _Config([AppConfig config = const AppConfig(prepMinutes: 15)]) {
+    emit(config);
   }
 }
 
@@ -224,6 +225,36 @@ final screens = <String, Widget Function()>{
   'profile': () => const ProfilePage(),
   'failed': () => const PaymentFailedPage(reason: 'Платёж был отклонён.'),
   'success': () => const PaymentSuccessPage(orderId: 100234, total: 12500),
+  'success ready now': () => BlocProvider<AppConfigCubit>(
+    create: (_) => _Config(const AppConfig()),
+    child: const PaymentSuccessPage(orderId: 100234, total: 12500),
+  ),
+  'update required': () => UpdateRequiredView(onRetry: () async {}),
+  'min order': () => MultiBlocProvider(
+    providers: [
+      BlocProvider<AppConfigCubit>(
+        create: (_) => _Config(const AppConfig(minOrder: 150000)),
+      ),
+      BlocProvider<BranchCubit>(
+        create: (_) =>
+            _Branch(const RestaurantBranch(id: 'a', name: 'A', street: 'S')),
+      ),
+      BlocProvider<CartBloc>(
+        create: (_) => CartBloc()
+          ..emit(
+            CartState(
+              items: [CartItem(item: _item, qty: 1)],
+              subtotal: 12500,
+              total: 12500,
+            ),
+          ),
+      ),
+    ],
+    child: Scaffold(
+      body: const SizedBox(),
+      bottomNavigationBar: CheckoutBar(onCheckout: () {}),
+    ),
+  ),
   'tile+closed': () => Scaffold(
     body: ListView(
       children: [

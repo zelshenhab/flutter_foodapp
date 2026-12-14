@@ -27,7 +27,7 @@ analyticsRouter.get("/overview", async (req, res) => {
   const orders = await fetchAll<any>((a, b) =>
     supabase
       .from("Order")
-      .select("id, createdAt, total, status, userId, paymentMethod, paymentStatus, discount")
+      .select("id, createdAt, total, status, userId, paymentMethod, paymentStatus, discount, addressSnapshot")
       .gte("createdAt", from)
       .lte("createdAt", to)
       .order("id")
@@ -65,6 +65,38 @@ analyticsRouter.get("/overview", async (req, res) => {
     series.set(key, e);
   }
 
+  // Busiest hours of the day (local time), 0–23.
+  const byHour = Array.from({ length: 24 }, (_, hour) => ({ hour, orders: 0, revenue: 0 }));
+  for (const o of valid) {
+    const h = new Date(new Date(o.createdAt).getTime() - tz * 60000).getUTCHours();
+    byHour[h].orders++;
+    byHour[h].revenue += Number(o.total || 0);
+  }
+
+  // Card payments: how many checkouts were paid vs. never finished / declined.
+  // Checkouts younger than an hour may still be in progress — not counted.
+  const hourAgo = Date.now() - 36e5;
+  const card = orders.filter((o) => o.paymentMethod !== "cod" && new Date(o.createdAt).getTime() < hourAgo);
+  const cardPaid = card.filter((o) => isReal(o) || o.paymentStatus === "Refunded").length;
+  const payments = {
+    attempts: card.length,
+    paid: cardPaid,
+    failed: card.length - cardPaid,
+    failRate: card.length ? (card.length - cardPaid) / card.length : 0,
+  };
+
+  // Revenue per pickup branch (branch code the app sends with the order).
+  const branchMap = new Map<string, { code: string; name: string; revenue: number; orders: number }>();
+  for (const o of valid) {
+    const a = o.addressSnapshot || {};
+    const code = typeof a.branchId === "string" && a.branchId ? a.branchId : "";
+    const e = branchMap.get(code) ?? { code, name: a.branchName || "", revenue: 0, orders: 0 };
+    e.revenue += Number(o.total || 0);
+    e.orders++;
+    if (!e.name && a.branchName) e.name = a.branchName;
+    branchMap.set(code, e);
+  }
+
   // Top items (only from non-cancelled orders in range).
   const ids = valid.map((o) => o.id);
   const itemsMap = new Map<number, { title: string; qty: number; total: number }>();
@@ -99,6 +131,9 @@ analyticsRouter.get("/overview", async (req, res) => {
       byStatus,
       byPayment,
       hourly,
+      byHour,
+      payments,
+      byBranch: [...branchMap.values()].sort((a, b) => b.revenue - a.revenue),
       series: [...series].map(([date, v]) => ({ date, ...v })).sort((a, b) => a.date.localeCompare(b.date)),
       topItems: [...itemsMap]
         .map(([menuItemId, v]) => ({ menuItemId, ...v }))

@@ -28,6 +28,76 @@ export default function Menu() {
     );
   }, [items.data, cat, search, show]);
 
+  // Drag & drop of items is only meaningful inside one category, unfiltered.
+  const canReorder = typeof cat === "number" && show === "all" && !search.trim();
+  const dragItem = useRef<number | null>(null);
+  const [overItem, setOverItem] = useState<number | null>(null);
+  const dropItem = async (targetId: number) => {
+    setOverItem(null);
+    const fromId = dragItem.current;
+    dragItem.current = null;
+    if (!items.data || fromId === null || fromId === targetId || typeof cat !== "number") return;
+    const inCat = visible.map((i) => i.id);
+    const a = inCat.indexOf(fromId);
+    const b = inCat.indexOf(targetId);
+    if (a < 0 || b < 0) return;
+    inCat.splice(b, 0, inCat.splice(a, 1)[0]);
+    const prev = items.data;
+    const pos = new Map(inCat.map((id, i) => [id, i]));
+    // Same order on screen right away: the category's items, in the new order.
+    const others = prev.filter((x) => x.categoryId !== cat);
+    const mine = inCat.map((id) => prev.find((x) => x.id === id)!).map((x) => ({ ...x, position: pos.get(x.id)! }));
+    items.setData([...mine, ...others]);
+    try {
+      await api.put("/admin/menu/items/reorder", { ids: inCat });
+      toast.ok(t("menu.reordered"));
+    } catch (e) {
+      items.setData(prev);
+      toast.err(e);
+    }
+  };
+
+  // Several prices at once.
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [bulkMode, setBulkMode] = useState<"set" | "percent" | "add">("percent");
+  const [bulkValue, setBulkValue] = useState("");
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const togglePick = (id: number) =>
+    setPicked((p) => {
+      const n = new Set(p);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const stopPicking = () => {
+    setPicking(false);
+    setPicked(new Set());
+    setBulkValue("");
+  };
+  const applyBulk = async () => {
+    const value = Number(bulkValue);
+    if (!picked.size || !bulkValue.trim() || !Number.isFinite(value)) return;
+    const ok = await confirm({
+      title: t("menu.bulkConfirm", { n: picked.size }),
+      text: t(`menu.bulk.${bulkMode}Hint`, { v: value }),
+      ok: t("menu.bulkApply"),
+    });
+    if (!ok) return;
+    setBulkBusy(true);
+    try {
+      const r = await api.post<{ data: MenuItem[] }>("/admin/menu/items/bulk-price", { ids: [...picked], mode: bulkMode, value });
+      const byId = new Map(r.data.map((x) => [x.id, x]));
+      items.setData((xs) => xs && xs.map((x) => byId.get(x.id) ?? x));
+      toast.ok(t("menu.bulkDone", { n: r.data.length }));
+      stopPicking();
+    } catch (e) {
+      toast.err(e);
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   const catName = (id: number) => cats.data?.find((c) => c.id === id)?.title ?? "—";
 
   const quick = async (it: MenuItem, patch: Partial<MenuItem>) => {
@@ -98,6 +168,9 @@ export default function Menu() {
           <div className="sub">{t("menu.sub")}</div>
         </div>
         <div className="grow" />
+        <button className={`btn ${picking ? "primary" : ""}`} onClick={() => (picking ? stopPicking() : setPicking(true))}>
+          <Icon name="money" size={16} />{t(picking ? "menu.bulkDoneBtn" : "menu.bulkPrices")}
+        </button>
         <button className="btn" onClick={() => setEditCat({})}><Icon name="plus" size={16} />{t("menu.addCat")}</button>
         <button className="btn primary" disabled={!cats.data?.length} onClick={() => setEditItem({ categoryId: typeof cat === "number" ? cat : cats.data?.[0]?.id, isActive: true, isPopular: false })}>
           <Icon name="plus" size={16} />{t("menu.addItem")}
@@ -142,6 +215,11 @@ export default function Menu() {
             <SearchBox value={search} onChange={setSearch} placeholder={t("menu.search")} />
             <Seg value={show} onChange={setShow} options={[{ value: "all", label: t("all") }, { value: "active", label: t("menu.shown") }, { value: "hidden", label: t("menu.hidden") }, { value: "soldout", label: t("menu.soldOut") }]} />
           </div>
+          {picking ? (
+            <p className="note"><Icon name="info" size={14} />{t("menu.bulkHint")}</p>
+          ) : canReorder && visible.length > 1 ? (
+            <p className="note"><Icon name="grip" size={14} />{t("menu.dragItems")}</p>
+          ) : null}
 
           {items.loading && !items.data ? (
             <div className="items">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skeleton" style={{ height: 280 }} />)}</div>
@@ -152,8 +230,18 @@ export default function Menu() {
                 const avail = availability(it);
                 const soldOut = avail !== "yes";
                 return (
-                  <div key={it.id} className={`card item-card ${it.isActive && !soldOut ? "" : "off"}`} style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
-                    <div className="img" onClick={() => setEditItem(it)}>
+                  <div
+                    key={it.id}
+                    className={`card item-card ${it.isActive && !soldOut ? "" : "off"} ${overItem === it.id ? "drag-over" : ""} ${picked.has(it.id) ? "picked" : ""}`}
+                    style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}
+                    draggable={canReorder && !picking}
+                    onDragStart={() => (dragItem.current = it.id)}
+                    onDragOver={(e) => { if (dragItem.current !== null) { e.preventDefault(); setOverItem(it.id); } }}
+                    onDragLeave={() => setOverItem((o) => (o === it.id ? null : o))}
+                    onDrop={() => dropItem(it.id)}
+                  >
+                    <div className="img" onClick={() => (picking ? togglePick(it.id) : setEditItem(it))}>
+                      {picking && <span className="pick"><Icon name="check" size={16} /></span>}
                       {src ? <img src={src} alt="" loading="lazy" /> : <div className="center" style={{ height: "100%", padding: 0 }}><Icon name="image" size={32} /></div>}
                       <div className="tags">
                         {it.isPopular && <Chip color="var(--accent)"><Icon name="star" size={12} />{t("menu.popular")}</Chip>}
@@ -190,6 +278,23 @@ export default function Menu() {
             </div>
           ) : (
             <div className="card"><Empty icon="menu" text={t("menu.empty")} /></div>
+          )}
+
+          {picking && (
+            <div className="bulk-bar">
+              <span className="strong">{t("menu.bulkSelected", { n: picked.size })}</span>
+              <button className="btn sm ghost" onClick={() => setPicked(new Set(visible.map((x) => x.id)))}>{t("menu.bulkAll")}</button>
+              <div className="grow" />
+              <select className="select" value={bulkMode} onChange={(e) => setBulkMode(e.target.value as any)}>
+                <option value="percent">{t("menu.bulk.percent")}</option>
+                <option value="add">{t("menu.bulk.add")}</option>
+                <option value="set">{t("menu.bulk.set")}</option>
+              </select>
+              <input className="input" type="number" style={{ width: 110 }} value={bulkValue} placeholder={bulkMode === "percent" ? "+10 / -10" : "₽"} onChange={(e) => setBulkValue(e.target.value)} />
+              <button className="btn primary" disabled={!picked.size || !bulkValue.trim() || bulkBusy} onClick={applyBulk}>
+                {bulkBusy ? <Spinner /> : t("menu.bulkApply")}
+              </button>
+            </div>
           )}
         </div>
       </div>

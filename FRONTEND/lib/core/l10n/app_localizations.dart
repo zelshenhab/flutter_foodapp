@@ -1755,6 +1755,72 @@ class AppLocalizations {
     'es': 'Listo en unos $minutes min',
   });
 
+  String get readyNow => _t({
+    'ru': 'Уже готов — приходите забирать',
+    'en': 'Ready now — come and pick it up',
+    'ar': 'جاهز — تعالى استلمه',
+    'tt': 'Әзер — алырга килегез',
+    'es': 'Ya está listo — pasa a recogerlo',
+  });
+
+  String minOrderCheckout(String amount) => _t({
+    'ru': 'Минимальный заказ $amount',
+    'en': 'Minimum order $amount',
+    'ar': 'أقل طلب $amount',
+    'tt': 'Иң аз заказ $amount',
+    'es': 'Pedido mínimo $amount',
+  });
+
+  String minOrderAddMore(String amount) => _t({
+    'ru': 'Добавьте ещё на $amount, чтобы оформить заказ',
+    'en': 'Add $amount more to place the order',
+    'ar': 'زوّد $amount كمان علشان تقدر تطلب',
+    'tt': 'Заказ бирү өчен тагын $amount өстәгез',
+    'es': 'Añade $amount más para hacer el pedido',
+  });
+
+  String get updateRequiredTitle => _t({
+    'ru': 'Обновите приложение',
+    'en': 'Please update the app',
+    'ar': 'حدّث التطبيق',
+    'tt': 'Кушымтаны яңартыгыз',
+    'es': 'Actualiza la aplicación',
+  });
+
+  String get updateRequiredBody => _t({
+    'ru':
+        'Эта версия устарела. Установите новую, чтобы и дальше делать заказы.',
+    'en': 'This version is out of date. Install the new one to keep ordering.',
+    'ar': 'النسخة دي قديمة. نزّل النسخة الجديدة علشان تكمل طلباتك.',
+    'tt': 'Бу версия искерде. Заказ бирүне дәвам итү өчен яңасын урнаштырыгыз.',
+    'es':
+        'Esta versión está desactualizada. Instala la nueva para seguir pidiendo.',
+  });
+
+  String get updateNow => _t({
+    'ru': 'Обновить',
+    'en': 'Update',
+    'ar': 'تحديث',
+    'tt': 'Яңарту',
+    'es': 'Actualizar',
+  });
+
+  String get gotIt => _t({
+    'ru': 'Понятно',
+    'en': 'Got it',
+    'ar': 'تمام',
+    'tt': 'Аңлашылды',
+    'es': 'Entendido',
+  });
+
+  String get callBranch => _t({
+    'ru': 'Позвонить в филиал',
+    'en': 'Call the branch',
+    'ar': 'اتصل بالفرع',
+    'tt': 'Филиалга шалтырату',
+    'es': 'Llamar a la sucursal',
+  });
+
   String get cartEmptyTitle => _t({
     'ru': 'Корзина пока пуста',
     'en': 'Your cart is empty',

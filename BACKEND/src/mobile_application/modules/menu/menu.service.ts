@@ -37,6 +37,18 @@ export async function listCategories() {
   })) || [];
 }
 
+/**
+ * Order set by drag & drop in the dashboard (MenuItem.position, migration 005).
+ * Items without a position keep the old order (popular first) after them.
+ */
+export function byPosition<T extends { position?: number | null }>(rows: T[]): T[] {
+  const big = Number.MAX_SAFE_INTEGER;
+  return rows
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => (a.r.position ?? big) - (b.r.position ?? big) || a.i - b.i)
+    .map((x) => x.r);
+}
+
 export async function listItems(params: { category?: string; search?: string }) {
   const { category, search } = params;
   
@@ -66,7 +78,7 @@ export async function listItems(params: { category?: string; search?: string }) 
   }
 
   // Transform to match frontend expectations
-  return (data || []).map((row) => ({
+  return byPosition(data || []).map((row) => ({
     id: row.slug, // Use slug as ID for frontend compatibility
     name: row.title,
     price: Number(row.basePrice),

@@ -19,6 +19,28 @@ async function maybeReverseLoyalty(id: number, status?: string, paymentStatus?: 
 
 export const ordersRouter = Router();
 
+/**
+ * Appends `{ status, at }` to the order's status history. Never throws: before
+ * migration 005 the column doesn't exist and the order change still counts.
+ */
+export async function addStatusHistory(id: number, status: string) {
+  try {
+    const { data, error } = await supabase.from("Order").select("statusHistory").eq("id", id).maybeSingle();
+    if (error || !data) return;
+    const list = Array.isArray(data.statusHistory) ? data.statusHistory : [];
+    if (list.length && list[list.length - 1]?.status === status) return;
+    await supabase
+      .from("Order")
+      .update({ statusHistory: [...list, { status, at: new Date().toISOString() }] })
+      .eq("id", id);
+  } catch {
+    /* optional */
+  }
+}
+
+/** Orders still "active" after this long are shown apart as "stuck". */
+export const STALE_HOURS = 48;
+
 export const ORDER_STATUSES = ["pending", "preparing", "ready", "completed", "cancelled"];
 // Same spelling the payment flow writes (payment.service: "Pending" / "Paid" / "Cancelled").
 export const PAYMENT_STATUSES = ["Pending", "Paid", "Cancelled", "Failed", "Refunded"];
@@ -46,6 +68,11 @@ ordersRouter.get("/", async (req, res) => {
   const status = String(req.query.status ?? "");
   if (status === "active") q = q.in("status", ["pending", "preparing", "ready"]);
   else if (ORDER_STATUSES.includes(status)) q = q.eq("status", status);
+
+  // Branch: the app stores the branch code in addressSnapshot.branchId.
+  const branch = String(req.query.branch ?? "").trim();
+  if (branch === "none") q = q.is("addressSnapshot->>branchId", null);
+  else if (branch) q = q.eq("addressSnapshot->>branchId", branch);
 
   if (req.query.from) q = q.gte("createdAt", String(req.query.from));
   if (req.query.to) q = q.lte("createdAt", String(req.query.to));
@@ -78,10 +105,19 @@ ordersRouter.get("/", async (req, res) => {
   if (error) throw error;
 
   // Count of orders the kitchen still has to handle — shown as a badge.
+  // Orders forgotten for days ("stuck") don't count: they aren't real work.
+  const staleBefore = new Date(Date.now() - STALE_HOURS * 36e5).toISOString();
   const { count: activeCount } = await supabase
     .from("Order")
     .select("id", { count: "exact", head: true })
     .in("status", ["pending", "preparing", "ready"])
+    .gte("createdAt", staleBefore)
+    .or(PAID_OR_CASH);
+  const { count: staleCount } = await supabase
+    .from("Order")
+    .select("id", { count: "exact", head: true })
+    .in("status", ["pending", "preparing", "ready"])
+    .lt("createdAt", staleBefore)
     .or(PAID_OR_CASH);
 
   const { count: unpaidCount } = await supabase
@@ -93,6 +129,8 @@ ordersRouter.get("/", async (req, res) => {
   res.json({
     data,
     activeCount: activeCount ?? 0,
+    staleCount: staleCount ?? 0,
+    staleHours: STALE_HOURS,
     unpaidCount: unpaidCount ?? 0,
     pagination: { total: count ?? 0, page, limit, totalPages: Math.max(1, Math.ceil((count ?? 0) / limit)) },
   });
@@ -113,7 +151,9 @@ ordersRouter.patch("/:id", async (req, res) => {
   const patch = compact({ status, paymentStatus, notes: str(req.body?.notes, "Notes", { max: 1000 }) });
   if (Object.keys(patch).length === 0) throw new HttpError(400, "Nothing to update");
 
-  const data = await run(supabase.from("Order").update(patch).eq("id", id).select(SELECT).single(), "order");
+  await run(supabase.from("Order").update(patch).eq("id", id), "order");
+  if (status) await addStatusHistory(id, status);
+  const data = await run(supabase.from("Order").select(SELECT).eq("id", id).single(), "order");
   const loyalty = await maybeReverseLoyalty(id, status, paymentStatus);
   res.json({ data, loyalty });
 });
@@ -124,6 +164,7 @@ ordersRouter.put("/:id/status", async (req, res) => {
   if (!ORDER_STATUSES.includes(status)) throw new HttpError(400, "Unknown order status");
   const id = idParam(req);
   const data = await run(supabase.from("Order").update({ status }).eq("id", id).select().single(), "order");
+  await addStatusHistory(id, status);
   await maybeReverseLoyalty(id, status);
   res.json({ data });
 });

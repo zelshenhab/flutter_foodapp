@@ -1,5 +1,6 @@
 import { supabase } from "../../../core/config/supabase";
 import { clearCart, getCartRecord } from "../cart/cart.service";
+import { recordOrderPromo } from "../promos/promo.service";
 import { HttpError } from "../../../core/middlewares/errorHandler";
 import {
   createPayment,
@@ -319,6 +320,9 @@ class PaymentService {
           "Failed to update paid order"
         );
       }
+
+      // The promo code now counts as used (once per customer, usage limit).
+      if (firstTime) await recordOrderPromo(order);
 
       // The cart was kept while the customer was paying; empty it now.
       if (firstTime) {

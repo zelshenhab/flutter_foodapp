@@ -42,10 +42,14 @@ export default function Support() {
                         <div className="row" style={{ gap: 8 }}>
                           <b>#{x.id}</b>
                           <Chip>{t(`topic.${x.topic}`)}</Chip>
-                          {x.orderId && <span className="muted small">{t("order")} #{x.orderId}</span>}
+                          {x.orderId && <OrderLink id={x.orderId} />}
                           {waiting && <Chip color="var(--accent)"><span className="dot pulse" />{t("support.waiting")}</Chip>}
                         </div>
-                        <div className="muted small ellipsis" style={{ maxWidth: 560, marginTop: 4 }}>{x.messages[0]?.message}</div>
+                        {/* The latest message, two lines — enough to know what it's about. */}
+                        <div className="muted small clamp2" style={{ maxWidth: 620, marginTop: 4 }}>
+                          {last?.sender === "admin" && <span className="strong">{t("support.you")}: </span>}
+                          {last?.message ?? x.messages[0]?.message}
+                        </div>
                       </td>
                       <td className="hide-sm muted small" style={{ whiteSpace: "nowrap" }}>{x.name || x.email || t("support.guest")}</td>
                       <td className="muted small" style={{ whiteSpace: "nowrap" }} title={dateTime(x.updatedAt, lang)}>{ago(x.updatedAt, lang)}</td>
@@ -128,7 +132,7 @@ function TicketDrawer({ ticket, onClose, onChanged }: { ticket: Ticket; onClose:
       <div style={{ display: "grid", gap: 16 }}>
         <dl className="kv" style={{ margin: 0 }}>
           <dt>{t("customer")}</dt><dd>{ticket.name || "—"}<div className="muted small">{ticket.email || t("support.guest")}</div></dd>
-          {ticket.orderId && <><dt>{t("order")}</dt><dd>#{ticket.orderId}</dd></>}
+          {ticket.orderId && <><dt>{t("order")}</dt><dd><OrderLink id={ticket.orderId} /></dd></>}
           <dt>{t("created")}</dt><dd>{dateTime(ticket.createdAt, lang)}</dd>
           <dt>{t("status")}</dt><dd><Chip color={ticket.status === "open" ? "var(--accent)" : "var(--muted)"}>{t(`support.${ticket.status}One`)}</Chip></dd>
         </dl>
@@ -142,10 +146,63 @@ function TicketDrawer({ ticket, onClose, onChanged }: { ticket: Ticket; onClose:
         </div>
         <div className="field">
           <span>{t("support.reply")}</span>
+          <QuickReplies onPick={(text) => setReply((r) => (r.trim() ? `${r.trim()}\n\n${text}` : text))} current={reply} />
           <textarea className="textarea" value={reply} onChange={(e) => setReply(e.target.value)} placeholder={ticket.email ? t("support.replyHint", { email: ticket.email }) : t("support.noEmail")} />
           <button className="btn primary" style={{ justifySelf: "end" }} disabled={busy || !reply.trim()} onClick={send}>{busy ? <Spinner /> : <Icon name="send" size={16} />}{t("support.send")}</button>
         </div>
       </div>
     </Drawer>
+  );
+}
+
+/** "Order #123" that opens the order in Orders (when it's a real order number). */
+function OrderLink({ id }: { id: string }) {
+  const t = useT();
+  const n = Number(String(id).replace(/^#/, ""));
+  if (!Number.isInteger(n) || n <= 0) return <span className="muted small">{t("order")} #{id}</span>;
+  return (
+    <button
+      className="linkish small"
+      onClick={(e) => {
+        e.stopPropagation();
+        sessionStorage.setItem("orders_open", String(n));
+        location.hash = "/orders";
+      }}
+    >
+      {t("order")} #{n}
+    </button>
+  );
+}
+
+const QR_KEY = "support_quick_replies";
+
+/** Ready answers, one tap to insert. Saved on this device; editable. */
+function QuickReplies({ onPick, current }: { onPick: (text: string) => void; current: string }) {
+  const t = useT();
+  const defaults = [t("support.qr1"), t("support.qr2"), t("support.qr3"), t("support.qr4")];
+  const [list, setList] = useState<string[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(QR_KEY) ?? "null");
+      return Array.isArray(saved) ? saved : defaults;
+    } catch {
+      return defaults;
+    }
+  });
+  const save = (next: string[]) => {
+    setList(next);
+    localStorage.setItem(QR_KEY, JSON.stringify(next));
+  };
+  return (
+    <div className="quick-replies">
+      {list.map((q, i) => (
+        <span key={i} className="qr">
+          <button className="qr-text" title={q} onClick={() => onPick(q)}>{q}</button>
+          <button className="qr-x" aria-label={t("delete")} onClick={() => save(list.filter((_, j) => j !== i))}><Icon name="x" size={12} /></button>
+        </span>
+      ))}
+      {current.trim() && !list.includes(current.trim()) && (
+        <button className="btn sm ghost" onClick={() => save([...list, current.trim()])}><Icon name="plus" size={14} />{t("support.saveQuick")}</button>
+      )}
+    </div>
   );
 }

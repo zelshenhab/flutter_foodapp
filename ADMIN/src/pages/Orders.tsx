@@ -25,12 +25,16 @@ function branchOf(o: Order, branches: Branch[]): BranchInfo | null {
   const text = String(a.text || a.address || a.branch || "").trim();
   const byText = text ? branches.find((b) => text.startsWith(b.name) || text.includes(b.street)) : undefined;
   if (byText) return { name: byText.name, street: byText.street };
+  // Saved with the order since the branch name is stored on it.
+  if (a.branchName) return { name: String(a.branchName), street: a.branchStreet ? String(a.branchStreet) : undefined };
   if (code) return { name: code };
   return null;
 }
 
 function BranchChip({ info }: { info: BranchInfo | null }) {
-  if (!info) return <span className="muted">—</span>;
+  const t = useT();
+  // Orders from app versions that didn't send the branch yet.
+  if (!info) return <span className="muted small" title={t("orders.noBranchHint")}>{t("orders.noBranch")}</span>;
   return (
     <span className="chip" title={info.street} style={{ ["--c" as any]: "var(--accent)", maxWidth: 180 }}>
       <Icon name="branch" size={12} /><span className="ellipsis">{info.name}</span>
@@ -55,6 +59,16 @@ function beep() {
   } catch { /* audio blocked until the user interacts */ }
 }
 
+/** Active for longer than the server's limit → forgotten, not real work. */
+const isStale = (o: Order, hours: number) =>
+  ["pending", "preparing", "ready"].includes(o.status) && Date.now() - new Date(o.createdAt).getTime() > hours * 36e5;
+
+/** 'YYYY-MM-DD' from a date input → start / end of that local day (ISO). */
+const dayStart = (d: string) => (d ? new Date(`${d}T00:00:00`).toISOString() : "");
+const dayEnd = (d: string) => (d ? new Date(`${d}T23:59:59.999`).toISOString() : "");
+
+type OrdersPage = Paged<Order> & { activeCount: number; unpaidCount?: number; staleCount?: number; staleHours?: number };
+
 export default function Orders() {
   const t = useT();
   const { lang } = useLang();
@@ -66,6 +80,14 @@ export default function Orders() {
   const [sound, setSound] = useState(() => localStorage.getItem("orders_sound") !== "off");
   const [flash, setFlash] = useState<Set<number>>(new Set());
   const q = useDebounced(search);
+  // Each shop's tablet can stay on its own branch (remembered on this device).
+  const [branch, setBranchState] = useState(() => localStorage.getItem("orders_branch") ?? "");
+  const setBranch = (v: string) => {
+    localStorage.setItem("orders_branch", v);
+    setBranchState(v);
+  };
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const seen = useRef<{ view: string; ids: Set<number> }>({ view: "", ids: new Set() });
   // Branch names for the "Branch" column (codes are stored on the order).
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -73,23 +95,43 @@ export default function Orders() {
     api.get<{ data: Branch[] }>("/admin/branches").then((r) => setBranches(r.data ?? []), () => {});
   }, []);
 
-  useEffect(() => setPage(1), [tab, q]);
+  useEffect(() => setPage(1), [tab, q, branch, from, to]);
+
+  // Opened from a customer's page: find that order and show its details.
+  const wanted = useRef<number | null>(null);
+  useEffect(() => {
+    const id = Number(sessionStorage.getItem("orders_open"));
+    sessionStorage.removeItem("orders_open");
+    if (id > 0) {
+      wanted.current = id;
+      setBranchState(""); // this time only, the saved branch stays
+      setTab("all");
+      setSearch(String(id));
+    }
+  }, []);
 
   const { data, setData, error, loading, reload } = useAsync(
-    () => api.get<Paged<Order> & { activeCount: number; unpaidCount?: number }>(
-        `/admin/orders${qs({ status: tab === "all" || tab === "unpaid" ? "" : tab, unpaid: tab === "unpaid" ? "1" : "", search: q, page, limit: 25 })}`
+    () => api.get<OrdersPage>(
+        `/admin/orders${qs({ status: tab === "all" || tab === "unpaid" ? "" : tab, unpaid: tab === "unpaid" ? "1" : "", search: q, branch, from: dayStart(from), to: dayEnd(to), page, limit: 25 })}`
       ),
-    [tab, q, page],
+    [tab, q, page, branch, from, to],
     { poll: 10000 }
   );
 
   // New-order detection → sound + toast + highlighted row.
   useEffect(() => {
     if (!data) return;
+    if (wanted.current !== null) {
+      const hit = data.data.find((o) => o.id === wanted.current);
+      if (hit) {
+        wanted.current = null;
+        setOpen(hit);
+      }
+    }
     window.dispatchEvent(new CustomEvent("active-orders", { detail: data.activeCount }));
     // Orders appear here once they're paid, which can be in any id order, so
     // remember which ones we've already seen in this view instead of the max id.
-    const view = `${tab}|${q}|${page}`;
+    const view = `${tab}|${q}|${page}|${branch}|${from}|${to}`;
     const ids = data.data.map((o) => o.id);
     if (seen.current.view !== view) {
       seen.current = { view, ids: new Set(ids) };
@@ -151,6 +193,37 @@ export default function Orders() {
         <SearchBox value={search} onChange={setSearch} placeholder={t("orders.search")} />
       </div>
 
+      <div className="row filters" style={{ marginBottom: 14 }}>
+        <label className="filter">
+          <Icon name="branch" size={14} />
+          <select className="select" value={branch} onChange={(e) => setBranch(e.target.value)} aria-label={t("orders.branch")}>
+            <option value="">{t("orders.allBranches")}</option>
+            {branches.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
+            <option value="none">{t("orders.noBranch")}</option>
+          </select>
+        </label>
+        <label className="filter">
+          <span className="muted small">{t("orders.from")}</span>
+          <input className="input" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+        </label>
+        <label className="filter">
+          <span className="muted small">{t("orders.to")}</span>
+          <input className="input" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+        </label>
+        {(branch || from || to) && (
+          <button className="btn sm ghost" onClick={() => { setBranch(""); setFrom(""); setTo(""); }}>
+            <Icon name="x" size={14} />{t("orders.clearFilters")}
+          </button>
+        )}
+      </div>
+
+      {tab === "active" && data?.staleCount ? (
+        <p className="note warn">
+          <Icon name="info" size={14} />
+          {t("orders.staleHint", { n: data.staleCount, h: data.staleHours ?? 48 })}
+        </p>
+      ) : null}
+
       {tab === "unpaid" && (
         <p className="muted small" style={{ margin: "-4px 0 14px", display: "flex", gap: 6, alignItems: "center" }}>
           <Icon name="info" size={14} />{t("orders.unpaidHint")}
@@ -164,7 +237,37 @@ export default function Orders() {
           <div style={{ padding: 14, display: "grid", gap: 10 }}>{Array.from({ length: 6 }, (_, i) => <div key={i} className="skeleton" style={{ height: 44 }} />)}</div>
         ) : data && data.data.length ? (
           <>
-            <div className="table-wrap">
+            {/* Phones: one card per order instead of a table cut off at the side. */}
+            <div className="order-cards">
+              {data.data.map((o) => {
+                const stale = isStale(o, data.staleHours ?? 48);
+                return (
+                  <div key={o.id} className={`order-card ${flash.has(o.id) ? "flash" : ""} ${stale ? "stale" : ""}`} onClick={() => setOpen(o)}>
+                    <div className="row" style={{ flexWrap: "nowrap" }}>
+                      <span className="strong num">#{o.id}</span>
+                      <StatusChip status={o.status} />
+                      {stale && <span className="chip" style={{ ["--c" as any]: "var(--error)" }}>{t("orders.stale")}</span>}
+                      <div className="grow" />
+                      <span className="num strong">{money(o.total, lang)}</span>
+                    </div>
+                    <div className="row" style={{ flexWrap: "nowrap", marginTop: 8 }}>
+                      <BranchChip info={branchOf(o, branches)} />
+                      <div className="grow" />
+                      <span className="muted small nowrap">{ago(o.createdAt, lang)}</span>
+                    </div>
+                    <div className="muted small ellipsis" style={{ marginTop: 6 }}>
+                      {o.User?.name || o.User?.email || `#${o.userId}`} · {(o.OrderItem ?? []).map((i) => `${i.quantity}× ${i.titleSnap}`).join(", ")}
+                    </div>
+                    {NEXT[o.status] && (
+                      <button className="btn sm" style={{ marginTop: 10, width: "100%" }} onClick={(e) => { e.stopPropagation(); patch(o, { status: NEXT[o.status]! }); }}>
+                        {t(`orders.to.${NEXT[o.status]}`)}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="table-wrap orders-table">
               <table>
                 <thead>
                   <tr>
@@ -174,8 +277,11 @@ export default function Orders() {
                 </thead>
                 <tbody>
                   {data.data.map((o) => (
-                    <tr key={o.id} className={`clickable ${flash.has(o.id) ? "flash" : ""}`} onClick={() => setOpen(o)}>
-                      <td className="strong num">#{o.id}</td>
+                    <tr key={o.id} className={`clickable ${flash.has(o.id) ? "flash" : ""} ${isStale(o, data.staleHours ?? 48) ? "stale" : ""}`} onClick={() => setOpen(o)}>
+                      <td className="strong num">
+                        #{o.id}
+                        {isStale(o, data.staleHours ?? 48) && <div><span className="chip" title={t("orders.staleRowHint")} style={{ ["--c" as any]: "var(--error)", marginTop: 4 }}>{t("orders.stale")}</span></div>}
+                      </td>
                       <td>
                         <div className="row" style={{ flexWrap: "nowrap" }}>
                           <Avatar name={o.User?.name} email={o.User?.email} url={o.User?.avatarUrl} />
@@ -247,7 +353,7 @@ function OrderDrawer({ o, branch, onClose, onPatch }: { o: Order; branch: Branch
   const addr = o.addressSnapshot && (o.addressSnapshot.text || o.addressSnapshot.address || o.addressSnapshot.branch || JSON.stringify(o.addressSnapshot));
 
   return (
-    <Drawer title={<>{t("order")} #{o.id} <StatusChip status={o.status} /></>} onClose={onClose}
+    <Drawer title={<>{t("order")} #{o.id} <StatusChip status={o.status} /> <BranchChip info={branch} /></>} onClose={onClose}
       footer={
         <>
           {o.status !== "cancelled" && o.status !== "completed" && (
@@ -283,6 +389,21 @@ function OrderDrawer({ o, branch, onClose, onPatch }: { o: Order; branch: Branch
           </dl>
         </div>
 
+        {Array.isArray((o as any).statusHistory) && (o as any).statusHistory.length > 0 && (
+          <div>
+            <div className="muted small" style={{ marginBottom: 8 }}>{t("orders.history")}</div>
+            <ol className="timeline">
+              {((o as any).statusHistory as { status: string; at: string }[]).map((h, i) => (
+                <li key={i}>
+                  <span className="tl-dot" style={{ background: STATUS_COLORS[h.status] ?? "var(--muted)" }} />
+                  <span className="strong">{t(`status.${h.status}`)}</span>
+                  <span className="muted small">{dateTime(h.at, lang)}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+
         <dl className="kv" style={{ margin: 0 }}>
           <dt>{t("customer")}</dt><dd>{o.User?.name || "—"}<div className="muted small">{o.User?.email}</div></dd>
           <dt>{t("created")}</dt><dd>{dateTime(o.createdAt, lang)}</dd>
@@ -303,9 +424,15 @@ function OrderDrawer({ o, branch, onClose, onPatch }: { o: Order; branch: Branch
                 {branch.street && <div className="muted small">{branch.street}</div>}
               </dd>
             </>
-          ) : addr ? (
-            <><dt>{t("pickup")}</dt><dd>{addr}</dd></>
-          ) : null}
+          ) : (
+            <>
+              <dt>{t("orders.branch")}</dt>
+              <dd>
+                <span className="muted">{t("orders.noBranch")}</span>
+                {addr && <div className="muted small">{addr}</div>}
+              </dd>
+            </>
+          )}
           {o.notes && <><dt>{t("notes")}</dt><dd style={{ whiteSpace: "pre-wrap" }}>{o.notes}</dd></>}
         </dl>
       </div>

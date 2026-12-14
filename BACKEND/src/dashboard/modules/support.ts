@@ -20,6 +20,20 @@ supportRouter.get("/", async (req, res) => {
   res.json({ data });
 });
 
+/** Open tickets whose last message is the customer's (waiting for an answer). */
+supportRouter.get("/count", async (_req, res) => {
+  const { data, error } = await supabase.from("SupportTicket").select("messages").eq("status", "open").limit(500);
+  if (error) {
+    if (isMissingTable(error)) return res.json({ waiting: 0 });
+    throw error;
+  }
+  const waiting = (data ?? []).filter((t: any) => {
+    const m = Array.isArray(t.messages) ? t.messages : [];
+    return m.length === 0 || m[m.length - 1]?.sender !== "admin";
+  }).length;
+  res.json({ waiting });
+});
+
 async function getTicket(id: number) {
   const t = await run<any>(supabase.from("SupportTicket").select("*").eq("id", id).maybeSingle(), "ticket");
   if (!t) throw new HttpError(404, "Ticket not found");

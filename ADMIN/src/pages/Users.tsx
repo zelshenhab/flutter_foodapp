@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, Paged, qs, User } from "../api";
-import { date, dateTime, money, num } from "../format";
+import { date, dateTime, downloadCsv, money, num } from "../format";
 import { useLang, useT } from "../i18n";
 import { Avatar, Chip, Drawer, Empty, ErrorBox, Field, Icon, Loading, SearchBox, Seg, Spinner, StatusChip, useAsync, useConfirm, useDebounced, useToast } from "../ui";
 
@@ -9,29 +9,65 @@ const ROLE_COLOR: Record<string, string> = { admin: "var(--accent)", manager: "v
 export default function Users() {
   const t = useT();
   const { lang } = useLang();
+  const toast = useToast();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "admin" | "manager" | "blocked">("all");
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<number | null>(null);
+  const [sort, setSort] = useState<"new" | "points" | "spent" | "orders">("new");
+  const [exporting, setExporting] = useState(false);
   const q = useDebounced(search);
-  useEffect(() => setPage(1), [q, filter]);
+  useEffect(() => setPage(1), [q, filter, sort]);
+  const params = { search: q, sort, role: filter === "admin" || filter === "manager" ? filter : "", blocked: filter === "blocked" ? "true" : "" };
 
   const { data, error, loading, reload } = useAsync(
     () =>
       api.get<Paged<User>>(
-        `/admin/users${qs({ search: q, page, limit: 25, role: filter === "admin" || filter === "manager" ? filter : "", blocked: filter === "blocked" ? "true" : "" })}`
+        `/admin/users${qs({ ...params, page, limit: 25 })}`
       ),
-    [q, page, filter]
+    [q, page, filter, sort]
   );
+
+  // Everyone matching the current search / filter / sort, as an Excel file.
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const r = await api.get<Paged<User>>(`/admin/users${qs({ ...params, all: "1" })}`);
+      downloadCsv(
+        `customers-${new Date().toISOString().slice(0, 10)}.csv`,
+        ["ID", t("name"), "E-mail", t("role"), t("points"), t("users.ordersCol"), t("users.spentCol"), t("users.lastOrder"), t("users.joined"), t("users.lastSeen")],
+        r.data.map((u) => [
+          u.id, u.name ?? "", u.email, t(`role.${u.role ?? "customer"}`), u.loyaltyPoints ?? 0, u.ordersCount ?? 0,
+          Math.round(u.totalSpent ?? 0), u.lastOrderAt ? dateTime(u.lastOrderAt, lang) : "", date(u.createdAt, lang), dateTime(u.lastActiveAt, lang),
+        ])
+      );
+      toast.ok(t("users.exported", { n: r.data.length }));
+    } catch (e) {
+      toast.err(e);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <div className="page">
       <div className="page-head">
         <div><h1>{t("nav.users")}</h1><div className="sub">{data ? t("users.total", { n: num(data.pagination.total, lang) }) : t("users.sub")}</div></div>
+        <div className="grow" />
+        <button className="btn" disabled={exporting} onClick={exportCsv}>{exporting ? <Spinner /> : <Icon name="download" size={16} />}{t("users.export")}</button>
       </div>
       <div className="row" style={{ marginBottom: 14 }}>
         <SearchBox value={search} onChange={setSearch} placeholder={t("users.search")} />
         <Seg value={filter} onChange={setFilter} options={[{ value: "all", label: t("all") }, { value: "admin", label: t("role.admin") }, { value: "manager", label: t("role.manager") }, { value: "blocked", label: t("users.blocked") }]} />
+        <label className="filter">
+          <span className="muted small">{t("users.sortBy")}</span>
+          <select className="select" value={sort} onChange={(e) => setSort(e.target.value as any)}>
+            <option value="new">{t("users.sort.new")}</option>
+            <option value="spent">{t("users.sort.spent")}</option>
+            <option value="orders">{t("users.sort.orders")}</option>
+            <option value="points">{t("users.sort.points")}</option>
+          </select>
+        </label>
       </div>
       {error ? <ErrorBox error={error} onRetry={() => reload()} /> : null}
       <div className="card">
@@ -41,7 +77,7 @@ export default function Users() {
           <>
             <div className="table-wrap">
               <table>
-                <thead><tr><th>{t("user")}</th><th>{t("role")}</th><th>{t("points")}</th><th className="hide-sm">{t("users.joined")}</th><th className="hide-sm">{t("users.lastSeen")}</th></tr></thead>
+                <thead><tr><th>{t("user")}</th><th className="hide-sm">{t("role")}</th><th>{t("users.ordersCol")}</th><th>{t("users.spentCol")}</th><th>{t("points")}</th><th className="hide-md">{t("users.lastOrder")}</th><th className="hide-sm">{t("users.joined")}</th><th className="hide-md">{t("users.lastSeen")}</th></tr></thead>
                 <tbody>
                   {data.data.map((u) => (
                     <tr key={u.id} className="clickable" onClick={() => setOpen(u.id)} style={u.blocked ? { opacity: 0.6 } : undefined}>
@@ -54,10 +90,13 @@ export default function Users() {
                           </div>
                         </div>
                       </td>
-                      <td><Chip color={ROLE_COLOR[u.role ?? "customer"]}>{t(`role.${u.role ?? "customer"}`)}</Chip></td>
-                      <td className="num strong">{num(u.loyaltyPoints, lang)}</td>
-                      <td className="hide-sm muted small">{date(u.createdAt, lang)}</td>
-                      <td className="hide-sm muted small">{dateTime(u.lastActiveAt, lang)}</td>
+                      <td className="hide-sm"><Chip color={ROLE_COLOR[u.role ?? "customer"]}>{t(`role.${u.role ?? "customer"}`)}</Chip></td>
+                      <td className="num">{u.ordersCount ? <span className="strong">{num(u.ordersCount, lang)}</span> : <span className="muted">0</span>}</td>
+                      <td className="num nowrap">{u.totalSpent ? <span className="strong" style={{ color: "var(--accent)" }}>{money(u.totalSpent, lang)}</span> : <span className="muted">—</span>}</td>
+                      <td className="num">{num(u.loyaltyPoints, lang)}</td>
+                      <td className="hide-md muted small nowrap">{u.lastOrderAt ? date(u.lastOrderAt, lang) : "—"}</td>
+                      <td className="hide-sm muted small nowrap">{date(u.createdAt, lang)}</td>
+                      <td className="hide-md muted small nowrap">{dateTime(u.lastActiveAt, lang)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -82,7 +121,8 @@ export default function Users() {
   );
 }
 
-type UserDetail = User & { orders: { id: number; status: string; total: number; createdAt: string }[]; transactions: { id: number; points: number; type: string; description?: string; createdAt: string }[] };
+type UserOrder = { id: number; status: string; total: number; createdAt: string; paymentStatus?: string; paymentMethod?: string; addressSnapshot?: any; promoCode?: string | null; OrderItem?: { titleSnap: string; quantity: number }[] };
+type UserDetail = User & { orders: UserOrder[]; transactions: { id: number; points: number; type: string; description?: string; createdAt: string }[] };
 
 function UserDrawer({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
   const t = useT();
@@ -146,6 +186,8 @@ function UserDrawer({ id, onClose, onChanged }: { id: number; onClose: () => voi
             </div>
           </div>
 
+          <OrdersBlock orders={data.orders} />
+
           <div className="grid" style={{ gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
             <div className="card kpi"><div className="label">{t("points")}</div><div className="value num" style={{ fontSize: 22, color: "var(--accent)" }}>{num(data.loyaltyPoints, lang)}</div></div>
             <div className="card kpi"><div className="label">{t("users.earned")}</div><div className="value num" style={{ fontSize: 22 }}>{num(data.totalPointsEarned, lang)}</div></div>
@@ -179,22 +221,6 @@ function UserDrawer({ id, onClose, onChanged }: { id: number; onClose: () => voi
             </div>
           </div>
 
-          <div>
-            <h3>{t("users.orders")}</h3>
-            {data.orders.length ? (
-              <div className="lines">
-                {data.orders.map((o) => (
-                  <div key={o.id} className="line">
-                    <b className="num">#{o.id}</b>
-                    <span className="grow muted small">{dateTime(o.createdAt, lang)}</span>
-                    <StatusChip status={o.status} />
-                    <span className="num">{money(o.total, lang)}</span>
-                  </div>
-                ))}
-              </div>
-            ) : <div className="muted">{t("users.noOrders")}</div>}
-          </div>
-
           {data.transactions.length > 0 && (
             <div>
               <h3>{t("users.history")}</h3>
@@ -212,5 +238,55 @@ function UserDrawer({ id, onClose, onChanged }: { id: number; onClose: () => voi
         </div>
       )}
     </Drawer>
+  );
+}
+
+/** Paid / cash orders count as purchases; unfinished card checkouts don't. */
+const isReal = (o: UserOrder) => o.paymentMethod === "cod" || /^paid$/i.test(o.paymentStatus ?? "") || o.paymentStatus === "Refunded";
+
+/** The customer's orders: totals on top, then each order (tap → opens it in Orders). */
+function OrdersBlock({ orders }: { orders: UserOrder[] }) {
+  const t = useT();
+  const { lang } = useLang();
+  const real = orders.filter((o) => isReal(o));
+  const spent = real.filter((o) => o.status !== "cancelled").reduce((s, o) => s + Number(o.total || 0), 0);
+  const openOrder = (id: number) => {
+    sessionStorage.setItem("orders_open", String(id));
+    location.hash = "/orders";
+  };
+  return (
+    <div className="card card-pad" style={{ display: "grid", gap: 12 }}>
+      <div className="row" style={{ flexWrap: "nowrap" }}>
+        <h3 style={{ margin: 0 }}>{t("users.orders")}</h3>
+        <div className="grow" />
+        <span className="chip">{t("users.ordersCount", { n: real.length })}</span>
+        <span className="chip" style={{ ["--c" as any]: "var(--accent)" }}>{money(spent, lang)}</span>
+      </div>
+      {real.length ? (
+        <div className="user-orders">
+          {real.map((o) => (
+            <button key={o.id} className="user-order" onClick={() => openOrder(o.id)}>
+              <div className="row" style={{ flexWrap: "nowrap" }}>
+                <b className="num">#{o.id}</b>
+                <StatusChip status={o.status} />
+                <div className="grow" />
+                <span className="num strong">{money(o.total, lang)}</span>
+                <Icon name="next" size={14} />
+              </div>
+              <div className="muted small ellipsis" style={{ marginTop: 4 }}>
+                {(o.OrderItem ?? []).map((i) => `${i.quantity}× ${i.titleSnap}`).join(", ") || "—"}
+              </div>
+              <div className="muted small" style={{ marginTop: 2 }}>
+                {dateTime(o.createdAt, lang)}
+                {o.addressSnapshot?.branchName ? ` · ${o.addressSnapshot.branchName}` : ""}
+                {o.promoCode ? ` · ${o.promoCode}` : ""}
+              </div>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="muted">{t("users.noOrders")}</div>
+      )}
+    </div>
   );
 }

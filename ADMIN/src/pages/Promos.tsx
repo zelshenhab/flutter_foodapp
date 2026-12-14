@@ -4,14 +4,16 @@ import { date, fromLocalInput, money, toLocalInput } from "../format";
 import { useLang, useT } from "../i18n";
 import { Chip, Empty, ErrorBox, Field, Icon, Modal, Seg, Spinner, Toggle, useAsync, useConfirm, useToast } from "../ui";
 
-function promoState(p: Promo): "active" | "off" | "scheduled" | "expired" {
-  if (!p.active) return "off";
+function promoState(p: Promo): "active" | "off" | "scheduled" | "expired" | "usedUp" {
   const now = Date.now();
-  if (p.validFrom && new Date(p.validFrom).getTime() > now) return "scheduled";
+  // Past its end date: "expired" even though the server already switched it off.
   if (p.validTo && new Date(p.validTo).getTime() < now) return "expired";
+  if (!p.active) return "off";
+  if (p.usageLimit && (p.usedCount ?? 0) >= p.usageLimit) return "usedUp";
+  if (p.validFrom && new Date(p.validFrom).getTime() > now) return "scheduled";
   return "active";
 }
-const STATE_COLOR = { active: "var(--success)", off: "var(--muted)", scheduled: "var(--accent)", expired: "var(--error)" };
+const STATE_COLOR = { active: "var(--success)", off: "var(--muted)", scheduled: "var(--accent)", expired: "var(--error)", usedUp: "var(--warning)" };
 
 export default function Promos() {
   const t = useT();
@@ -57,19 +59,39 @@ export default function Promos() {
         ) : data?.length ? (
           <div className="table-wrap">
             <table>
-              <thead><tr><th>{t("promos.code")}</th><th>{t("title")}</th><th>{t("promos.discount")}</th><th className="hide-sm">{t("promos.min")}</th><th className="hide-sm">{t("promos.period")}</th><th className="hide-sm">{t("promos.used")}</th><th>{t("status")}</th><th /></tr></thead>
+              <thead><tr><th>{t("promos.code")}</th><th>{t("title")}</th><th>{t("promos.discount")}</th><th className="hide-sm">{t("promos.min")}</th><th className="hide-sm">{t("promos.period")}</th><th className="hide-sm">{t("promos.used")}</th><th className="hide-md">{t("promos.revenue")}</th><th>{t("status")}</th><th /></tr></thead>
               <tbody>
                 {data.map((p) => {
                   const st = promoState(p);
                   return (
                     <tr key={p.id}>
                       <td><code className="chip" style={{ ["--c" as any]: "var(--accent)", fontFamily: "ui-monospace, monospace" }}>{p.code}</code></td>
-                      <td><div className="strong">{p.title}</div>{p.description && <div className="muted small ellipsis" style={{ maxWidth: 260 }}>{p.description}</div>}</td>
+                      <td>
+                        <div className="strong">{p.title}</div>
+                        {p.description && <div className="muted small ellipsis" style={{ maxWidth: 260 }}>{p.description}</div>}
+                        {p.firstOrderOnly && <div style={{ marginTop: 4 }}><Chip color="var(--accent)">{t("promos.firstOnly")}</Chip></div>}
+                      </td>
                       <td className="num strong">{p.type === "percent" ? `${p.value}%` : money(p.value, lang)}</td>
                       <td className="hide-sm num">{p.minSubtotal ? money(p.minSubtotal, lang) : "—"}</td>
                       <td className="hide-sm small muted">{p.validFrom || p.validTo ? `${date(p.validFrom, lang)} → ${date(p.validTo, lang)}` : t("promos.always")}</td>
-                      <td className="hide-sm num">{p.usedCount ?? 0}</td>
-                      <td><div className="row" style={{ flexWrap: "nowrap" }}><Toggle checked={p.active} onChange={(v) => toggle(p, v)} /><Chip color={STATE_COLOR[st]}>{t(`promos.state.${st}`)}</Chip></div></td>
+                      <td className="hide-sm num nowrap">
+                        <span className="strong">{p.usedCount ?? 0}</span>
+                        {p.usageLimit ? <span className="muted"> / {p.usageLimit}</span> : null}
+                        {p.usageLimit ? (
+                          <div className="bar thin" style={{ marginTop: 6, width: 70 }}>
+                            <div style={{ width: `${Math.min(100, ((p.usedCount ?? 0) / p.usageLimit) * 100)}%`, background: "var(--accent)" }} />
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="hide-md num nowrap">
+                        {p.usedCount ? (
+                          <>
+                            <div className="strong">{money(p.revenue ?? 0, lang)}</div>
+                            <div className="muted small">−{money(p.discountTotal ?? 0, lang)}</div>
+                          </>
+                        ) : <span className="muted">—</span>}
+                      </td>
+                      <td><div className="row" style={{ flexWrap: "nowrap" }}><Toggle checked={p.active} disabled={st === "expired"} onChange={(v) => toggle(p, v)} /><Chip color={STATE_COLOR[st]}>{t(`promos.state.${st}`)}</Chip></div></td>
                       <td>
                         <div className="row" style={{ flexWrap: "nowrap", gap: 2 }}>
                           <button className="btn ghost icon sm" onClick={() => setEdit(p)} aria-label={t("edit")}><Icon name="edit" size={15} /></button>
@@ -105,6 +127,8 @@ function PromoModal({ promo, onClose, onSaved }: { promo: Partial<Promo>; onClos
       code: f.code, title: f.title, description: f.description || null, type: f.type, value: Number(f.value),
       minSubtotal: f.minSubtotal === undefined || f.minSubtotal === null || String(f.minSubtotal) === "" ? null : Number(f.minSubtotal),
       validFrom: f.validFrom || null, validTo: f.validTo || null, active: !!f.active,
+      usageLimit: f.usageLimit === undefined || f.usageLimit === null || String(f.usageLimit) === "" ? null : Number(f.usageLimit),
+      firstOrderOnly: !!f.firstOrderOnly,
     };
     try {
       if (promo.id) await api.patch(`/admin/promos/${promo.id}`, body);
@@ -137,13 +161,19 @@ function PromoModal({ promo, onClose, onSaved }: { promo: Partial<Promo>; onClos
         <Field label={t("promos.min")} hint={t("optional")}>
           <input className="input" type="number" min={0} value={f.minSubtotal ?? ""} onChange={(e) => set("minSubtotal", e.target.value === "" ? null : Number(e.target.value))} />
         </Field>
-        <div />
+        <Field label={t("promos.limit")} hint={t("promos.limitHint")}>
+          <input className="input" type="number" min={0} step={1} value={f.usageLimit ?? ""} onChange={(e) => set("usageLimit", e.target.value === "" ? null : Math.max(0, Math.floor(Number(e.target.value))))} />
+        </Field>
         <Field label={t("promos.from")} hint={t("optional")}>
           <input className="input" type="datetime-local" value={toLocalInput(f.validFrom)} onChange={(e) => set("validFrom", fromLocalInput(e.target.value))} />
         </Field>
         <Field label={t("promos.to")} hint={t("optional")}>
           <input className="input" type="datetime-local" value={toLocalInput(f.validTo)} onChange={(e) => set("validTo", fromLocalInput(e.target.value))} />
         </Field>
+        <div className="full" style={{ display: "grid", gap: 6 }}>
+          <Toggle checked={!!f.firstOrderOnly} onChange={(v) => set("firstOrderOnly", v)} label={t("promos.firstOnlyLabel")} />
+          <span className="hint" style={{ paddingInlineStart: 50 }}>{t("promos.onceHint")}</span>
+        </div>
         <div className="full"><Toggle checked={!!f.active} onChange={(v) => set("active", v)} label={t("promos.activeLabel")} /></div>
       </div>
     </Modal>

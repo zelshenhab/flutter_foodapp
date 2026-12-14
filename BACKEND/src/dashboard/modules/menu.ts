@@ -1,7 +1,8 @@
+import { byPosition } from "../../mobile_application/modules/menu/menu.service";
 import { Router } from "express";
 import { supabase } from "../../core/config/supabase";
 import { HttpError } from "../../core/middlewares/errorHandler";
-import { bool, compact, idParam, numField, run, slugify, str } from "../util";
+import { bool, compact, idParam, isMissingTable, numField, run, slugify, str } from "../util";
 
 export const menuRouter = Router();
 
@@ -108,7 +109,51 @@ menuRouter.get("/items", async (req, res) => {
   if (req.query.active === "false") q = q.eq("isActive", false);
   const search = String(req.query.search ?? "").trim();
   if (search) q = q.ilike("title", `%${search.replace(/[\\%_]/g, "\\$&")}%`);
-  res.json({ data: await run(q) });
+  res.json({ data: byPosition(await run<any[]>(q)) });
+});
+
+/** Drag & drop inside a category: ids in their new order → same order in the app. */
+menuRouter.put("/items/reorder", async (req, res) => {
+  const ids = req.body?.ids;
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 500 || !ids.every((x: any) => Number.isInteger(x) && x > 0)) {
+    throw new HttpError(400, "ids must be a list of item ids");
+  }
+  const results = await Promise.all(
+    ids.map((id: number, position: number) => supabase.from("MenuItem").update({ position }).eq("id", id))
+  );
+  const failed = results.find((r) => r.error);
+  if (failed?.error) {
+    if (isMissingTable(failed.error)) {
+      throw new HttpError(503, "Run BACKEND/supabase/migrations/005_dashboard_v2.sql in Supabase → SQL editor to reorder items.");
+    }
+    throw failed.error;
+  }
+  res.json({ ok: true });
+});
+
+/** New price for several items at once: set a price, or change by % / by ₽. */
+menuRouter.post("/items/bulk-price", async (req, res) => {
+  const ids = req.body?.ids;
+  const mode = req.body?.mode;
+  const value = Number(req.body?.value);
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 500 || !ids.every((x: any) => Number.isInteger(x) && x > 0)) {
+    throw new HttpError(400, "Choose at least one item");
+  }
+  if (!["set", "percent", "add"].includes(mode)) throw new HttpError(400, "Unknown price change");
+  if (!Number.isFinite(value)) throw new HttpError(400, "Value must be a number");
+  if (mode === "set" && value <= 0) throw new HttpError(400, "Price must be more than 0");
+  if (mode === "percent" && (value <= -100 || value > 1000)) throw new HttpError(400, "Percent must be between -99 and 1000");
+
+  const items = await run<any[]>(supabase.from("MenuItem").select("id, basePrice").in("id", ids));
+  const next = (p: number) => {
+    const n = mode === "set" ? value : mode === "percent" ? p * (1 + value / 100) : p + value;
+    return Math.max(1, Math.round(n));
+  };
+  await Promise.all(
+    items.map((it) => run(supabase.from("MenuItem").update({ basePrice: next(Number(it.basePrice)) }).eq("id", it.id), "item"))
+  );
+  const data = await run<any[]>(supabase.from("MenuItem").select("*").in("id", ids));
+  res.json({ data });
 });
 
 menuRouter.post("/items", async (req, res) => {

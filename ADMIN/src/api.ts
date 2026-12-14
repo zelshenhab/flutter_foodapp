@@ -84,14 +84,20 @@ export interface MenuItem {
   basePrice: number; isActive: boolean; isPopular: boolean; iikoProductId?: string | null;
   /** Sold out until this time ("sold out today"); null = available. */
   soldOutUntil?: string | null;
+  /** Order inside its category (drag & drop, migration 005). */
+  position?: number | null;
 }
 export interface Promo {
   id: number; code: string; title: string; description?: string | null; type: "percent" | "fixed"; value: number;
   validFrom?: string | null; validTo?: string | null; minSubtotal?: number | null; active: boolean; usedCount?: number;
+  /** Max uses in total (all customers); null/0 = no limit. */ usageLimit?: number | null;
+  /** Only for a customer's first order (migration 005). */ firstOrderOnly?: boolean | null;
+  /** Totals of the orders it was used on / discount given. */ revenue?: number; discountTotal?: number;
 }
 export interface User {
   id: number; email: string; name?: string | null; avatarUrl?: string | null; role?: string | null; blocked?: boolean | null;
   createdAt?: string | null; lastActiveAt?: string | null; loyaltyPoints?: number | null; totalPointsEarned?: number | null; totalPointsRedeemed?: number | null;
+  /** Paid (or cash), not cancelled orders. */ ordersCount?: number; totalSpent?: number; lastOrderAt?: string | null;
 }
 export interface Branch { id: number; code: string; name: string; street: string; city?: string | null; phone?: string | null; hours?: string | null; isActive: boolean; position: number;
   /** 'HH:MM' Kazan time (migration 004). */ openTime?: string | null; closeTime?: string | null; closedUntil?: string | null;

@@ -40,3 +40,23 @@ export function toLocalInput(v?: string | null) {
 export function fromLocalInput(v: string) {
   return v ? new Date(v).toISOString() : null;
 }
+
+/**
+ * Downloads rows as a CSV file Excel opens directly: UTF-8 with BOM (Cyrillic
+ * and Arabic stay readable) and ";" between columns (Russian Excel's default).
+ */
+export function downloadCsv(name: string, header: string[], rows: (string | number | null | undefined)[][]) {
+  const cell = (v: string | number | null | undefined) => {
+    const s = v === null || v === undefined ? "" : String(v);
+    return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const text = [header, ...rows].map((r) => r.map(cell).join(";")).join("\r\n");
+  const blob = new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}

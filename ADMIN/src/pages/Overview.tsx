@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api, Order, qs } from "../api";
-import { ago, money, num } from "../format";
+import { ago, downloadCsv, money, num } from "../format";
 import { useLang, useT } from "../i18n";
 import { Avatar, Empty, ErrorBox, Icon, Seg, STATUS_COLORS, StatusChip, useAsync } from "../ui";
 
@@ -13,6 +13,9 @@ interface Overview {
   byStatus: Record<string, number>; byPayment: Record<string, { count: number; total: number }>;
   hourly: boolean; series: { date: string; revenue: number; orders: number }[];
   topItems: { menuItemId: number; title: string; qty: number; total: number }[];
+  byHour?: { hour: number; orders: number; revenue: number }[];
+  payments?: { attempts: number; paid: number; failed: number; failRate: number };
+  byBranch?: { code: string; name: string; revenue: number; orders: number }[];
 }
 
 const STATUSES = ["pending", "preparing", "ready", "completed", "cancelled"];
@@ -112,6 +115,30 @@ export default function OverviewPage() {
   const topMax = cur?.topItems.reduce((m, x) => Math.max(m, x.total), 0) ?? 0;
   const topSum = cur?.topItems.reduce((m, x) => m + x.total, 0) ?? 0;
   const metricTotal = cur ? (metric === "revenue" ? money(cur.revenue, lang) : num(cur.orders, lang)) : "";
+  const hours = cur?.byHour ?? [];
+  const hourMax = hours.reduce((m, h) => Math.max(m, h.orders), 0);
+  const peak = hourMax ? hours.filter((h) => h.orders === hourMax).map((h) => h.hour) : [];
+  const branches = cur?.byBranch ?? [];
+  const branchMax = branches.reduce((m, b) => Math.max(m, b.revenue), 0);
+  const pay = cur?.payments;
+  const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
+
+  /** "No data" with a shortcut to the whole history, so an empty week isn't a dead end. */
+  const noData = (icon: string) => (
+    <Empty icon={icon} text={loading ? "…" : t("overview.noData")}
+      action={!loading && period !== "all" ? <button className="btn ghost sm" onClick={() => setPeriod("all")}>{t("overview.showAll")}</button> : undefined} />
+  );
+
+  const exportCsv = () => {
+    if (!cur) return;
+    const rows: (string | number)[][] = [];
+    for (const s of cur.series) rows.push([t("overview.csvDay"), s.date, s.orders, Math.round(s.revenue)]);
+    for (const b of branches) rows.push([t("overview.csvBranch"), b.name || b.code || t("overview.noBranch"), b.orders, Math.round(b.revenue)]);
+    for (const i of cur.topItems) rows.push([t("overview.csvItem"), i.title, i.qty, Math.round(i.total)]);
+    for (const h of hours) if (h.orders) rows.push([t("overview.csvHour"), hh(h.hour), h.orders, Math.round(h.revenue)]);
+    rows.push([t("kpi.revenue"), t(`period.${period}`), cur.orders, Math.round(cur.revenue)]);
+    downloadCsv(`report-${period}-${new Date().toISOString().slice(0, 10)}.csv`, [t("overview.csvType"), t("overview.csvName"), t("kpi.orders"), t("kpi.revenue")], rows);
+  };
 
   return (
     <div className="page dash">
@@ -122,6 +149,7 @@ export default function OverviewPage() {
         </div>
         <div className="grow" />
         <Seg value={period} onChange={setPeriod} options={(["today", "week", "month", "all"] as Period[]).map((p) => ({ value: p, label: t(`period.${p}`) }))} />
+        <button className="btn" onClick={exportCsv} disabled={!cur}><Icon name="download" size={16} /> {t("overview.export")}</button>
         <button className="btn icon" onClick={() => { reload(); recent.reload(); }} aria-label={t("refresh")}>
           <span className={loading ? "spin-once" : ""} style={{ display: "grid" }}><Icon name="refresh" size={16} /></span>
         </button>
@@ -172,7 +200,7 @@ export default function OverviewPage() {
               </AreaChart>
             </ResponsiveContainer>
           ) : (
-            <Empty icon="chart" text={t("overview.noData")} />
+            noData("chart")
           )}
         </div>
 
@@ -225,6 +253,77 @@ export default function OverviewPage() {
         </div>
       </div>
 
+      <div className="grid two-even" style={{ marginBottom: 16 }}>
+        <div className="card card-pad">
+          <div className="card-head">
+            <div>
+              <h3 style={{ marginBottom: 2 }}>{t("overview.busyHours")}</h3>
+              {peak.length ? <div className="muted small">{t("overview.peak")}: <b className="num">{peak.slice(0, 3).map(hh).join(", ")}</b></div> : null}
+            </div>
+          </div>
+          {hourMax ? (
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={hours} margin={{ left: 0, right: 8, top: 10 }}>
+                <CartesianGrid stroke="#2a2a2a" strokeDasharray="3 6" vertical={false} />
+                <XAxis dataKey="hour" tickFormatter={(h) => String(h).padStart(2, "0")} stroke="#a7a7a7" fontSize={11} tickLine={false} axisLine={false} reversed={lang === "ar"} interval={2} />
+                <YAxis stroke="#a7a7a7" fontSize={12} tickLine={false} axisLine={false} width={32} allowDecimals={false} orientation={lang === "ar" ? "right" : "left"} />
+                <Tooltip
+                  cursor={{ fill: "rgba(199,160,34,.08)" }}
+                  contentStyle={{ background: "#1e1e1e", border: "1px solid #2a2a2a", borderRadius: 12 }}
+                  labelStyle={{ color: "#a7a7a7", marginBottom: 4 }}
+                  labelFormatter={(h) => hh(Number(h))}
+                  formatter={(v) => [num(Number(v), lang), t("kpi.orders")]}
+                />
+                <Bar dataKey="orders" radius={[6, 6, 0, 0]} isAnimationActive={!reducedMotion()}>
+                  {hours.map((h) => <Cell key={h.hour} fill={GOLD} fillOpacity={h.orders === hourMax ? 1 : 0.45} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            noData("clock")
+          )}
+        </div>
+
+        <div className="card card-pad">
+          <h3>{t("overview.byBranch")}</h3>
+          {branches.length ? (
+            <div className="top-list">
+              {branches.map((b) => (
+                <div key={b.code || "none"} className="top-row">
+                  <span className="pay-ico"><Icon name="map" size={15} /></span>
+                  <div className="grow" style={{ minWidth: 0 }}>
+                    <div className="row" style={{ justifyContent: "space-between", flexWrap: "nowrap", gap: 12 }}>
+                      <span className={`strong ellipsis ${b.code ? "" : "muted"}`}>{b.name || b.code || t("overview.noBranch")}</span>
+                      <b className="num nowrap">{money(b.revenue, lang)}</b>
+                    </div>
+                    <div className="row" style={{ flexWrap: "nowrap", gap: 10, marginTop: 6 }}>
+                      <div className="bar thin grow"><div style={{ width: `${branchMax ? (b.revenue / branchMax) * 100 : 0}%`, background: GOLD }} /></div>
+                      <span className="muted small num nowrap">{num(b.orders, lang)} {t("overview.ordersUnit")}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            noData("map")
+          )}
+          {pay && pay.attempts > 0 && (
+            <>
+              <div className="divider" />
+              <h3>{t("overview.cardPayments")}</h3>
+              <div className="row" style={{ justifyContent: "space-between", flexWrap: "nowrap", gap: 12 }}>
+                <span className="muted small">{t("overview.paidOf", { paid: num(pay.paid, lang), all: num(pay.attempts, lang) })}</span>
+                <b className="num nowrap" style={{ color: pay.failRate > 0.3 ? "var(--error)" : undefined }}>
+                  {t("overview.failRate")}: {Math.round(pay.failRate * 100)}%
+                </b>
+              </div>
+              <div className="bar thin" style={{ marginTop: 8 }}><div style={{ width: `${(1 - pay.failRate) * 100}%`, background: SUCCESS }} /></div>
+              <div className="muted small" style={{ marginTop: 8 }}>{t("overview.failHint")}</div>
+            </>
+          )}
+        </div>
+      </div>
+
       <div className="grid two-even">
         <div className="card card-pad">
           <h3>{t("overview.topItems")}</h3>
@@ -247,7 +346,7 @@ export default function OverviewPage() {
               ))}
             </div>
           ) : (
-            <Empty icon="star" text={loading ? "…" : t("overview.noData")} />
+            noData("star")
           )}
         </div>
 

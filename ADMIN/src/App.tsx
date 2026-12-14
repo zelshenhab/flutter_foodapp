@@ -49,6 +49,18 @@ function Shell() {
   const [page, go] = useHashPage();
   const [navOpen, setNavOpen] = useState(false);
   const [activeOrders, setActiveOrders] = useState(0);
+  const [waitingTickets, setWaitingTickets] = useState(0);
+
+  // Support messages waiting for an answer (refreshed every 30s).
+  useEffect(() => {
+    let stop = false;
+    const tick = () =>
+      document.visibilityState === "visible" &&
+      api.get<{ waiting: number }>("/admin/support/count").then((r) => !stop && setWaitingTickets(r.waiting ?? 0)).catch(() => {});
+    tick();
+    const id = setInterval(tick, 30000);
+    return () => { stop = true; clearInterval(id); };
+  }, [page]);
 
   // Badge with orders the kitchen still has to handle (refreshed every 20s).
   useEffect(() => {
@@ -81,6 +93,7 @@ function Shell() {
             <Icon name={p.icon} />
             {t(`nav.${p.id}`)}
             {p.id === "orders" && activeOrders > 0 && <span className="nav-badge" key={activeOrders}>{activeOrders}</span>}
+            {p.id === "support" && waitingTickets > 0 && <span className="nav-badge" key={`s${waitingTickets}`} title={t("support.waiting")}>{waitingTickets}</span>}
           </button>
         ))}
         <div className="sidebar-foot">

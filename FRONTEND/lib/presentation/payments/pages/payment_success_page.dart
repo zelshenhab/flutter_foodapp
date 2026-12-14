@@ -470,7 +470,8 @@ class _CheckPainter extends CustomPainter {
       old.circle != circle || old.check != check;
 }
 
-/// "Ready in about 20 min" — only when the admin set a preparation time.
+/// "Ready in about 20 min", or "Ready now — come and pick it up" when the
+/// admin set no preparation time (the desserts are ready-made).
 class _AfterPayInfo extends StatelessWidget {
   const _AfterPayInfo();
 
@@ -479,17 +480,24 @@ class _AfterPayInfo extends StatelessWidget {
     final minutes = context.select<AppConfigCubit, int>(
       (c) => c.state.prepMinutes,
     );
-    if (minutes <= 0) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.schedule_rounded, size: 20, color: AppColors.accent),
+          Icon(
+            minutes <= 0
+                ? Icons.check_circle_outline_rounded
+                : Icons.schedule_rounded,
+            size: 20,
+            color: AppColors.accent,
+          ),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              context.l10n.readyInMinutes(minutes),
+              minutes <= 0
+                  ? context.l10n.readyNow
+                  : context.l10n.readyInMinutes(minutes),
               textAlign: TextAlign.center,
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
             ),

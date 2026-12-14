@@ -3,6 +3,10 @@ import { api, availability, Availability, Branch, soldOutUntilFor } from "../api
 import { useT } from "../i18n";
 import { Chip, Empty, ErrorBox, Field, Icon, Modal, Seg, Spinner, Toggle, useAsync, useConfirm, useToast } from "../ui";
 
+/** Yandex Maps search for the branch address (same link the app opens). */
+export const mapUrl = (b: Partial<Branch>) =>
+  `https://yandex.ru/maps/?text=${encodeURIComponent([b.city, b.street].filter(Boolean).join(", "))}`;
+
 export default function Branches() {
   const t = useT();
   const toast = useToast();
@@ -67,7 +71,16 @@ export default function Branches() {
                     <div className="muted small">{[b.street, b.city].filter(Boolean).join(", ")}</div>
                   </div>
                 </div>
-                {(b.phone || b.hours) && <div className="small muted">{[b.phone, b.hours].filter(Boolean).join(" · ")}</div>}
+                {/* Today's hours, phone and map — what the customer sees in the app. */}
+                <div className="branch-info">
+                  <span><Icon name="clock" size={14} />{b.openTime && b.closeTime && b.openTime !== b.closeTime ? t("branches.todayHours", { o: b.openTime, c: b.closeTime }) : t("branches.noHours")}</span>
+                  {b.phone ? (
+                    <a href={`tel:${b.phone.replace(/[^\d+]/g, "")}`}><Icon name="phone" size={14} />{b.phone}</a>
+                  ) : (
+                    <button className="linkish" onClick={() => setEdit(b)}><Icon name="phone" size={14} />{t("branches.addPhone")}</button>
+                  )}
+                  <a href={mapUrl(b)} target="_blank" rel="noreferrer"><Icon name="map" size={14} />{t("branches.onMap")}</a>
+                </div>
                 <div className="row" style={{ gap: 6 }}>
                   {b.openNow === false ? (
                     <Chip color="var(--warning)"><Icon name="clock" size={12} />{b.opensAt ? t("branches.closedOpens", { t: b.opensAt }) : t("branches.closed")}</Chip>
@@ -144,7 +157,13 @@ function BranchModal({ branch, onClose, onSaved }: { branch: Partial<Branch>; on
         <Field label={t("name")} full><input className="input" autoFocus value={f.name ?? ""} onChange={(e) => set("name", e.target.value)} placeholder="ТЦ …" /></Field>
         <Field label={t("branches.street")}><input className="input" value={f.street ?? ""} onChange={(e) => set("street", e.target.value)} /></Field>
         <Field label={t("branches.city")}><input className="input" value={f.city ?? ""} onChange={(e) => set("city", e.target.value)} /></Field>
-        <Field label={t("phone")} hint={t("optional")}><input className="input" value={f.phone ?? ""} onChange={(e) => set("phone", e.target.value)} /></Field>
+        <Field label={t("phone")} hint={t("branches.phoneHint")}><input className="input" type="tel" value={f.phone ?? ""} placeholder="+7 (900) 000-00-00" onChange={(e) => set("phone", e.target.value)} /></Field>
+        <div className="field">
+          <span>{t("branches.map")}</span>
+          {f.street?.trim() ? (
+            <a className="btn" href={mapUrl(f)} target="_blank" rel="noreferrer"><Icon name="map" size={15} />{t("branches.checkMap")}</a>
+          ) : <span className="hint">{t("branches.mapHint")}</span>}
+        </div>
         <Field label={t("branches.openTime")} hint={t("branches.timeHint")}><input className="input" type="time" value={f.openTime ?? ""} onChange={(e) => set("openTime", e.target.value || null)} /></Field>
         <Field label={t("branches.closeTime")}><input className="input" type="time" value={f.closeTime ?? ""} onChange={(e) => set("closeTime", e.target.value || null)} /></Field>
         <Field label={t("branches.order")} hint={t("branches.orderHint")}><input className="input" type="number" value={f.position ?? 0} onChange={(e) => set("position", Number(e.target.value))} /></Field>

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_foodapp/core/app_config/app_config_cubit.dart';
 import 'package:flutter_foodapp/core/auth/auth_session.dart';
 import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
@@ -24,6 +25,7 @@ class CheckoutBar extends StatelessWidget {
     final l10n = context.l10n;
     final branch = context.watch<BranchCubit>().state;
     final closed = !branch.openNow;
+    final minOrder = _minOrder(context);
     final label = closed
         ? l10n.closedCheckout(branch.opensAt)
         : pickup
@@ -50,8 +52,17 @@ class CheckoutBar extends StatelessWidget {
             isEmpty: state.items.isEmpty,
             isLoading: state.loading,
             total: state.grandTotal,
+            subtotal: state.subtotal,
           ),
           builder: (context, vm) {
+            // Below the dashboard's minimum order: say how much is missing.
+            final short = !vm.isEmpty && !closed && vm.subtotal < minOrder;
+            if (short) {
+              return _MinOrderNotice(
+                minOrder: minOrder,
+                missing: minOrder - vm.subtotal,
+              );
+            }
             return PressableScale(
               enabled: !(vm.isEmpty || vm.isLoading || closed),
               pressedScale: 0.97,
@@ -119,15 +130,86 @@ class CheckoutBar extends StatelessWidget {
   }
 }
 
+/// Minimum order from the dashboard (0 when unknown or not set).
+int _minOrder(BuildContext context) {
+  try {
+    return context.select<AppConfigCubit, int>((c) => c.state.minOrder);
+  } on ProviderNotFoundException {
+    return 0;
+  }
+}
+
+/// Disabled checkout button: "Minimum order 500 ₽" + "Add 120 ₽ more".
+class _MinOrderNotice extends StatelessWidget {
+  final int minOrder;
+  final double missing;
+
+  const _MinOrderNotice({required this.minOrder, required this.missing});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Container(
+      key: const ValueKey('min-order'),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.info_outline_rounded,
+            size: 18,
+            color: AppColors.accent,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.minOrderCheckout(money(minOrder)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                    height: 1.15,
+                  ),
+                ),
+                Text(
+                  l10n.minOrderAddMore(money(missing.ceil())),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                    height: 1.15,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CheckoutViewModel {
   final bool isEmpty;
   final bool isLoading;
   final double total;
+  final double subtotal;
 
   const _CheckoutViewModel({
     required this.isEmpty,
     required this.isLoading,
     required this.total,
+    required this.subtotal,
   });
 
   @override
@@ -136,8 +218,9 @@ class _CheckoutViewModel {
       other is _CheckoutViewModel &&
           isEmpty == other.isEmpty &&
           isLoading == other.isLoading &&
-          total == other.total;
+          total == other.total &&
+          subtotal == other.subtotal;
 
   @override
-  int get hashCode => Object.hash(isEmpty, isLoading, total);
+  int get hashCode => Object.hash(isEmpty, isLoading, total, subtotal);
 }

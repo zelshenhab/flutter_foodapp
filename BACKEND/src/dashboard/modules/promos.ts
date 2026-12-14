@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { supabase } from "../../core/config/supabase";
 import { HttpError } from "../../core/middlewares/errorHandler";
-import { bool, compact, idParam, numField, run, str } from "../util";
+import { bool, compact, idParam, isMissingTable, numField, run, str } from "../util";
 
 export const promosRouter = Router();
 
@@ -23,6 +23,7 @@ function fields(body: any, creating: boolean) {
     validFrom: str(body?.validFrom, "Valid from"),
     validTo: str(body?.validTo, "Valid to"),
     minSubtotal: numField(body?.minSubtotal, "Minimum order", { min: 0 }),
+    usageLimit: numField(body?.usageLimit, "Usage limit", { min: 0, int: true, max: 1_000_000 }),
     active: bool(body?.active, "Active"),
   });
   if (out.validFrom && out.validTo && new Date(out.validFrom) > new Date(out.validTo)) {
@@ -31,25 +32,66 @@ function fields(body: any, creating: boolean) {
   return out;
 }
 
+/** "First order only" is a newer column (migration 005): saved on its own. */
+async function saveFirstOrder(id: number, v: unknown) {
+  const flag = bool(v, "First order only");
+  if (flag === undefined) return;
+  const { error } = await supabase.from("Promo").update({ firstOrderOnly: flag }).eq("id", id);
+  if (error) {
+    if (isMissingTable(error)) {
+      throw new HttpError(503, "Run BACKEND/supabase/migrations/005_dashboard_v2.sql in Supabase → SQL editor to use \"first order only\".");
+    }
+    throw error;
+  }
+}
+
 promosRouter.get("/", async (_req, res) => {
+  // Codes past their end date switch themselves off.
+  const now = new Date().toISOString();
+  await supabase.from("Promo").update({ active: false }).eq("active", true).lt("validTo", now);
+
   const promos = await run<any[]>(supabase.from("Promo").select("*").order("id", { ascending: false }));
-  const usage = await supabase.from("PromoUsage").select("promoId");
-  const counts = new Map<number, number>();
-  for (const u of usage.data ?? []) counts.set(u.promoId, (counts.get(u.promoId) ?? 0) + 1);
-  res.json({ data: promos.map((p) => ({ ...p, usedCount: counts.get(p.id) ?? 0 })) });
+  const usage = await supabase.from("PromoUsage").select("promoId, orderId, discountAmount");
+  const rows = usage.data ?? [];
+
+  // Revenue brought by each code = totals of the orders it was used on.
+  const orderIds = [...new Set(rows.map((u: any) => u.orderId).filter(Boolean))];
+  const totals = new Map<number, number>();
+  for (let i = 0; i < orderIds.length; i += 300) {
+    const { data } = await supabase.from("Order").select("id, total, status").in("id", orderIds.slice(i, i + 300));
+    for (const o of data ?? []) if (o.status !== "cancelled") totals.set(o.id, Number(o.total || 0));
+  }
+
+  const stats = new Map<number, { used: number; revenue: number; discount: number }>();
+  for (const u of rows as any[]) {
+    const e = stats.get(u.promoId) ?? { used: 0, revenue: 0, discount: 0 };
+    e.used++;
+    e.revenue += totals.get(u.orderId) ?? 0;
+    e.discount += Number(u.discountAmount || 0);
+    stats.set(u.promoId, e);
+  }
+  res.json({
+    data: promos.map((p) => {
+      const st = stats.get(p.id) ?? { used: 0, revenue: 0, discount: 0 };
+      return { ...p, usedCount: st.used, revenue: st.revenue, discountTotal: st.discount };
+    }),
+  });
 });
 
 promosRouter.post("/", async (req, res) => {
   const data = await run(supabase.from("Promo").insert({ active: true, ...fields(req.body, true) }).select().single(), "promo code");
+  await saveFirstOrder(data.id, req.body?.firstOrderOnly);
   res.status(201).json({ data });
 });
 
 promosRouter.patch("/:id", async (req, res) => {
-  const data = await run(
-    supabase.from("Promo").update(fields(req.body, false)).eq("id", idParam(req)).select().single(),
-    "promo code"
-  );
-  res.json({ data });
+  const id = idParam(req);
+  const f = fields(req.body, false);
+  const data = Object.keys(f).length
+    ? await run(supabase.from("Promo").update(f).eq("id", id).select().single(), "promo code")
+    : await run(supabase.from("Promo").select("*").eq("id", id).single(), "promo code");
+  await saveFirstOrder(id, req.body?.firstOrderOnly);
+  res.json({ data: { ...data, ...(req.body?.firstOrderOnly !== undefined ? { firstOrderOnly: req.body.firstOrderOnly } : {}) } });
 });
 
 promosRouter.delete("/:id", async (req, res) => {

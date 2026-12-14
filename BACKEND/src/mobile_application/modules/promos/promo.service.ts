@@ -70,17 +70,31 @@ export async function validatePromo(code: string, subtotal: number, userId?: num
     }
   }
 
-  // Check if user already used this promo
   if (userId) {
-    const { data: existingUsage } = await supabase
+    // Once per customer. (limit(1): with several rows maybeSingle() errors
+    // and the check used to let the code through.)
+    const { data: used } = await supabase
       .from("PromoUsage")
-      .select("*")
+      .select("id")
       .eq("promoId", promo.id)
       .eq("userId", userId)
-      .maybeSingle();
+      .limit(1);
 
-    if (existingUsage) {
+    if (used && used.length > 0) {
       throw { status: 400, message: "Вы уже использовали этот промокод" };
+    }
+
+    // "First order only": the customer has no paid (or cash) order yet.
+    if (promo.firstOrderOnly === true) {
+      const { count } = await supabase
+        .from("Order")
+        .select("id", { count: "exact", head: true })
+        .eq("userId", userId)
+        .neq("status", "cancelled")
+        .or("paymentStatus.in.(Paid,paid),paymentMethod.eq.cod");
+      if ((count ?? 0) > 0) {
+        throw { status: 400, message: "Промокод действует только на первый заказ" };
+      }
     }
   }
 
@@ -104,24 +118,47 @@ export async function validatePromo(code: string, subtotal: number, userId?: num
   };
 }
 
-export async function recordPromoUsage(promoId: number, userId: number, orderId: number, discountAmount: number) {
-  const { error } = await supabase
-    .from("PromoUsage")
-    .insert({
-      promoId,
-      userId,
-      orderId,
+/**
+ * Counts a promo code as used by this order (once per order). Called when an
+ * order becomes real: card payment confirmed, or a cash order is placed.
+ * Never throws — a counting problem must not break a paid order.
+ */
+export async function recordOrderPromo(order: {
+  id: number;
+  userId: number;
+  promoCode?: string | null;
+  subtotal?: number | string | null;
+}) {
+  try {
+    const code = String(order.promoCode ?? "").trim().toUpperCase();
+    if (!code) return;
+    const { data: promo } = await supabase.from("Promo").select("id, type, value").eq("code", code).maybeSingle();
+    if (!promo) return;
+
+    const { data: existing } = await supabase
+      .from("PromoUsage")
+      .select("id")
+      .eq("promoId", promo.id)
+      .eq("orderId", order.id)
+      .limit(1);
+    if (existing && existing.length > 0) return;
+
+    const subtotal = Number(order.subtotal ?? 0);
+    const value = Number(promo.value ?? 0);
+    const discountAmount =
+      promo.type === "percent"
+        ? Math.round((value / 100) * subtotal * 100) / 100
+        : Math.min(value, subtotal);
+
+    const { error } = await supabase.from("PromoUsage").insert({
+      promoId: promo.id,
+      userId: order.userId,
+      orderId: order.id,
       discountAmount,
-      usedAt: new Date().toISOString()
+      usedAt: new Date().toISOString(),
     });
-
-  if (error) {
-    console.error("Failed to record promo usage:", error);
+    if (error && error.code !== "23505") console.error("Failed to record promo usage:", error);
+  } catch (err) {
+    console.error("Failed to record promo usage:", err);
   }
-
-  // Increment used count
-  await supabase
-    .from("Promo")
-    .update({ usedCount: supabase.rpc('increment', { row_id: promoId }) })
-    .eq("id", promoId);
 }

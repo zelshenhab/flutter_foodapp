@@ -2,6 +2,26 @@
 import * as cartSvc from "../cart/cart.service";
 import { assertOrderable } from "../menu/menu.service";
 import { assertBranchOpen } from "../../../dashboard/modules/branches";
+import { getAppSettings } from "../../../dashboard/modules/settings";
+import { addStatusHistory } from "../../../dashboard/modules/orders";
+import { recordOrderPromo } from "../promos/promo.service";
+
+/** Adds the branch name/street to the address the app sent (by branch code). */
+async function withBranchName(address: any) {
+  const a = address && typeof address === "object" ? { ...address } : { text: "N/A" };
+  const code = typeof a.branchId === "string" ? a.branchId.trim() : "";
+  if (!code) return a;
+  try {
+    const { data } = await supabase.from("Branch").select("name, street").eq("code", code).maybeSingle();
+    if (data) {
+      a.branchName = data.name;
+      a.branchStreet = data.street;
+    }
+  } catch {
+    /* the code is still there */
+  }
+  return a;
+}
 
 /* ======================================================
    HELPERS
@@ -59,6 +79,19 @@ export async function createOrder(
 
   // The branch may have closed while the customer was choosing.
   await assertBranchOpen(input.address?.branchId);
+
+  // Minimum order set in the dashboard (before discounts).
+  const { minOrder } = await getAppSettings();
+  if (Number(minOrder) > 0 && Number(cart.subtotal) < Number(minOrder)) {
+    throw {
+      status: 400,
+      message: `Минимальная сумма заказа: ${Number(minOrder)} ₽`,
+    };
+  }
+
+  // Keep the branch's name with the order, so the kitchen and the dashboard
+  // always see which shop it is for (even if the branch is renamed later).
+  const address = await withBranchName(input.address);
 
   // Something may have been marked "sold out" after it went into the cart.
   await assertOrderable(cart.items.map((it: any) => Number(it.menuItemId)));
@@ -119,8 +152,7 @@ export async function createOrder(
 
         pointsUsed: Number(cart.appliedPoints ?? 0),
 
-        addressSnapshot:
-          input.address ?? { text: "N/A" },
+        addressSnapshot: address,
 
         promoCode: cart.promoCode ?? null,
         notes: input.notes ?? null,
@@ -219,7 +251,10 @@ export async function createOrder(
    */
   if (input.paymentMethod === "cod") {
     await cartSvc.clearCart(cartRec.id);
+    await recordOrderPromo({ ...order, userId });
   }
+
+  await addStatusHistory(order.id, "pending");
 
   /*
    * Do not award loyalty points here.
@@ -359,5 +394,6 @@ export async function completeOrder(
     };
   }
 
+  await addStatusHistory(orderId, "completed");
   return data;
 }

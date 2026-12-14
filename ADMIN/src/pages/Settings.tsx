@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useT } from "../i18n";
-import { ErrorBox, Field, Icon, Loading, Spinner, Toggle, useAsync, useToast } from "../ui";
+import { ErrorBox, Field, Icon, Loading, Spinner, Toggle, useAsync, useConfirm, useToast } from "../ui";
 
 interface AppSettings {
   maintenanceMode: boolean; maintenanceMessage: string; announcement: string;
@@ -9,7 +9,14 @@ interface AppSettings {
   notifyAdmins: boolean; testMode: boolean;
   /** Minutes shown after payment ("ready in about …"); 0 = hidden. */
   prepMinutes: number;
+  /** Smallest order in ₽ (0 = none), app versions below minAppVersion must update. */
+  minOrder: number; minAppVersion: string;
+  /** Last message sent to all customers (empty = none showing). */
+  broadcastId: number; broadcastTitle: string; broadcastBody: string;
 }
+
+/** The newest version in the stores (FRONTEND/pubspec.yaml). */
+const LATEST_APP_VERSION = "1.2.1";
 interface Loyalty { pointsPerThousand: number; minRedeemPoints: number; maxRedeemPercent: number; welcomeBonus: number }
 
 export default function Settings() {
@@ -21,7 +28,10 @@ export default function Settings() {
       </div>
       <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", alignItems: "start" }}>
         <AppCard />
-        <LoyaltyCard />
+        <div style={{ display: "grid", gap: 16 }}>
+          <BroadcastCard />
+          <LoyaltyCard />
+        </div>
       </div>
     </div>
   );
@@ -46,9 +56,13 @@ function AppCard() {
     if (!f) return;
     setBusy(true);
     try {
-      // Only send the prep time when it changed (older databases may not have it yet).
-      const { prepMinutes, ...rest } = f;
-      const body = data && prepMinutes === data.prepMinutes ? rest : f;
+      // Newer settings are sent only when changed (older databases may not
+      // have those columns yet, and everything else must still save).
+      const body: Record<string, unknown> = { ...f };
+      for (const k of ["prepMinutes", "minOrder", "minAppVersion", "broadcastId", "broadcastTitle", "broadcastBody"] as const) {
+        if (data && f[k] === data[k]) delete body[k];
+      }
+      delete body.broadcastId; delete body.broadcastTitle; delete body.broadcastBody;
       const r = await api.put<{ data: AppSettings }>("/admin/settings/app", body);
       setData(r.data);
       toast.ok(t("savedLive"));
@@ -77,9 +91,24 @@ function AppCard() {
           <div className="form-grid">
             <Field label={t("settings.supportEmail")}><input className="input" type="email" value={f.supportEmail} onChange={(e) => set("supportEmail", e.target.value)} /></Field>
             <Field label={t("settings.supportPhone")}><input className="input" value={f.supportPhone} onChange={(e) => set("supportPhone", e.target.value)} /></Field>
-            <Field label={t("settings.hours")} full><input className="input" value={f.businessHours} onChange={(e) => set("businessHours", e.target.value)} placeholder="10:00–22:00" /></Field>
-            <Field label={t("settings.prep")} hint={t("settings.prepHint")} full>
+            <div className="full note" style={{ margin: 0, background: "var(--surface)" }}>
+              <Icon name="clock" size={14} />
+              <span>{t("settings.hoursMoved")} <button className="linkish" onClick={() => (location.hash = "/branches")}>{t("nav.branches")} →</button></span>
+            </div>
+            <Field label={t("settings.prep")} hint={t("settings.prepHint")}>
               <input className="input num" type="number" min={0} max={240} step={5} value={f.prepMinutes ?? 0} onChange={(e) => set("prepMinutes", Math.max(0, Math.min(240, Math.round(Number(e.target.value) || 0))))} />
+            </Field>
+            <Field label={t("settings.minOrder")} hint={t("settings.minOrderHint")}>
+              <input className="input num" type="number" min={0} step={100} value={f.minOrder ?? 0} onChange={(e) => set("minOrder", Math.max(0, Math.round(Number(e.target.value) || 0)))} />
+            </Field>
+            <Field label={t("settings.minVersion")} hint={t("settings.minVersionHint", { v: LATEST_APP_VERSION })} full>
+              <div className="row" style={{ flexWrap: "nowrap" }}>
+                <input className="input" value={f.minAppVersion ?? ""} placeholder={t("settings.minVersionPh")} onChange={(e) => set("minAppVersion", e.target.value.replace(/[^\d.]/g, ""))} />
+                {f.minAppVersion !== LATEST_APP_VERSION && (
+                  <button className="btn" onClick={() => set("minAppVersion", LATEST_APP_VERSION)}>{t("settings.useLatest", { v: LATEST_APP_VERSION })}</button>
+                )}
+                {f.minAppVersion && <button className="btn ghost" onClick={() => set("minAppVersion", "")}>{t("settings.off")}</button>}
+              </div>
             </Field>
           </div>
           <div className="row" style={{ justifyContent: "flex-end" }}>
@@ -139,6 +168,71 @@ function LoyaltyCard() {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** Message to every customer: shown once in the app, next time they open it. */
+function BroadcastCard() {
+  const t = useT();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const { data, setData } = useAsync(() => api.get<{ data: AppSettings }>("/admin/settings/app").then((r) => r.data), []);
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const showing = !!(data?.broadcastTitle || data?.broadcastBody);
+
+  const send = async () => {
+    if (!(await confirm({ title: t("broadcast.confirm"), text: `${title.trim()}\n\n${body.trim()}`, ok: t("broadcast.send") }))) return;
+    setBusy(true);
+    try {
+      const r = await api.post<{ data: AppSettings }>("/admin/settings/broadcast", { title: title.trim(), body: body.trim() });
+      setData(r.data);
+      setTitle("");
+      setBody("");
+      toast.ok(t("broadcast.sent"));
+    } catch (e) {
+      toast.err(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const stop = async () => {
+    setBusy(true);
+    try {
+      const r = await api.del<{ data: AppSettings }>("/admin/settings/broadcast");
+      setData(r.data);
+      toast.ok(t("broadcast.stopped"));
+    } catch (e) {
+      toast.err(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="card card-pad" style={{ display: "grid", gap: 12 }}>
+      <h3 style={{ margin: 0 }}><Icon name="bell" size={16} /> {t("broadcast.title")}</h3>
+      <div className="small muted">{t("broadcast.hint")}</div>
+      {showing && data && (
+        <div className="card card-pad" style={{ background: "var(--accent-soft)", borderColor: "var(--accent)", display: "grid", gap: 6 }}>
+          <div className="small muted">{t("broadcast.current")}</div>
+          {data.broadcastTitle && <b>{data.broadcastTitle}</b>}
+          {data.broadcastBody && <div style={{ whiteSpace: "pre-wrap" }}>{data.broadcastBody}</div>}
+          <button className="btn sm" style={{ justifySelf: "start" }} disabled={busy} onClick={stop}>{t("broadcast.stop")}</button>
+        </div>
+      )}
+      <Field label={t("broadcast.msgTitle")}>
+        <input className="input" maxLength={80} value={title} placeholder={t("broadcast.titlePh")} onChange={(e) => setTitle(e.target.value)} />
+      </Field>
+      <Field label={t("broadcast.msgBody")} hint={`${body.length}/500`}>
+        <textarea className="textarea" maxLength={500} style={{ minHeight: 80 }} value={body} placeholder={t("broadcast.bodyPh")} onChange={(e) => setBody(e.target.value)} />
+      </Field>
+      <div className="row" style={{ justifyContent: "flex-end" }}>
+        <button className="btn primary" disabled={busy || !title.trim() || !body.trim()} onClick={send}>{busy ? <Spinner /> : <Icon name="send" size={16} />}{t("broadcast.send")}</button>
+      </div>
     </div>
   );
 }

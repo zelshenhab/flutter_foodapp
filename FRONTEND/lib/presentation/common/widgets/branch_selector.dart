@@ -6,6 +6,7 @@ import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:maps_launcher/maps_launcher.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_sheet.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
+import 'package:flutter_foodapp/core/utils/launchers.dart';
 
 Future<void> showBranchPicker(BuildContext context) async {
   final l10n = context.l10n;
@@ -42,7 +43,20 @@ Future<void> showBranchPicker(BuildContext context) async {
             ),
           ),
           body: _BranchInfo(branch: branch),
-          trailing: _MapButton(branch: branch),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (branch.phone != null) ...[
+                _RoundButton(
+                  tooltip: l10n.callBranch,
+                  icon: Icons.call_outlined,
+                  onTap: () => openTel(branch.phone!),
+                ),
+                const SizedBox(width: 8),
+              ],
+              _MapButton(branch: branch),
+            ],
+          ),
         ),
     ],
   );
@@ -118,22 +132,38 @@ class _MapButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return _RoundButton(
+      tooltip: context.l10n.openInMaps,
+      icon: Icons.near_me_outlined,
+      onTap: () => MapsLauncher.launchQuery(branch.mapQuery),
+    );
+  }
+}
+
+class _RoundButton extends StatelessWidget {
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+  const _RoundButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Tooltip(
-      message: context.l10n.openInMaps,
+      message: tooltip,
       child: Material(
         color: AppColors.card,
         shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => MapsLauncher.launchQuery(branch.mapQuery),
-          child: const SizedBox(
+          onTap: onTap,
+          child: SizedBox(
             width: 38,
             height: 38,
-            child: Icon(
-              Icons.near_me_outlined,
-              size: 18,
-              color: AppColors.accent,
-            ),
+            child: Icon(icon, size: 18, color: AppColors.accent),
           ),
         ),
       ),
