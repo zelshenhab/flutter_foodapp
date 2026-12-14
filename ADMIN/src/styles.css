@@ -228,6 +228,12 @@ select.chip option { background: var(--surface); color: var(--text); }
 .modal-foot { display: flex; gap: 10px; justify-content: flex-end; padding: 14px 20px; border-top: 1px solid var(--border); }
 .drawer-overlay { place-items: stretch end; padding: 0; }
 .drawer { width: min(520px, 100vw); height: 100%; background: var(--card); border-inline-start: 1px solid var(--border); display: flex; flex-direction: column; animation: drawerIn .3s var(--ease); }
+/* The body scrolls inside the drawer: a flex child's default min-height is its
+   content height, so without this a long user page grew past the screen and
+   the bottom (orders, points history, block) could not be reached. */
+.drawer { max-height: 100dvh; min-height: 0; overflow: hidden; }
+.drawer .modal-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.modal .modal-body { min-height: 0; overscroll-behavior: contain; }
 [dir="rtl"] .drawer { animation-name: drawerInRtl; }
 
 /* ---------- toast ---------- */
