@@ -66,7 +66,6 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
               .map((t) => LoyaltyEntry.fromJson(Map<String, dynamic>.from(t)))
               .toList();
         }
-        debugPrint('✅ Loyalty points loaded: $loyaltyPoints');
       } catch (e) {
         debugPrint('❌ Failed to load loyalty points: $e');
       }

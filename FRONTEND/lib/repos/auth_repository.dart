@@ -4,11 +4,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class AuthRepository {
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
-  Future<Map<String, dynamic>> me() async {
-    final res = await dio.get('/auth/me');
-    return Map<String, dynamic>.from(res.data);
-  }
-
   Future<Map<String, dynamic>> refresh(String refreshToken) async {
     final res = await dio.post(
       '/auth/refresh', 
@@ -48,13 +43,5 @@ class AuthRepository {
     await _storage.delete(key: 'auth_token');
     await _storage.delete(key: 'refresh_token');
     await _storage.delete(key: 'user_email');
-  }
-  
-  Future<String?> getAccessToken() async {
-    return await _storage.read(key: 'auth_token');
-  }
-  
-  Future<String?> getRefreshToken() async {
-    return await _storage.read(key: 'refresh_token');
   }
 }

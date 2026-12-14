@@ -45,8 +45,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         name: (m['title'] ?? m['name'] ?? LocaleCubit.l10n.productFallback)
             .toString(),
         price: ((m['unitPrice'] ?? m['price'] ?? 0) as num).toDouble(),
-        image:
-            (m['image'] as String?) ?? 'assets/images/Chicken-Shawarma-8.jpg',
+        // No photo → "" (AppImage shows the placeholder).
+        image: (m['image'] as String?) ?? '',
         categoryId: (m['categoryId']?.toString()) ?? '',
         description: (m['description'] as String?),
       );
@@ -58,7 +58,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   }
 
   Future<void> _load(CartEvent e, Emitter<CartState> emit) async {
-    debugPrint("LOAD CART EVENT");
     // Guests have no server cart — don't call the API (it would 401 and show
     // a "failed to load cart" toast on every app start).
     if (!await AuthSession.isLoggedIn()) {

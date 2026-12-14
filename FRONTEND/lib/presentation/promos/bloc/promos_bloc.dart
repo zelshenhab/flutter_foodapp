@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 // lib/presentation/promos/bloc/promos_bloc.dart
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
-import 'package:flutter_foodapp/presentation/promos/data/mock_promos_repo.dart';
+import 'package:flutter_foodapp/presentation/promos/data/real_promos_repo.dart';
 import 'promos_event.dart';
 import 'promos_state.dart';
 

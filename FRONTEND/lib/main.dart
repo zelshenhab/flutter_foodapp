@@ -11,7 +11,7 @@ import 'core/theme/app_theme.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_foodapp/core/services/vpn_service.dart';
+import 'package:flutter_foodapp/core/services/server_check.dart';
 import 'core/l10n/app_localizations.dart';
 import 'core/l10n/locale_cubit.dart';
 import 'core/l10n/tt_material_fallback.dart';
@@ -41,6 +41,9 @@ final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // debugPrint still prints in release builds, where other apps (Android
+  // logcat) could read it. Silence it in the store build.
+  if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
   // Many Android phones (90/120 Hz screens) keep apps at 60 Hz unless they
   // ask; iOS gets the same through Info.plist (ProMotion).
   unawaited(_preferHighRefreshRate());
@@ -138,19 +141,13 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _initialize() async {
-    // dart:io DNS lookups are not available on web — skip the check there.
+    // dart:io HttpClient is not available on web — skip the check there.
     if (kIsWeb) {
       await _navigateToNextScreen();
       return;
     }
 
-    Map<String, bool> networkStatus;
-    try {
-      networkStatus = await VpnService.checkNetworkStatus();
-    } catch (e) {
-      debugPrint('Network check failed: $e');
-      networkStatus = const {'canReachSupabase': false, 'isVpn': false};
-    }
+    final reachable = await ServerCheck.canReachApi();
 
     if (!mounted) return;
 
@@ -158,7 +155,7 @@ class _SplashScreenState extends State<SplashScreen> {
     // Note: before, the dialog was only triggered from didChangeDependencies,
     // which does not run after setState — so users got stuck on a blank
     // splash. An active VPN that *can* reach the server is fine: continue.
-    if (networkStatus['canReachSupabase'] != true) {
+    if (!reachable) {
       setState(() => _isChecking = false);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _showVpnRequiredDialog();

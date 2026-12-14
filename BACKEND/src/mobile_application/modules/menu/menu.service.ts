@@ -70,7 +70,8 @@ export async function listItems(params: { category?: string; search?: string }) 
     id: row.slug, // Use slug as ID for frontend compatibility
     name: row.title,
     price: Number(row.basePrice),
-    image: row.imageUrl || "assets/images/Chicken-Shawarma-8.jpg",
+    // No photo → "" (the app shows its own placeholder).
+    image: row.imageUrl || "",
     categoryId: row.Category.slug,
     description: row.description,
     serverId: row.id,

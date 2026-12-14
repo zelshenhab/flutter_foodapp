@@ -6,7 +6,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
   app_links
   connectivity_plus
   flutter_secure_storage_windows
-  local_auth_windows
   maps_launcher
   url_launcher_windows
 )

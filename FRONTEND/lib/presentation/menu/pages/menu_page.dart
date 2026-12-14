@@ -68,15 +68,6 @@ class MenuPage extends StatelessWidget {
             },
             builder: (context, state) {
               final iconMap = <String, String>{
-                /* 'shawarma': 'assets/images/Chicken-Shawarma-8.jpg',
-                'box': 'assets/images/Chicken-Shawarma-8.jpg',
-                'roll': 'assets/images/Chicken-Shawarma-8.jpg',
-                'eurobox': 'assets/images/Chicken-Shawarma-8.jpg',
-                'pizza': 'assets/images/Chicken-Shawarma-8.jpg',
-                'salads': 'assets/images/Chicken-Shawarma-8.jpg',
-                'main': 'assets/images/Chicken-Shawarma-8.jpg',
-                'breakfast': 'assets/images/Chicken-Shawarma-8.jpg',
-                'sauces': 'assets/images/Chicken-Shawarma-8.jpg',*/
                 'bakhlava-box': 'assets/images/baklava-walnut-assorted.jpg',
                 'bakhlava-vec': 'assets/images/baklava-walnut-assorted.jpg',
                 'cookies': 'assets/images/arabic-cookies.jpg',

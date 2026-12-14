@@ -138,22 +138,6 @@ class AppLocalizations {
     'es': '¡Bienvenido de nuevo!',
   });
 
-  String get alreadyHaveAccount => _t({
-    'ru': 'Уже есть аккаунт? Войти по email',
-    'en': 'Already have an account? Sign in with email',
-    'ar': 'عندك حساب؟ سجّل دخول بالإيميل',
-    'tt': 'Аккаунтыгыз бармы? Email белән керегез',
-    'es': '¿Ya tienes una cuenta? Inicia sesión con tu email',
-  });
-
-  String get createNewAccount => _t({
-    'ru': 'Новый пользователь? Создать аккаунт',
-    'en': 'New here? Create an account',
-    'ar': 'مستخدم جديد؟ أنشئ حساباً',
-    'tt': 'Яңа кулланучы? Аккаунт булдыру',
-    'es': '¿Eres nuevo? Crea una cuenta',
-  });
-
   String get signInWithEmailHint => _t({
     'ru': 'Введите email — мы отправим код для входа',
     'en': 'Enter your email — we will send a sign-in code',
@@ -380,14 +364,6 @@ class AppLocalizations {
     'es': 'No se encontró nada',
   });
 
-  String get menuLoadError => _t({
-    'ru': 'Ошибка при загрузке меню',
-    'en': 'Failed to load menu',
-    'ar': 'فشل تحميل القائمة',
-    'tt': 'Менюны йөкләгәндә хата',
-    'es': 'No se pudo cargar el menú',
-  });
-
   String itemUnavailable(String id) => _t({
     'ru': 'Товар недоступен для заказа (id: $id)',
     'en': 'Item unavailable for order (id: $id)',
@@ -404,20 +380,14 @@ class AppLocalizations {
     'es': '30% de descuento',
   });
 
+  /// Matches the FIRST30 code in the dashboard (30%, order from 3000 ₽,
+  /// once per customer).
   String get promoFirstOrder => _t({
-    'ru': 'На первый заказ от 3000₽',
-    'en': 'On first order from 3000₽',
-    'ar': 'على أول طلب من 3000₽',
-    'tt': 'Беренче заказга 3000₽ дан',
-    'es': 'En el primer pedido desde 3000₽',
-  });
-
-  String get orderNow => _t({
-    'ru': 'Заказать',
-    'en': 'Order',
-    'ar': 'اطلب',
-    'tt': 'Заказ бирергә',
-    'es': 'Pedir',
+    'ru': 'Промокод FIRST30 · на заказ от 3000 ₽',
+    'en': 'Code FIRST30 · on orders from 3000 ₽',
+    'ar': 'الكود FIRST30 · على الطلبات من 3000 ₽',
+    'tt': 'FIRST30 промокоды · 3000 ₽ дан заказга',
+    'es': 'Código FIRST30 · en pedidos desde 3000 ₽',
   });
 
   String get locationKazan => _t({
@@ -459,14 +429,6 @@ class AppLocalizations {
     'ar': 'السلة',
     'tt': 'Кәрзин',
     'es': 'Carrito',
-  });
-
-  String get cartEmpty => _t({
-    'ru': 'Корзина пуста',
-    'en': 'Cart is empty',
-    'ar': 'السلة فارغة',
-    'tt': 'Кәрзин буш',
-    'es': 'El carrito está vacío',
   });
 
   String get pickup => _t({
@@ -582,30 +544,6 @@ class AppLocalizations {
     'es': 'Perfil',
   });
 
-  String get myData => _t({
-    'ru': 'Мои данные',
-    'en': 'My details',
-    'ar': 'بياناتي',
-    'tt': 'Минем мәгълүматлар',
-    'es': 'Mis datos',
-  });
-
-  String nameLabel(String name) => _t({
-    'ru': 'Имя: $name',
-    'en': 'Name: $name',
-    'ar': 'الاسم: $name',
-    'tt': 'Исем: $name',
-    'es': 'Nombre: $name',
-  });
-
-  String emailLabel(String email) => _t({
-    'ru': 'Элек.почта: $email',
-    'en': 'Email: $email',
-    'ar': 'البريد: $email',
-    'tt': 'Эл.почта: $email',
-    'es': 'Email: $email',
-  });
-
   String get edit => _t({
     'ru': 'Редактировать',
     'en': 'Edit',
@@ -621,17 +559,6 @@ class AppLocalizations {
     'tt': 'Минем заказлар',
     'es': 'Mis pedidos',
   });
-
-  String get viewOrders => _t({
-    'ru': 'Посмотреть заказы',
-    'en': 'View orders',
-    'ar': 'عرض الطلبات',
-    'tt': 'Заказларны карау',
-    'es': 'Ver pedidos',
-  });
-
-  /// Kept for compatibility; same as restaurant address title.
-  String get deliveryAddress => restaurantAddress;
 
   String get settings => _t({
     'ru': 'Настройки',
@@ -697,52 +624,12 @@ class AppLocalizations {
     'es': 'Introduce tu nombre',
   });
 
-  String get fillNameEmail => _t({
-    'ru': 'Заполните имя и email',
-    'en': 'Fill in name and email',
-    'ar': 'أدخل الاسم والبريد',
-    'tt': 'Исем һәм email тутырыгыз',
-    'es': 'Rellena el nombre y el email',
-  });
-
-  String get camera => _t({
-    'ru': 'Камера',
-    'en': 'Camera',
-    'ar': 'الكاميرا',
-    'tt': 'Камера',
-    'es': 'Cámara',
-  });
-
-  String get gallery => _t({
-    'ru': 'Галерея',
-    'en': 'Gallery',
-    'ar': 'المعرض',
-    'tt': 'Галерея',
-    'es': 'Galería',
-  });
-
-  String get imagePickFailed => _t({
-    'ru': 'Не удалось выбрать изображение',
-    'en': 'Could not select image',
-    'ar': 'تعذر اختيار الصورة',
-    'tt': 'Рәсемне сайлап булмады',
-    'es': 'No se pudo seleccionar la imagen',
-  });
-
   String get yourBonuses => _t({
     'ru': 'Ваши бонусы',
     'en': 'Your bonuses',
     'ar': 'بونصاتك',
     'tt': 'Сезнең бонуслар',
     'es': 'Tus bonos',
-  });
-
-  String get viewPromos => _t({
-    'ru': 'Посмотреть акции',
-    'en': 'View promos',
-    'ar': 'عرض العروض',
-    'tt': 'Акцияләрне карау',
-    'es': 'Ver promociones',
   });
 
   // —— Orders ——
@@ -876,38 +763,6 @@ class AppLocalizations {
     'ar': 'مكان الاستلام',
     'tt': 'Алып китү адресы',
     'es': 'Lugar de recogida',
-  });
-
-  String promoCodeLabel(String code) => _t({
-    'ru': 'Промокод: $code',
-    'en': 'Promo: $code',
-    'ar': 'رمز الخصم: $code',
-    'tt': 'Промокод: $code',
-    'es': 'Promo: $code',
-  });
-
-  String sumLabel(String value) => _t({
-    'ru': 'Сумма: $value',
-    'en': 'Subtotal: $value',
-    'ar': 'المجموع: $value',
-    'tt': 'Сумма: $value',
-    'es': 'Subtotal: $value',
-  });
-
-  String discountLabel(String value) => _t({
-    'ru': 'Скидка: -$value',
-    'en': 'Discount: -$value',
-    'ar': 'الخصم: -$value',
-    'tt': 'Ташлама: -$value',
-    'es': 'Descuento: -$value',
-  });
-
-  String serviceLabel(String value) => _t({
-    'ru': 'Сервис: $value',
-    'en': 'Service: $value',
-    'ar': 'الخدمة: $value',
-    'tt': 'Сервис: $value',
-    'es': 'Servicio: $value',
   });
 
   String statusText(String status) {
@@ -1058,14 +913,6 @@ class AppLocalizations {
     'es': 'Pago realizado',
   });
 
-  String paymentSuccessDetails(Object orderId, String amount) => _t({
-    'ru': 'Заказ №$orderId оформлен.\nСумма: $amount',
-    'en': 'Order #$orderId placed.\nAmount: $amount',
-    'ar': 'تم إنشاء الطلب رقم $orderId.\nالمبلغ: $amount',
-    'tt': 'Заказ №$orderId рәсмиләштерелде.\nСумма: $amount',
-    'es': 'Pedido #$orderId realizado.\nImporte: $amount',
-  });
-
   String get done => _t({
     'ru': 'Готово',
     'en': 'Done',
@@ -1096,14 +943,6 @@ class AppLocalizations {
     'ar': 'حاول مرة أخرى',
     'tt': 'Тагын бер кат сынап карагыз',
     'es': 'Inténtalo de nuevo',
-  });
-
-  String get goBack => _t({
-    'ru': 'Вернуться',
-    'en': 'Go back',
-    'ar': 'رجوع',
-    'tt': 'Кире кайту',
-    'es': 'Volver',
   });
 
   String get paymentRejected => _t({
@@ -1349,14 +1188,6 @@ class AppLocalizations {
     'es': 'Este chat está cerrado. Escribe para reabrirlo.',
   });
 
-  String get chatTopic => _t({
-    'ru': 'Тема',
-    'en': 'Topic',
-    'ar': 'الموضوع',
-    'tt': 'Тема',
-    'es': 'Tema',
-  });
-
   String get supportHeroTitle => _t({
     'ru': 'Чем можем помочь?',
     'en': 'How can we help?',
@@ -1471,14 +1302,6 @@ class AppLocalizations {
           'es': 'Esta sucursal está cerrada ahora. Abrimos a las $time.',
         });
 
-  String get closedShort => _t({
-    'ru': 'закрыто',
-    'en': 'closed',
-    'ar': 'مقفول',
-    'tt': 'ябык',
-    'es': 'cerrado',
-  });
-
   String get retryPayment => _t({
     'ru': 'Попробовать снова',
     'en': 'Try again',
@@ -1500,14 +1323,6 @@ class AppLocalizations {
         'без тикшереп акчаны кайтарырбыз.',
     'es':
         'Si se te cobró pero no apareció el pedido, escríbenos: lo revisaremos y te devolveremos el dinero.',
-  });
-
-  String get paymentHistory => _t({
-    'ru': 'История оплат',
-    'en': 'Payment history',
-    'ar': 'سجل المدفوعات',
-    'tt': 'Түләү тарихы',
-    'es': 'Historial de pagos',
   });
 
   // —— Promos ——
@@ -1607,23 +1422,7 @@ class AppLocalizations {
     'es': 'Código $code copiado',
   });
 
-  String validUntil(String date) => _t({
-    'ru': ' · до $date',
-    'en': ' · until $date',
-    'ar': ' · حتى $date',
-    'tt': ' · $date га кадәр',
-    'es': ' · hasta el $date',
-  });
-
   // —— Support ——
-  String get contactUs => _t({
-    'ru': 'Связаться с нами',
-    'en': 'Contact us',
-    'ar': 'تواصل معنا',
-    'tt': 'Безнең белән элемтә',
-    'es': 'Contáctanos',
-  });
-
   String get callUs => _t({
     'ru': 'Позвонить',
     'en': 'Call',
@@ -2186,15 +1985,6 @@ class AppLocalizations {
     'es': 'Tus pedidos y puntos se quedan guardados',
   });
 
-  String get logoutConfirm => _t({
-    'ru': 'Выйти из аккаунта? Чтобы войти снова, понадобится код из письма.',
-    'en': "Sign out? You'll need a code from your email to sign in again.",
-    'ar': 'تسجيل الخروج؟ هتحتاج كود من الإيميل عشان تدخل تاني.',
-    'tt': 'Аккаунттан чыгаргамы? Кабат керү өчен хаттагы код кирәк булачак.',
-    'es':
-        '¿Cerrar sesión? Necesitarás un código de tu email para volver a entrar.',
-  });
-
   String get promosShort => _t({
     'ru': 'Акции',
     'en': 'Promos',
@@ -2233,14 +2023,6 @@ class AppLocalizations {
     'ar': 'يرجى تفعيل VPN وإعادة تشغيل التطبيق',
     'tt': 'Зинһар, VPN кабызыгыз һәм кушымтаны яңадан эшләтегез',
     'es': 'Activa la VPN y reinicia la app',
-  });
-
-  String get foodDelivery => _t({
-    'ru': 'Доставка еды',
-    'en': 'Food delivery',
-    'ar': 'توصيل الطعام',
-    'tt': 'Ашамлык китерү',
-    'es': 'Comida a domicilio',
   });
 
   String get checkingConnection => _t({
@@ -2390,17 +2172,6 @@ class AppLocalizations {
   });
 
   // —— Auth extras ——
-  String get errorTitle => _t({
-    'ru': 'Ошибка',
-    'en': 'Error',
-    'ar': 'خطأ',
-    'tt': 'Хата',
-    'es': 'Error',
-  });
-
-  String get ok =>
-      _t({'ru': 'Ок', 'en': 'OK', 'ar': 'حسناً', 'tt': 'Ок', 'es': 'OK'});
-
   String get continueAsGuest => _t({
     'ru': 'Продолжить как гость',
     'en': 'Continue as guest',
@@ -2625,14 +2396,6 @@ class AppLocalizations {
     'es': 'Aplicado',
   });
 
-  String get availableToRedeem => _t({
-    'ru': 'Доступно для списания',
-    'en': 'Available to redeem',
-    'ar': 'متاح للاسترداد',
-    'tt': 'Списать өчен мөмкин',
-    'es': 'Disponible para canjear',
-  });
-
   String get maxToRedeem => _t({
     'ru': 'Максимум к списанию',
     'en': 'Maximum to redeem',
@@ -2665,14 +2428,6 @@ class AppLocalizations {
     'es': 'Puntos canjeados: $n',
   });
 
-  String discountAmount(Object s) => _t({
-    'ru': 'Скидка: $s ₽',
-    'en': 'Discount: $s ₽',
-    'ar': 'الخصم: $s ₽',
-    'tt': 'Ташлама: $s ₽',
-    'es': 'Descuento: $s ₽',
-  });
-
   String get usePointsTitle => _t({
     'ru': 'Использовать баллы',
     'en': 'Redeem points',
@@ -2689,36 +2444,12 @@ class AppLocalizations {
     'es': 'Puntos disponibles',
   });
 
-  String get onePointEquals => _t({
-    'ru': '1 балл =',
-    'en': '1 point =',
-    'ar': 'نقطة واحدة =',
-    'tt': '1 балл =',
-    'es': '1 punto =',
-  });
-
-  String get chooseRedeemAmount => _t({
-    'ru': 'Выберите сумму списания:',
-    'en': 'Choose amount to redeem:',
-    'ar': 'اختر مبلغ الاسترداد:',
-    'tt': 'Списать суммасын сайлагыз:',
-    'es': 'Elige cuánto canjear:',
-  });
-
   String maxRedeemHint(Object max) => _t({
     'ru': 'Максимум списания: $max баллов (30% от суммы заказа)',
     'en': 'Max redemption: $max points (30% of order total)',
     'ar': 'الحد الأقصى: $max نقطة (30٪ من قيمة الطلب)',
     'tt': 'Максимум списать: $max балл (заказ суммасының 30%)',
     'es': 'Canje máximo: $max puntos (30% del total del pedido)',
-  });
-
-  String redeemedPointsSnack(Object n) => _t({
-    'ru': 'Списано $n баллов',
-    'en': 'Redeemed $n points',
-    'ar': 'تم استرداد $n نقطة',
-    'tt': '$n балл списан',
-    'es': 'Has canjeado $n puntos',
   });
 
   String allPoints(Object n) => _t({
@@ -2786,14 +2517,6 @@ class AppLocalizations {
     'es': 'Pago online',
   });
 
-  String get paymentOnlineMasked => _t({
-    'ru': 'Онлайн · **** 1234',
-    'en': 'Online · **** 1234',
-    'ar': 'أونلاين · **** 1234',
-    'tt': 'Онлайн · **** 1234',
-    'es': 'Online · **** 1234',
-  });
-
   String get paymentRetryCartError => _t({
     'ru':
         'Ошибка оплаты. Пожалуйста, удалите товары из корзины, добавьте заново и повторите попытку.',
@@ -2838,30 +2561,6 @@ class AppLocalizations {
     'ar': 'تعذر فتح صفحة الدفع',
     'tt': 'Түләү битен ачып булмады',
     'es': 'No se pudo abrir la página de pago',
-  });
-
-  String get paymentSuccessStatus => _t({
-    'ru': 'Успешно',
-    'en': 'Successful',
-    'ar': 'نجاح',
-    'tt': 'Уңышлы',
-    'es': 'Correcto',
-  });
-
-  String get paymentErrorStatus => _t({
-    'ru': 'Ошибка',
-    'en': 'Error',
-    'ar': 'خطأ',
-    'tt': 'Хата',
-    'es': 'Error',
-  });
-
-  String get paymentPendingStatus => _t({
-    'ru': 'Ожидает',
-    'en': 'Pending',
-    'ar': 'قيد الانتظار',
-    'tt': 'Көтә',
-    'es': 'Pendiente',
   });
 
   String get profileLoadFailed => _t({
@@ -2950,14 +2649,6 @@ class AppLocalizations {
     'ar': 'أفهم أنه لا يمكن التراجع عن هذا',
     'tt': 'Моны кире кайтарып булмаганын аңлыйм',
     'es': 'Entiendo que no se puede deshacer',
-  });
-
-  String get deleteAccountConfirm => _t({
-    'ru': 'Вы уверены что хотите удалить аккаунт?',
-    'en': 'Are you sure you want to delete your account?',
-    'ar': 'هل أنت متأكد أنك تريد حذف الحساب؟',
-    'tt': 'Аккаунтны бетерергә телисезме?',
-    'es': '¿Seguro que quieres eliminar tu cuenta?',
   });
 
   String get promosLoadError => _t({

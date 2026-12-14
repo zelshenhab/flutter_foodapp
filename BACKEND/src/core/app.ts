@@ -1,8 +1,6 @@
 ﻿import express, { Express } from "express";
 import cors from "cors";
 import morgan from "morgan";
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const listEndpoints = require("express-list-endpoints") as (app: Express) => any[];
 import { router } from "../mobile_application/routes";
 import { adminRouter as adminRouter } from "../dashboard/routes";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";

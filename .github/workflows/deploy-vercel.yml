@@ -62,6 +62,11 @@ jobs:
           if [ -f "${{ matrix.app }}/scripts/copy-assets.mjs" ]; then
             (cd "${{ matrix.app }}" && node scripts/copy-assets.mjs)
           fi
+          # The API is served from dist/ (compiled TypeScript): build it here
+          # so it always matches src/ — dist/ is no longer kept in git.
+          if [ "${{ matrix.app }}" = "BACKEND" ]; then
+            (cd BACKEND && npm ci && npm run build)
+          fi
           rsync -a --exclude node_modules --exclude .vercel --exclude .git \
             --exclude '.env*' "${{ matrix.app }}/" "$DIR/"
           cd "$DIR"

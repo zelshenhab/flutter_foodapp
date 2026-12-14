@@ -13,7 +13,7 @@ if (!supabaseUrl || !supabaseServiceKey) {
   console.error('');
   console.error('Please check your .env file and make sure it contains:');
   console.error('SUPABASE_URL="https://nwaphgvmxtaalyxpgfdt.supabase.co"');
-  console.error('SUPABASE_SERVICE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im53YXBoZ3ZteHRhYWx5eHBnZmR0Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDYxNDM2MywiZXhwIjoyMDc2MTkwMzYzfQ.ReZcP4FIdvDgkdY1TbxlJ_RD_YsBjs9XZzFAHFdQvAo"');
+  console.error('SUPABASE_SERVICE_KEY="<service role key from Supabase → Settings → API>"');
   throw new Error('Missing Supabase environment variables. Please set SUPABASE_URL and SUPABASE_SERVICE_KEY');
 }
 
