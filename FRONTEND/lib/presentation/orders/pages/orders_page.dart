@@ -228,86 +228,17 @@ class _NoOrdersView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.8, end: 1),
-            duration: const Duration(milliseconds: 600),
-            curve: Curves.easeOutBack,
-            builder: (_, v, child) => Transform.scale(scale: v, child: child),
-            child: SizedBox(
-              width: 130,
-              height: 120,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Container(
-                    width: 112,
-                    height: 112,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.accent.withValues(alpha: 0.10),
-                      border: Border.all(
-                        color: AppColors.accent.withValues(alpha: 0.30),
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.receipt_long_rounded,
-                      size: 50,
-                      color: AppColors.accent,
-                    ),
-                  ),
-                  PositionedDirectional(
-                    end: 4,
-                    bottom: 6,
-                    child: Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.accent,
-                        border: Border.all(
-                          color: AppColors.background,
-                          width: 3,
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.shopping_bag_rounded,
-                        size: 20,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 22),
-          Text(
-            l10n.noOrdersYet,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.noOrdersSub,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textMuted, height: 1.45),
-          ),
-          const SizedBox(height: 22),
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.of(context).popUntil((r) => r.isFirst);
-              AppTabs.go(0);
-            },
-            icon: const Icon(Icons.restaurant_menu_rounded),
-            label: Text(l10n.browseMenu),
-          ),
-        ],
-      ),
+    return StatusView(
+      icon: Icons.receipt_long_rounded,
+      badgeIcon: Icons.shopping_bag_rounded,
+      title: l10n.noOrdersYet,
+      message: l10n.noOrdersSub,
+      actionLabel: l10n.browseMenu,
+      actionIcon: Icons.restaurant_menu_rounded,
+      onAction: () {
+        Navigator.of(context).popUntil((r) => r.isFirst);
+        AppTabs.go(0);
+      },
     );
   }
 }

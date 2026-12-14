@@ -21,7 +21,10 @@ import 'package:flutter_foodapp/presentation/auth/pages/login_info_page.dart';
 import 'package:flutter_foodapp/presentation/auth/pages/login_otp_page.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_foodapp/presentation/cart/bloc/cart_bloc.dart';
+import 'package:flutter_foodapp/presentation/cart/pages/cart_page.dart';
 import 'package:flutter_foodapp/presentation/cart/widgets/checkout_bar.dart';
+import 'package:flutter_foodapp/presentation/common/widgets/status_view.dart';
+import 'package:flutter_foodapp/presentation/profile/widgets/last_order_section.dart';
 import 'package:flutter_foodapp/presentation/menu/bloc/menu_bloc.dart';
 import 'package:flutter_foodapp/presentation/menu/bloc/menu_state.dart';
 import 'package:flutter_foodapp/presentation/menu/models/category.dart';
@@ -252,6 +255,20 @@ final screens = <String, Widget Function()>{
   ),
   'orders empty': () =>
       OrdersPage(debugBloc: OrdersBloc()..emit(const OrdersState())),
+  'cart guest': () => const CartPage(),
+  'last order': () => Scaffold(
+    body: BlocProvider(
+      create: (_) => OrdersBloc()..emit(OrdersState(orders: [_order])),
+      child: ListView(children: const [LastOrderSection()]),
+    ),
+  ),
+  'status error': () => Scaffold(
+    body: StatusView.error(
+      message: 'Нет соединения с сервером. Проверьте интернет.',
+      actionLabel: 'Повторить',
+      onAction: () {},
+    ),
+  ),
   'chat': () => TicketChatPage(ticket: _ticket),
   'support': () => const SupportPage(),
   'pay': () => BlocProvider(

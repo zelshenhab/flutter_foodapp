@@ -16,7 +16,10 @@ import 'package:flutter_foodapp/presentation/common/widgets/branch_selector.dart
     show showBranchPicker;
 import 'package:flutter_foodapp/presentation/promos/pages/promotions_page.dart';
 
+import '../../orders/bloc/orders_bloc.dart';
+import '../../orders/bloc/orders_event.dart';
 import '../../orders/pages/orders_page.dart';
+import '../widgets/last_order_section.dart';
 import '../../support/pages/support_page.dart';
 
 import '../bloc/profile_bloc.dart';
@@ -37,128 +40,136 @@ class ProfilePage extends StatelessWidget {
     final l10n = context.l10n;
     final langCode = context.watch<LocaleCubit>().state.languageCode;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.profile)),
-      body: BlocConsumer<ProfileBloc, ProfileState>(
-        listenWhen: (p, c) => p.error != c.error,
-        listener: (context, state) {
-          if (state.error != null) {
-            AppToast.error(context, state.error!);
-          }
-        },
-        builder: (context, state) {
-          if (state.loading) {
-            return const Center(child: CircularProgressIndicator());
-          }
+    // Lazy: created the first time the last-order card is shown (signed in).
+    return BlocProvider(
+      create: (_) => OrdersBloc()..add(OrdersStarted()),
+      child: Scaffold(
+        appBar: AppBar(title: Text(l10n.profile)),
+        body: BlocConsumer<ProfileBloc, ProfileState>(
+          listenWhen: (p, c) => p.error != c.error,
+          listener: (context, state) {
+            if (state.error != null) {
+              AppToast.error(context, state.error!);
+            }
+          },
+          builder: (context, state) {
+            if (state.loading) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          if (state.error != null && state.name.isEmpty) {
-            return RefreshableStatus(
-              onRefresh: () async =>
-                  context.read<ProfileBloc>().add(const ProfileStarted()),
-              child: StatusView.error(
-                message: state.error!,
-                actionLabel: l10n.retry,
-                onAction: () =>
+            if (state.error != null && state.name.isEmpty) {
+              return RefreshableStatus(
+                onRefresh: () async =>
                     context.read<ProfileBloc>().add(const ProfileStarted()),
-              ),
-            );
-          }
-
-          final name = state.name.isNotEmpty ? state.name : '-';
-          final email = state.email ?? '-';
-
-          final headerProfile = UserProfile(
-            name: name,
-            email: email,
-            address: context.watch<BranchCubit>().state.fullAddress,
-            notifications: true,
-            languageCode: langCode,
-            avatarPath: state.avatarUrl,
-          );
-
-          return GoldRefresh(
-            onRefresh: () async {
-              context.read<ProfileBloc>().add(const ProfileStarted());
-            },
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 24),
-              children: [
-                ProfileHeader(
-                  profile: headerProfile,
-                  onEdit: () => _showEditDataSheet(context, name),
+                child: StatusView.error(
+                  message: state.error!,
+                  actionLabel: l10n.retry,
+                  onAction: () =>
+                      context.read<ProfileBloc>().add(const ProfileStarted()),
                 ),
-                const PointsCard(),
-                QuickActions(
-                  actions: [
-                    QuickAction(
-                      Icons.receipt_long_rounded,
-                      l10n.myOrders,
-                      () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const OrdersPage()),
-                      ),
-                    ),
-                    QuickAction(
-                      Icons.local_offer_outlined,
-                      l10n.promosShort,
-                      () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const PromotionsPage(),
+              );
+            }
+
+            final name = state.name.isNotEmpty ? state.name : '-';
+            final email = state.email ?? '-';
+
+            final headerProfile = UserProfile(
+              name: name,
+              email: email,
+              address: context.watch<BranchCubit>().state.fullAddress,
+              notifications: true,
+              languageCode: langCode,
+              avatarPath: state.avatarUrl,
+            );
+
+            return GoldRefresh(
+              onRefresh: () async {
+                context.read<ProfileBloc>().add(const ProfileStarted());
+                context.read<OrdersBloc>().add(OrdersRefreshed());
+              },
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(bottom: 24),
+                children: [
+                  ProfileHeader(
+                    profile: headerProfile,
+                    onEdit: () => _showEditDataSheet(context, name),
+                  ),
+                  const PointsCard(),
+                  const LastOrderSection(),
+                  QuickActions(
+                    actions: [
+                      QuickAction(
+                        Icons.receipt_long_rounded,
+                        l10n.myOrders,
+                        () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const OrdersPage()),
                         ),
                       ),
-                    ),
-                    QuickAction(
-                      Icons.support_agent_rounded,
-                      l10n.support,
-                      () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const SupportPage()),
-                      ).then((_) => SupportInbox.refresh()),
-                      badge: SupportInbox.unread,
-                    ),
-                  ],
-                ),
-                SettingsGroup(
-                  rows: [
-                    SettingsRow(
-                      icon: Icons.storefront_outlined,
-                      title: l10n.branchLabel,
-                      value: context.watch<BranchCubit>().state.name,
-                      onTap: () => showBranchPicker(context),
-                    ),
-                    SettingsRow(
-                      icon: Icons.language_rounded,
-                      title: l10n.language,
-                      value: l10n.languageName(langCode),
-                      valueLeading: LanguageFlag(code: langCode, size: 18),
-                      onTap: () => showLanguagePicker(context),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Center(
-                  child: TextButton.icon(
-                    onPressed: () => _confirmLogout(context),
-                    icon: const Icon(Icons.logout_rounded),
-                    label: Text(l10n.logout),
+                      QuickAction(
+                        Icons.local_offer_outlined,
+                        l10n.promosShort,
+                        () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const PromotionsPage(),
+                          ),
+                        ),
+                      ),
+                      QuickAction(
+                        Icons.support_agent_rounded,
+                        l10n.support,
+                        () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const SupportPage(),
+                          ),
+                        ).then((_) => SupportInbox.refresh()),
+                        badge: SupportInbox.unread,
+                      ),
+                    ],
                   ),
-                ),
-                Center(
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.textMuted,
-                      textStyle: const TextStyle(fontSize: 13),
-                    ),
-                    onPressed: () => _confirmDelete(context),
-                    child: Text(l10n.deleteAccount),
+                  SettingsGroup(
+                    rows: [
+                      SettingsRow(
+                        icon: Icons.storefront_outlined,
+                        title: l10n.branchLabel,
+                        value: context.watch<BranchCubit>().state.name,
+                        onTap: () => showBranchPicker(context),
+                      ),
+                      SettingsRow(
+                        icon: Icons.language_rounded,
+                        title: l10n.language,
+                        value: l10n.languageName(langCode),
+                        valueLeading: LanguageFlag(code: langCode, size: 18),
+                        onTap: () => showLanguagePicker(context),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                  const SizedBox(height: 16),
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: () => _confirmLogout(context),
+                      icon: const Icon(Icons.logout_rounded),
+                      label: Text(l10n.logout),
+                    ),
+                  ),
+                  Center(
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.textMuted,
+                        textStyle: const TextStyle(fontSize: 13),
+                      ),
+                      onPressed: () => _confirmDelete(context),
+                      child: Text(l10n.deleteAccount),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

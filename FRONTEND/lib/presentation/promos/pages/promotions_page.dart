@@ -571,57 +571,17 @@ class _NoPromosView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.8, end: 1),
-              duration: const Duration(milliseconds: 600),
-              curve: Curves.easeOutBack,
-              builder: (_, v, child) => Transform.scale(scale: v, child: child),
-              child: Container(
-                width: 120,
-                height: 120,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.accent.withValues(alpha: 0.10),
-                  border: Border.all(
-                    color: AppColors.accent.withValues(alpha: 0.30),
-                  ),
-                ),
-                child: const Icon(
-                  Icons.local_offer_outlined,
-                  size: 54,
-                  color: AppColors.accent,
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              l10n.noPromos,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.noPromosSub,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textMuted, height: 1.4),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
-              onPressed: () {
-                Navigator.of(context).popUntil((r) => r.isFirst);
-                AppTabs.go(0);
-              },
-              icon: const Icon(Icons.restaurant_menu_rounded),
-              label: Text(l10n.browseMenu),
-            ),
-          ],
-        ),
+    return SingleChildScrollView(
+      child: StatusView(
+        icon: Icons.local_offer_outlined,
+        title: l10n.noPromos,
+        message: l10n.noPromosSub,
+        actionLabel: l10n.browseMenu,
+        actionIcon: Icons.restaurant_menu_rounded,
+        onAction: () {
+          Navigator.of(context).popUntil((r) => r.isFirst);
+          AppTabs.go(0);
+        },
       ),
     );
   }

@@ -26,28 +26,29 @@ Future<void> showLoginRequiredDialog(
             onPressed: () {
               Navigator.pop(dialogContext);
               if (!context.mounted) return;
-
-              AuthBloc? authBloc;
-              try {
-                authBloc = context.read<AuthBloc>();
-              } catch (_) {}
-
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => authBloc == null
-                      ? const LoginInfoPage()
-                      : BlocProvider.value(
-                          value: authBloc,
-                          child: const LoginInfoPage(),
-                        ),
-                ),
-              );
+              openLogin(context);
             },
             child: Text(l10n.signIn),
           ),
         ],
       );
     },
+  );
+}
+
+/// Opens the sign-in screen (keeps the app's AuthBloc if there is one).
+void openLogin(BuildContext context) {
+  AuthBloc? authBloc;
+  try {
+    authBloc = context.read<AuthBloc>();
+  } catch (_) {}
+
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => authBloc == null
+          ? const LoginInfoPage()
+          : BlocProvider.value(value: authBloc, child: const LoginInfoPage()),
+    ),
   );
 }

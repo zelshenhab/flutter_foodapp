@@ -211,35 +211,23 @@ class _EmptyCartBodyState extends State<_EmptyCartBody> {
     }
 
     if (_isGuest == true) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 28),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.shopping_cart_outlined,
-              size: 48,
-              color: AppColors.textMuted,
+      return LayoutBuilder(
+        builder: (context, c) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: c.maxHeight),
+            child: StatusView(
+              icon: Icons.shopping_bag_outlined,
+              badgeIcon: Icons.lock_rounded,
+              title: l10n.guestCartTitle,
+              message: l10n.guestCartHint,
+              actionLabel: l10n.signIn,
+              actionIcon: Icons.login_rounded,
+              onAction: () => openLogin(context),
+              secondaryLabel: l10n.browseMenu,
+              secondaryIcon: Icons.restaurant_menu_rounded,
+              onSecondary: () => AppTabs.go(0),
             ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.guestCartHint,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.text,
-                height: 1.4,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () => showLoginRequiredDialog(
-                context,
-                message: l10n.loginRequiredAddToCart,
-              ),
-              child: Text(l10n.signIn),
-            ),
-          ],
+          ),
         ),
       );
     }
@@ -257,56 +245,17 @@ class _EmptyCartView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return ListView(
-      padding: const EdgeInsets.only(top: 48, bottom: 24),
+      padding: const EdgeInsets.only(top: 24, bottom: 24),
       children: [
-        Center(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.8, end: 1),
-            duration: const Duration(milliseconds: 600),
-            curve: Curves.easeOutBack,
-            builder: (_, v, child) => Transform.scale(scale: v, child: child),
-            child: Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.accent.withValues(alpha: 0.10),
-                border: Border.all(
-                  color: AppColors.accent.withValues(alpha: 0.30),
-                ),
-              ),
-              child: const Icon(
-                Icons.shopping_bag_outlined,
-                size: 54,
-                color: AppColors.accent,
-              ),
-            ),
-          ),
+        StatusView(
+          icon: Icons.shopping_bag_outlined,
+          title: l10n.cartEmptyTitle,
+          message: l10n.cartEmptySub,
+          actionLabel: l10n.browseMenu,
+          actionIcon: Icons.restaurant_menu_rounded,
+          onAction: () => AppTabs.go(0),
         ),
-        const SizedBox(height: 20),
-        Text(
-          l10n.cartEmptyTitle,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 8),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 40),
-          child: Text(
-            l10n.cartEmptySub,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textMuted, height: 1.4),
-          ),
-        ),
-        const SizedBox(height: 20),
-        Center(
-          child: ElevatedButton.icon(
-            onPressed: () => AppTabs.go(0),
-            icon: const Icon(Icons.restaurant_menu_rounded),
-            label: Text(l10n.browseMenu),
-          ),
-        ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 4),
         SuggestionsStrip(title: l10n.popularPicks, forEmptyCart: true),
       ],
     );

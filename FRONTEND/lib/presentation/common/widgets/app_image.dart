@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
 
@@ -12,12 +13,17 @@ class AppImage extends StatelessWidget {
   final double? height;
   final BoxFit fit;
 
+  /// No photo → the gold logo on a soft glow instead of the small pastry
+  /// icon (for big photo areas, where an icon looks lost).
+  final bool brandPlaceholder;
+
   const AppImage(
     this.src, {
     super.key,
     this.width,
     this.height,
     this.fit = BoxFit.cover,
+    this.brandPlaceholder = false,
   });
 
   bool get _isNetwork =>
@@ -30,13 +36,18 @@ class AppImage extends StatelessWidget {
     if (s.isEmpty) return _placeholder();
 
     if (_isNetwork) {
-      return Image.network(
-        s,
+      return Image(
+        // Saved on the phone after the first download, so photos show
+        // instantly on the next launch and don't use mobile data again.
+        // Decoded at display size — uploaded photos can be large.
+        image: ResizeImage.resizeIfNeeded(
+          _decodeWidth(context),
+          null,
+          CachedNetworkImageProvider(s),
+        ),
         width: width,
         height: height,
         fit: fit,
-        // Decode at display size — uploaded photos can be large.
-        cacheWidth: _decodeWidth(context),
         frameBuilder: _reveal,
         errorBuilder: (_, __, ___) => _placeholder(),
       );
@@ -106,6 +117,7 @@ class AppImage extends StatelessWidget {
 
   /// Soft brand-tinted tile with a pastry icon, sized to the space it fills.
   Widget _placeholder({bool loading = false, bool shimmer = true}) {
+    if (brandPlaceholder && !loading) return _brand();
     final box = Container(
       width: width,
       height: height,
@@ -132,5 +144,38 @@ class AppImage extends StatelessWidget {
       ),
     );
     return loading && shimmer ? AppShimmer(child: box) : box;
+  }
+
+  Widget _brand() {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          radius: 0.9,
+          colors: [AppColors.accent.withValues(alpha: 0.16), AppColors.surface],
+        ),
+      ),
+      alignment: Alignment.center,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final side = [
+            if (c.maxWidth.isFinite) c.maxWidth,
+            if (c.maxHeight.isFinite) c.maxHeight,
+          ].fold<double>(400, (a, b) => a < b ? a : b);
+          final logo = (side * 0.42).clamp(40.0, 150.0);
+          return Opacity(
+            opacity: 0.85,
+            child: Image.asset(
+              'assets/images/logo_gold.png',
+              width: logo,
+              height: logo,
+              cacheWidth: (logo * MediaQuery.devicePixelRatioOf(context))
+                  .round(),
+            ),
+          );
+        },
+      ),
+    );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_foodapp/core/favorites_cubit.dart';
 import 'dart:convert';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
 import 'package:flutter_foodapp/core/utils/api_error.dart';
@@ -39,38 +40,85 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
 
   // ================= START =================
 
+  /// Last menu the server sent, kept on the phone so the next launch shows
+  /// it instantly (the fresh copy is then fetched in the background).
+  static const cacheKey = 'menu_cache_v1';
+
+  Future<String?> _readCache() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(cacheKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _writeCache(String sig) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(cacheKey, sig);
+    } catch (_) {}
+  }
+
+  /// Fills the menu from `[categoriesBody, itemsBody]` (the raw server JSON).
+  void _applyMenu(Object? cats, Object? items, Emitter<MenuState> emit) {
+    final catsList = ((cats as Map)['data'] as List)
+        .map((e) => Category.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    _allItems = ((items as Map)['data'] as List)
+        .map((e) => MenuItemModel.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+
+    // Keep the customer's category if it still exists.
+    final selected =
+        (state.selectedCategoryId == FavoritesCubit.categoryId ||
+            catsList.any((c) => c.id == state.selectedCategoryId))
+        ? state.selectedCategoryId
+        : (catsList.isNotEmpty ? catsList.first.id : null);
+
+    emit(
+      MenuState(
+        categories: catsList,
+        selectedCategoryId: selected,
+        items: _applyFilters(categoryId: selected, query: state.searchQuery),
+        searchQuery: state.searchQuery,
+        allItems: _allItems,
+      ),
+    );
+  }
+
   Future<void> _onStarted(MenuStarted event, Emitter<MenuState> emit) async {
-    emit(state.copyWith(loading: true, error: null));
+    var fromCache = false;
+    if (state.categories.isEmpty) {
+      final cached = await _readCache();
+      if (cached != null) {
+        try {
+          final both = jsonDecode(cached) as List;
+          _applyMenu(both[0], both[1], emit);
+          fromCache = true;
+          _lastSyncSig = cached;
+        } catch (_) {
+          fromCache = false;
+        }
+      }
+    }
+    if (!fromCache) emit(state.copyWith(loading: true, error: null));
 
     try {
-      final catsRes = await dio.get('/menu/categories');
-
-      final catsList = (catsRes.data['data'] as List)
-          .map((e) => Category.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
-
-      final itemsRes = await dio.get('/menu/items');
-      _lastSyncSig = jsonEncode([catsRes.data, itemsRes.data]);
-
-      _allItems = (itemsRes.data['data'] as List)
-          .map((e) => MenuItemModel.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
-
-      final first = catsList.isNotEmpty ? catsList.first.id : null;
-
-      final filtered = _applyFilters(categoryId: first, query: '');
-
-      emit(
-        state.copyWith(
-          loading: false,
-          categories: catsList,
-          selectedCategoryId: first,
-          items: filtered,
-          allItems: _allItems,
-        ),
-      );
+      // Both lists at once: one round trip instead of two.
+      final res = await Future.wait([
+        dio.get('/menu/categories'),
+        dio.get('/menu/items'),
+      ]);
+      final sig = jsonEncode([res[0].data, res[1].data]);
+      if (sig == _lastSyncSig && fromCache) return;
+      _lastSyncSig = sig;
+      _applyMenu(res[0].data, res[1].data, emit);
+      _writeCache(sig);
     } catch (err) {
-      debugPrint('❌ Menu load error: $err');
+      debugPrint('Menu load error: $err');
+      // The saved menu is already on screen: stay quiet, LiveSync retries.
+      if (fromCache) return;
       emit(
         state.copyWith(
           loading: false,
@@ -122,36 +170,17 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
     if (_syncing || state.loading || state.categories.isEmpty) return;
     _syncing = true;
     try {
-      final catsRes = await dio.get('/menu/categories');
-      final itemsRes = await dio.get('/menu/items');
+      final res = await Future.wait([
+        dio.get('/menu/categories'),
+        dio.get('/menu/items'),
+      ]);
 
       // Nothing changed in the dashboard → don't rebuild (no flicker).
-      final sig = jsonEncode([catsRes.data, itemsRes.data]);
+      final sig = jsonEncode([res[0].data, res[1].data]);
       if (sig == _lastSyncSig) return;
       _lastSyncSig = sig;
-
-      final cats = (catsRes.data['data'] as List)
-          .map((e) => Category.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
-      _allItems = (itemsRes.data['data'] as List)
-          .map((e) => MenuItemModel.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
-
-      // Keep the customer's category if it still exists.
-      final selected =
-          (state.selectedCategoryId == FavoritesCubit.categoryId ||
-              cats.any((c) => c.id == state.selectedCategoryId))
-          ? state.selectedCategoryId
-          : (cats.isNotEmpty ? cats.first.id : null);
-
-      emit(
-        state.copyWith(
-          categories: cats,
-          selectedCategoryId: selected,
-          items: _applyFilters(categoryId: selected, query: state.searchQuery),
-          allItems: _allItems,
-        ),
-      );
+      _applyMenu(res[0].data, res[1].data, emit);
+      _writeCache(sig);
     } catch (err) {
       debugPrint('Menu sync skipped: $err');
     } finally {
@@ -167,24 +196,19 @@ class MenuBloc extends Bloc<MenuEvent, MenuState> {
       return _onStarted(MenuStarted(), emit);
     }
 
-    final id = state.selectedCategoryId;
-
     emit(state.copyWith(loading: true, error: null));
 
     try {
-      final itemsRes = await dio.get('/menu/items');
-
-      _allItems = (itemsRes.data['data'] as List)
-          .map((e) => MenuItemModel.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
-
-      final filtered = _applyFilters(categoryId: id, query: state.searchQuery);
-
-      emit(
-        state.copyWith(loading: false, items: filtered, allItems: _allItems),
-      );
+      final res = await Future.wait([
+        dio.get('/menu/categories'),
+        dio.get('/menu/items'),
+      ]);
+      final sig = jsonEncode([res[0].data, res[1].data]);
+      _lastSyncSig = sig;
+      _applyMenu(res[0].data, res[1].data, emit);
+      _writeCache(sig);
     } catch (err) {
-      debugPrint('❌ Menu refresh error: $err');
+      debugPrint('Menu refresh error: $err');
       emit(
         state.copyWith(
           loading: false,

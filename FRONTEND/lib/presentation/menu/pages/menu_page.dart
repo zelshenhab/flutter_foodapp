@@ -192,10 +192,12 @@ class MenuPage extends StatelessWidget {
                                   FavoritesCubit.categoryId &&
                               state.searchQuery.isEmpty
                           ? StatusView(
+                              compact: true,
                               icon: Icons.favorite_border_rounded,
                               message: l10n.noFavorites,
                             )
                           : StatusView(
+                              compact: true,
                               icon: Icons.search_off_rounded,
                               message: l10n.nothingFound,
                             ),

@@ -1,4 +1,5 @@
-// lib/presentation/cart/bloc/cart_bloc.dart
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/auth/auth_session.dart';
@@ -31,6 +32,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     on<CartPointsRemoved>(_removePoints);
     on<CartPaymentMethodChanged>(_changeMethod);
     on<CartCleared>(_clear);
+    on<_CartFlushed>(_flush);
   }
 
   List<CartItem> _mapApiItemsToCartItems(List<dynamic> apiItems) {
@@ -57,10 +59,70 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     }).toList();
   }
 
-  Future<void> _load(CartEvent e, Emitter<CartState> emit) async {
+  // ================= SERVER SYNC =================
+
+  /// Quantity of each dish (by server id) the server is known to hold.
+  final Map<int, int> _serverQty = {};
+
+  /// Dishes changed on screen but not sent yet.
+  final Set<int> _dirty = {};
+  Timer? _flushTimer;
+  bool _flushing = false;
+  Future<void>? _loadInFlight;
+
+  /// Taps within this window are sent as one request (the final quantity).
+  static const flushDelay = Duration(milliseconds: 400);
+
+  bool get _hasPendingWrites =>
+      _dirty.isNotEmpty || _flushing || (_flushTimer?.isActive ?? false);
+
+  List<CartItem> _serverItems(Map<String, dynamic> data) {
+    final items = _mapApiItemsToCartItems(List.from(data['items'] as List));
+    _rememberServer(items);
+    return items;
+  }
+
+  void _rememberServer(List<CartItem> items) {
+    _serverQty
+      ..clear()
+      ..addEntries(
+        items
+            .where((i) => i.item.serverId != null)
+            .map((i) => MapEntry(i.item.serverId!, i.qty)),
+      );
+  }
+
+  /// The whole cart as the server sent it.
+  CartState _fromServer(Map<String, dynamic> data) {
+    final items = _serverItems(data);
+    return state.copyWith(
+      loading: false,
+      items: items,
+      subtotal: (data['subtotal'] as num).toDouble(),
+      discount: (data['discount'] as num).toDouble(),
+      pointsDiscount: (data['pointsDiscount'] as num?)?.toDouble() ?? 0,
+      deliveryFee: (data['deliveryFee'] as num?)?.toDouble() ?? 0,
+      total: (data['total'] as num?)?.toDouble() ?? 0,
+      promoCode: data['promoCode'] as String?,
+      promoError: data['promoError'] as String?,
+      appliedPoints: data['appliedPoints'] as int?,
+      availablePoints: data['availablePoints'] as int?,
+      error: null,
+    );
+  }
+
+  Future<void> _load(CartEvent e, Emitter<CartState> emit) {
+    // App start and the cart tab ask at the same moment → one request.
+    return _loadInFlight ??= _doLoad(
+      emit,
+    ).whenComplete(() => _loadInFlight = null);
+  }
+
+  Future<void> _doLoad(Emitter<CartState> emit) async {
     // Guests have no server cart — don't call the API (it would 401 and show
     // a "failed to load cart" toast on every app start).
     if (!await AuthSession.isLoggedIn()) {
+      _serverQty.clear();
       emit(CartState(paymentMethod: state.paymentMethod));
       return;
     }
@@ -69,24 +131,13 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
     try {
       final data = await repo.getCart();
-      final items = _mapApiItemsToCartItems(List.from(data['items'] as List));
-
-      emit(
-        state.copyWith(
-          loading: false,
-          items: items,
-          subtotal: (data['subtotal'] as num).toDouble(),
-          discount: (data['discount'] as num).toDouble(),
-          pointsDiscount: (data['pointsDiscount'] as num?)?.toDouble() ?? 0,
-          deliveryFee: (data['deliveryFee'] as num?)?.toDouble() ?? 0,
-          total: (data['total'] as num?)?.toDouble() ?? 0,
-          promoCode: data['promoCode'] as String?,
-          promoError: data['promoError'] as String?,
-          appliedPoints: data['appliedPoints'] as int?,
-          availablePoints: data['availablePoints'] as int?,
-          error: null,
-        ),
-      );
+      // The customer is still tapping: their numbers win, the sync after
+      // the last tap brings the server's totals.
+      if (_hasPendingWrites) {
+        emit(state.copyWith(loading: false));
+        return;
+      }
+      emit(_fromServer(data));
     } catch (e) {
       debugPrint('Error loading cart: $e');
       if (errorStatusCode(e) == 401) {
@@ -103,65 +154,115 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     }
   }
 
-  Future<void> _addItem(CartItemAdded e, Emitter<CartState> emit) async {
-    final updatedItems = List<CartItem>.from(state.items);
-    final index = updatedItems.indexWhere(
-      (it) => it.item.serverId == e.item.serverId,
-    );
-
-    if (index != -1) {
-      final existing = updatedItems[index];
-      updatedItems[index] = existing.copyWith(qty: existing.qty + e.quantity);
+  /// Shows the new quantity right away and sends it a moment later.
+  void _setQty(MenuItemModel item, int qty, Emitter<CartState> emit) {
+    final serverId = item.serverId;
+    final items = List<CartItem>.from(state.items);
+    final i = serverId == null
+        ? items.indexWhere((it) => it.item.id == item.id)
+        : items.indexWhere((it) => it.item.serverId == serverId);
+    if (qty <= 0) {
+      if (i != -1) items.removeAt(i);
+    } else if (i != -1) {
+      items[i] = items[i].copyWith(qty: qty);
     } else {
-      updatedItems.add(CartItem(item: e.item, qty: e.quantity));
+      items.add(CartItem(item: item, qty: qty));
     }
+    emit(_recalculateTotals(items));
 
-    emit(_recalculateTotals(updatedItems));
+    if (serverId == null) {
+      emit(state.copyWith(error: LocaleCubit.l10n.addItemFailed));
+      add(const CartRefreshed());
+      return;
+    }
+    _dirty.add(serverId);
+    _flushTimer?.cancel();
+    _flushTimer = Timer(flushDelay, () {
+      if (!isClosed) add(const _CartFlushed());
+    });
+  }
 
+  int _qtyOf(int serverId) => state.items
+      .where((it) => it.item.serverId == serverId)
+      .fold(0, (s, it) => s + it.qty);
+
+  Future<void> _flush(_CartFlushed e, Emitter<CartState> emit) async {
+    if (_flushing) return; // the running flush picks the new changes up
+    _flushing = true;
+    Map<String, dynamic>? last;
+    var sent = false;
     try {
-      final serverId = e.item.serverId;
-      if (serverId == null) throw StateError('Menu item has no server id');
-      await repo.addItem(itemId: serverId, quantity: e.quantity);
-      add(CartRefreshed());
+      while (_dirty.isNotEmpty) {
+        final id = _dirty.first;
+        _dirty.remove(id);
+        final want = _qtyOf(id);
+        final had = _serverQty[id] ?? 0;
+        if (want == had) continue;
+        sent = true;
+        last = had == 0
+            ? await repo.addItem(itemId: id, quantity: want)
+            : await repo.updateQuantity(itemId: id, quantity: want);
+        _serverQty[id] = want;
+      }
+      _flushing = false;
+      if (_hasPendingWrites || !sent) return;
+      // The server's reply already has the new cart (totals, discounts):
+      // no extra request. Older servers answer without it → fetch once.
+      if (last != null) {
+        emit(_fromServer(last));
+      } else {
+        add(const CartRefreshed());
+      }
     } catch (err) {
-      debugPrint('❌ Cart update failed: $err');
+      debugPrint('Cart update failed: $err');
+      _dirty.clear();
+      _flushing = false;
       emit(
         state.copyWith(
           error: friendlyError(err, fallback: LocaleCubit.l10n.addItemFailed),
         ),
       );
       // Optimistic change failed → reload the real cart from the server.
-      add(CartRefreshed());
+      add(const CartRefreshed());
+    } finally {
+      _flushing = false;
+      if (_dirty.isNotEmpty && !(_flushTimer?.isActive ?? false)) {
+        add(const _CartFlushed());
+      }
     }
   }
 
-  Future<void> _removeItem(CartItemRemoved e, Emitter<CartState> emit) async {
-    final updatedItems = List<CartItem>.from(state.items);
-    final index = updatedItems.indexWhere((it) => it.item.id == e.itemId);
+  @override
+  Future<void> close() {
+    _flushTimer?.cancel();
+    return super.close();
+  }
 
-    if (index == -1) return;
+  void _addItem(CartItemAdded e, Emitter<CartState> emit) {
+    final current = e.item.serverId == null ? 0 : _qtyOf(e.item.serverId!);
+    _setQty(e.item, current + e.quantity, emit);
+  }
 
-    final item = updatedItems[index];
-    updatedItems.removeAt(index);
-
-    emit(_recalculateTotals(updatedItems));
-
-    try {
-      await repo.removeItem(itemId: item.item.serverId!);
-      add(CartRefreshed());
-    } catch (err) {
-      debugPrint('❌ Cart update failed: $err');
-      emit(
-        state.copyWith(
-          error: friendlyError(
-            err,
-            fallback: LocaleCubit.l10n.removeItemFailed,
-          ),
-        ),
-      );
-      // Optimistic change failed → reload the real cart from the server.
-      add(CartRefreshed());
+  CartItem? _find(String id) {
+    for (final it in state.items) {
+      if (it.item.id == id) return it;
     }
+    return null;
+  }
+
+  void _removeItem(CartItemRemoved e, Emitter<CartState> emit) {
+    final it = _find(e.itemId);
+    if (it != null) _setQty(it.item, 0, emit);
+  }
+
+  void _increaseQty(CartItemQtyIncreased e, Emitter<CartState> emit) {
+    final it = _find(e.itemId);
+    if (it != null) _setQty(it.item, it.qty + 1, emit);
+  }
+
+  void _decreaseQty(CartItemQtyDecreased e, Emitter<CartState> emit) {
+    final it = _find(e.itemId);
+    if (it != null) _setQty(it.item, it.qty - 1, emit);
   }
 
   CartState _recalculateTotals(List<CartItem> items) {
@@ -178,77 +279,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     );
   }
 
-  Future<void> _increaseQty(
-    CartItemQtyIncreased e,
-    Emitter<CartState> emit,
-  ) async {
-    final updatedItems = List<CartItem>.from(state.items);
-    final index = updatedItems.indexWhere((it) => it.item.id == e.itemId);
-
-    if (index == -1) return;
-
-    final item = updatedItems[index];
-    final newQty = item.qty + 1;
-    updatedItems[index] = item.copyWith(qty: newQty);
-
-    emit(_recalculateTotals(updatedItems));
-
-    try {
-      await repo.updateQuantity(itemId: item.item.serverId!, quantity: newQty);
-      add(CartRefreshed());
-    } catch (err) {
-      debugPrint('❌ Cart update failed: $err');
-      emit(
-        state.copyWith(
-          error: friendlyError(
-            err,
-            fallback: LocaleCubit.l10n.qtyIncreaseFailed,
-          ),
-        ),
-      );
-      // Optimistic change failed → reload the real cart from the server.
-      add(CartRefreshed());
-    }
-  }
-
-  Future<void> _decreaseQty(
-    CartItemQtyDecreased e,
-    Emitter<CartState> emit,
-  ) async {
-    final updatedItems = List<CartItem>.from(state.items);
-    final index = updatedItems.indexWhere((it) => it.item.id == e.itemId);
-
-    if (index == -1) return;
-
-    final item = updatedItems[index];
-    final newQty = item.qty - 1;
-
-    if (newQty <= 0) {
-      updatedItems.removeAt(index);
-    } else {
-      updatedItems[index] = item.copyWith(qty: newQty);
-    }
-
-    emit(_recalculateTotals(updatedItems));
-
-    try {
-      await repo.updateQuantity(itemId: item.item.serverId!, quantity: newQty);
-      add(CartRefreshed());
-    } catch (err) {
-      debugPrint('❌ Cart update failed: $err');
-      emit(
-        state.copyWith(
-          error: friendlyError(
-            err,
-            fallback: LocaleCubit.l10n.qtyDecreaseFailed,
-          ),
-        ),
-      );
-      // Optimistic change failed → reload the real cart from the server.
-      add(CartRefreshed());
-    }
-  }
-
   Future<void> _applyPromo(CartPromoApplied e, Emitter<CartState> emit) async {
     emit(state.copyWith(promoApplying: true, promoError: null));
 
@@ -258,7 +288,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       emit(
         state.copyWith(
           promoApplying: false,
-          items: _mapApiItemsToCartItems(List.from(data['items'] as List)),
+          items: _serverItems(data),
           subtotal: (data['subtotal'] as num).toDouble(),
           discount: (data['discount'] as num).toDouble(),
           pointsDiscount:
@@ -297,7 +327,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       emit(
         state.copyWith(
           loading: false,
-          items: _mapApiItemsToCartItems(List.from(data['items'] as List)),
+          items: _serverItems(data),
           subtotal: (data['subtotal'] as num).toDouble(),
           discount: (data['discount'] as num).toDouble(),
           pointsDiscount: (data['pointsDiscount'] as num?)?.toDouble() ?? 0,
@@ -334,7 +364,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       emit(
         state.copyWith(
           loading: false,
-          items: _mapApiItemsToCartItems(List.from(data['items'] as List)),
+          items: _serverItems(data),
           subtotal: (data['subtotal'] as num).toDouble(),
           discount: (data['discount'] as num).toDouble(),
           pointsDiscount: 0,
@@ -364,6 +394,14 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   }
 
   Future<void> _clear(CartCleared e, Emitter<CartState> emit) async {
+    _flushTimer?.cancel();
+    _dirty.clear();
+    _serverQty.clear();
     emit(const CartState());
   }
+}
+
+/// Internal: send the quantities changed on screen to the server.
+class _CartFlushed extends CartEvent {
+  const _CartFlushed();
 }

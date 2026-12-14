@@ -30,7 +30,9 @@ export async function addItem(req: Request, res: Response) {
     optionIds: optionIds || [],
   });
 
-  res.status(201).json({ id });
+  // The updated cart comes back too, so the app needs no second request.
+  const data = await svc.getCart(userId);
+  res.status(201).json({ id, data });
 }
 
 export async function updateItemQty(req: Request, res: Response) {

@@ -248,8 +248,18 @@ class _Slide extends StatelessWidget {
                   child: Transform.translate(
                     // Art lags behind the page → depth.
                     offset: Offset(shift * 0.35, 0),
-                    child: Transform.scale(
-                      scale: 1 - d.abs() * 0.12,
+                    child: Transform(
+                      alignment: Alignment.center,
+                      // Turns a little, like a card, as it slides away.
+                      transform: Matrix4.identity()
+                        ..setEntry(3, 2, 0.0012)
+                        ..rotateY((rtl ? 1 : -1) * d * 0.45)
+                        ..scaleByDouble(
+                          1 - d.abs() * 0.12,
+                          1 - d.abs() * 0.12,
+                          1,
+                          1,
+                        ),
                       child: Center(child: art),
                     ),
                   ),

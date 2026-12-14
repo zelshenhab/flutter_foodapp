@@ -1819,6 +1819,22 @@ class AppLocalizations {
     'es': 'Este producto no está disponible ahora. ¡Vuelve más tarde!',
   });
 
+  String get lastOrder => _t({
+    'ru': 'Последний заказ',
+    'en': 'Last order',
+    'ar': 'آخر طلب',
+    'tt': 'Соңгы заказ',
+    'es': 'Último pedido',
+  });
+
+  String get allOrders => _t({
+    'ru': 'Все заказы',
+    'en': 'All orders',
+    'ar': 'كل الطلبات',
+    'tt': 'Барлык заказлар',
+    'es': 'Todos los pedidos',
+  });
+
   String get orderAgain => _t({
     'ru': 'Повторить заказ',
     'en': 'Order again',
@@ -2317,6 +2333,14 @@ class AppLocalizations {
     'ar': 'تتصفح كضيف. سجّل الدخول لإتمام الطلب.',
     'tt': 'Сез кунак буларак карыйсыз. Заказ бирү өчен керегез.',
     'es': 'Navegando como invitado. Inicia sesión para hacer un pedido.',
+  });
+
+  String get guestCartTitle => _t({
+    'ru': 'Войдите, чтобы заказать',
+    'en': 'Sign in to order',
+    'ar': 'سجّل الدخول لتطلب',
+    'tt': 'Заказ бирү өчен керегез',
+    'es': 'Inicia sesión para pedir',
   });
 
   String get guestCartHint => _t({

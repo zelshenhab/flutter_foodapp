@@ -206,7 +206,11 @@ class _ItemDetailsState extends State<_ItemDetails> {
     final l10n = context.l10n;
     final item = widget.item;
     final size = MediaQuery.sizeOf(context);
-    final imageHeight = (size.width * 0.8).clamp(220.0, 380.0);
+    // No photo → a shorter header with the logo, not a big empty box.
+    final hasPhoto = item.image.trim().isNotEmpty;
+    final imageHeight = hasPhoto
+        ? (size.width * 0.8).clamp(220.0, 380.0)
+        : (size.width * 0.55).clamp(190.0, 240.0);
     final description = item.description?.trim() ?? '';
 
     final drag = _SheetDrag.of(context);
@@ -222,9 +226,13 @@ class _ItemDetailsState extends State<_ItemDetails> {
                 sigmaY: 6,
                 tileMode: TileMode.decal,
               ),
-              child: AppImage(item.image, height: imageHeight),
+              child: AppImage(
+                item.image,
+                height: imageHeight,
+                brandPlaceholder: true,
+              ),
             )
-          : AppImage(item.image, height: imageHeight),
+          : AppImage(item.image, height: imageHeight, brandPlaceholder: true),
     );
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: size.height * 0.92),
