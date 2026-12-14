@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter_foodapp/core/auth/auth_session.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
 import 'package:flutter_foodapp/core/utils/api_error.dart';
@@ -215,6 +216,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     await storage.write(key: 'auth_token', value: res.accessToken);
     await storage.write(key: 'refresh_token', value: res.refreshToken);
     await storage.write(key: 'user_email', value: state.email);
+    await AuthSession.setSignedOut(false);
     final deviceToken = res.deviceToken;
     if (deviceToken != null && deviceToken.isNotEmpty) {
       await storage.write(key: _deviceKey(state.email), value: deviceToken);
@@ -249,18 +251,23 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   Future<void> _onLogout(AuthLogoutRequested e, Emitter<AuthState> emit) async {
+    String? refreshToken;
     try {
-      const storage = FlutterSecureStorage();
-      final refreshToken = await storage.read(key: 'refresh_token');
-      if (refreshToken != null) {
-        // Best effort: revoke on the server. Local sign-out happens anyway.
-        await repo.logout(refreshToken);
-      }
+      refreshToken = await const FlutterSecureStorage().read(
+        key: 'refresh_token',
+      );
+    } catch (_) {}
+    // Sign out on this phone first, so closing / reloading the app right
+    // after can't bring the old session back.
+    await _clearLocalSession();
+    await AuthSession.setSignedOut(true);
+    emit(state.copyWith(step: AuthStep.enterInfo));
+    if (refreshToken == null) return;
+    try {
+      // Best effort: revoke on the server too.
+      await repo.logout(refreshToken);
     } catch (err) {
-      debugPrint('Logout request failed (signing out locally): $err');
-    } finally {
-      await _clearLocalSession();
-      emit(state.copyWith(step: AuthStep.enterInfo));
+      debugPrint('Logout request failed (signed out locally): $err');
     }
   }
 
@@ -274,6 +281,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await repo.deleteAccount();
       if (email != null) await storage.delete(key: _deviceKey(email));
       await _clearLocalSession();
+      await AuthSession.setSignedOut(true);
       emit(state.copyWith(step: AuthStep.enterInfo));
       e.completer?.complete(true);
     } catch (err) {

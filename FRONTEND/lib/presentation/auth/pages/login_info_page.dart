@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_foodapp/core/auth/auth_session.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_toast.dart';
@@ -353,6 +354,7 @@ class _LoginInfoViewState extends State<_LoginInfoView> {
                                           ),
                                         ),
                                         onPressed: () {
+                                          AuthSession.setSignedOut(false);
                                           Navigator.pushReplacementNamed(
                                             context,
                                             '/home',

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter_foodapp/core/auth/auth_session.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/offline_banner.dart';
 import 'package:flutter_foodapp/core/favorites_cubit.dart';
@@ -196,9 +197,10 @@ class _SplashScreenState extends State<SplashScreen> {
           Navigator.pushReplacementNamed(context, '/onboarding');
           return;
         }
+        // Signed out on purpose → back to sign-in, not the guest menu.
+        final signedOut = await AuthSession.wasSignedOut();
         if (!mounted) return;
-        // Guest mode
-        Navigator.pushReplacementNamed(context, '/home');
+        Navigator.pushReplacementNamed(context, signedOut ? '/login' : '/home');
       }
     } catch (e) {
       if (!mounted) return;
