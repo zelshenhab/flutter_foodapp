@@ -146,14 +146,25 @@ class _PromoCardState extends State<_PromoCard> {
     final endsSoon =
         validTo != null && validTo.difference(DateTime.now()).inDays < 3;
 
+    // Older codes may have no description: describe the discount itself,
+    // so the card never looks empty.
+    final description = p.description.trim().isNotEmpty
+        ? p.description.trim()
+        : l10n.promoAutoDesc(
+            p.type == PromoType.percent
+                ? '${p.amount % 1 == 0 ? p.amount.toInt() : p.amount}%'
+                : money(p.amount),
+          );
+
     final tags = <Widget>[
       if (endsSoon)
         _Tag(
           leading: const PulseDot(color: AppColors.accent, size: 7),
           text: l10n.promoEndsSoon,
           highlight: true,
-        )
-      else if (validTo != null)
+        ),
+      // The date is always shown: "ends soon" alone isn't a condition.
+      if (validTo != null)
         _Tag(
           leading: const Icon(
             Icons.event_outlined,
@@ -170,6 +181,15 @@ class _PromoCardState extends State<_PromoCard> {
             color: AppColors.textMuted,
           ),
           text: l10n.promoMinOrder(money(p.minSubtotal)),
+        ),
+      if (p.firstOrderOnly)
+        _Tag(
+          leading: const Icon(
+            Icons.celebration_outlined,
+            size: 14,
+            color: AppColors.textMuted,
+          ),
+          text: l10n.promoFirstOrderOnly,
         ),
     ];
 
@@ -216,10 +236,10 @@ class _PromoCardState extends State<_PromoCard> {
                           height: 1.25,
                         ),
                       ),
-                      if (p.description.trim().isNotEmpty) ...[
+                      ...[
                         const SizedBox(height: 4),
                         Text(
-                          p.description,
+                          description,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(

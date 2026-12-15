@@ -3,7 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
+import 'package:flutter_foodapp/core/branches/restaurant_branch.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
+import 'package:flutter_foodapp/core/utils/launchers.dart';
+import 'package:maps_launcher/maps_launcher.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
 import 'package:flutter_foodapp/core/utils/api_error.dart';
 import 'package:flutter_foodapp/core/utils/money.dart';
@@ -211,19 +215,10 @@ class _PaymentSuccessPageState extends State<PaymentSuccessPage>
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(height: 14),
-                                  const _AfterPayInfo(),
-                                  const SizedBox(height: 4),
-                                  _EarnedPointsChip(total: widget.total),
                                   const SizedBox(height: 12),
-                                  Text(
-                                    l10n.orderAcceptedHint,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      color: AppColors.textMuted,
-                                      height: 1.4,
-                                    ),
-                                  ),
+                                  _PickupCard(orderId: widget.orderId),
+                                  const SizedBox(height: 12),
+                                  _EarnedPointsChip(total: widget.total),
                                 ],
                               ),
                             ),
@@ -470,36 +465,133 @@ class _CheckPainter extends CustomPainter {
       old.circle != circle || old.check != check;
 }
 
-/// "Ready in about 20 min", or "Ready now — come and pick it up" when the
-/// admin set no preparation time (the desserts are ready-made).
-class _AfterPayInfo extends StatelessWidget {
-  const _AfterPayInfo();
+/// One clear block under the order number: when it's ready, where to pick
+/// it up (with the map / call buttons) and what to say at the counter.
+class _PickupCard extends StatelessWidget {
+  final int orderId;
+  const _PickupCard({required this.orderId});
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final minutes = context.select<AppConfigCubit, int>(
       (c) => c.state.prepMinutes,
     );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+    RestaurantBranch? branch;
+    try {
+      branch = context.watch<BranchCubit>().state;
+    } on ProviderNotFoundException {
+      branch = null;
+    }
+    final ready = minutes <= 0;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            minutes <= 0
-                ? Icons.check_circle_outline_rounded
-                : Icons.schedule_rounded,
-            size: 20,
-            color: AppColors.accent,
+          Row(
+            children: [
+              Icon(
+                ready ? Icons.check_circle_rounded : Icons.schedule_rounded,
+                size: 20,
+                color: ready ? AppColors.success : AppColors.accent,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  ready ? l10n.readyNow : l10n.readyInMinutes(minutes),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              minutes <= 0
-                  ? context.l10n.readyNow
-                  : context.l10n.readyInMinutes(minutes),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          if (branch != null) ...[
+            const SizedBox(height: 12),
+            Container(height: 1, color: AppColors.border),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.storefront_rounded,
+                    size: 20,
+                    color: AppColors.accent,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        branch.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        branch.street,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (branch.phone != null) ...[
+                  const SizedBox(width: 6),
+                  IconButton(
+                    tooltip: l10n.callBranch,
+                    onPressed: () => openTel(branch!.phone!),
+                    icon: const Icon(
+                      Icons.call_outlined,
+                      color: AppColors.accent,
+                      size: 20,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => MapsLauncher.launchQuery(branch!.mapQuery),
+                icon: const Icon(Icons.near_me_outlined, size: 18),
+                label: Text(
+                  l10n.openInMaps,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Text(
+            l10n.showOrderAtCounter(orderId),
+            style: const TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 13,
+              height: 1.35,
             ),
           ),
         ],

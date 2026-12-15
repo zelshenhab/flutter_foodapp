@@ -1755,6 +1755,48 @@ class AppLocalizations {
     'es': 'Listo en unos $minutes min',
   });
 
+  String promoAutoDesc(String amount) => _t({
+    'ru': 'Скидка $amount на весь заказ',
+    'en': '$amount off your whole order',
+    'ar': 'خصم $amount على الطلب كله',
+    'tt': 'Бөтен заказга $amount ташлама',
+    'es': '$amount de descuento en todo el pedido',
+  });
+
+  String get promoFirstOrderOnly => _t({
+    'ru': 'Только на первый заказ',
+    'en': 'First order only',
+    'ar': 'لأول طلب بس',
+    'tt': 'Беренче заказга гына',
+    'es': 'Solo en el primer pedido',
+  });
+
+  String get favoritesHint => _t({
+    'ru':
+        'Нажмите ♡ на любимых сладостях в меню — они появятся здесь, и их можно будет заказать в одно касание.',
+    'en':
+        'Tap ♡ on the sweets you love in the menu — they\'ll appear here, ready to order in one tap.',
+    'ar':
+        'دوس ♡ على الحلويات اللي بتحبها في المنيو — هتظهر هنا وتقدر تطلبها بلمسة واحدة.',
+    'tt':
+        'Менюда яраткан тәмлүшкәләрдә ♡ басыгыз — алар монда күренер һәм бер басу белән заказ бирә аласыз.',
+    'es':
+        'Toca ♡ en tus dulces favoritos del menú: aparecerán aquí, listos para pedir con un toque.',
+  });
+
+  String loyaltyHowItWorks(int perThousand, int maxPercent) => _t({
+    'ru':
+        '+$perThousand баллов за каждые 1 000 ₽ · баллами можно оплатить до $maxPercent% заказа',
+    'en':
+        '+$perThousand points per 1,000 ₽ · pay up to $maxPercent% of an order with points',
+    'ar':
+        '+$perThousand نقطة على كل 1000 ₽ · تقدر تدفع لحد $maxPercent% من الطلب بالنقط',
+    'tt':
+        'Һәр 1 000 ₽ өчен +$perThousand балл · заказның $maxPercent% кадәр баллар белән түләп була',
+    'es':
+        '+$perThousand puntos por cada 1000 ₽ · paga hasta el $maxPercent% del pedido con puntos',
+  });
+
   String get readyNow => _t({
     'ru': 'Уже готов — приходите забирать',
     'en': 'Ready now — come and pick it up',
@@ -2148,12 +2190,12 @@ class AppLocalizations {
     'es': 'Volver al menú',
   });
 
-  String get orderAcceptedHint => _t({
-    'ru': 'Мы уже начали готовить. Сообщим, когда заказ будет готов.',
-    'en': "We've started preparing it. We'll let you know when it's ready.",
-    'ar': 'بدأنا تحضير طلبك. سنخبرك عندما يصبح جاهزاً.',
-    'tt': 'Без әзерли башладык. Заказ әзер булгач хәбәр итәрбез.',
-    'es': 'Ya hemos empezado a prepararlo. Te avisaremos cuando esté listo.',
+  String showOrderAtCounter(int id) => _t({
+    'ru': 'На кассе назовите номер заказа №$id.',
+    'en': 'At the counter, give your order number #$id.',
+    'ar': 'عند الكاشير قول رقم الطلب #$id.',
+    'tt': 'Кассада заказ номерын әйтегез: №$id.',
+    'es': 'En el mostrador, indica tu número de pedido #$id.',
   });
 
   String get totalPaid => _t({

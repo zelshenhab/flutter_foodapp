@@ -223,6 +223,20 @@ final screens = <String, Widget Function()>{
   'login': () => const LoginInfoPage(),
   'otp': () => const LoginOtpPage(),
   'profile': () => const ProfilePage(),
+  'profile favorites': () => BlocProvider<MenuBloc>(
+    create: (_) =>
+        MenuBloc()..emit(MenuState(items: _menuItems, allItems: _menuItems)),
+    child: Builder(
+      builder: (c) {
+        for (final it in _menuItems) {
+          if (!c.read<FavoritesCubit>().isFavorite(it.id)) {
+            c.read<FavoritesCubit>().toggle(it.id);
+          }
+        }
+        return const ProfilePage();
+      },
+    ),
+  ),
   'failed': () => const PaymentFailedPage(reason: 'Платёж был отклонён.'),
   'success': () => const PaymentSuccessPage(orderId: 100234, total: 12500),
   'success ready now': () => BlocProvider<AppConfigCubit>(
@@ -347,6 +361,7 @@ final screens = <String, Widget Function()>{
               code: 'WELCOMEBAKLAVA15',
               minSubtotal: 1500,
               validTo: DateTime.now().add(const Duration(days: 1)),
+              firstOrderOnly: true,
             ),
             const Promo(
               id: '2',
@@ -443,6 +458,7 @@ void main() {
                         id: 'a',
                         name: 'ТЦ АРТ Центр',
                         street: 'ул. Николая Ершова 62',
+                        phone: '+7 (987) 291-33-66',
                         openNow: false,
                         opensAt: '10:00',
                       ),

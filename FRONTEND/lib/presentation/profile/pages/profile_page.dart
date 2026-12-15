@@ -19,6 +19,7 @@ import 'package:flutter_foodapp/presentation/promos/pages/promotions_page.dart';
 import '../../orders/bloc/orders_bloc.dart';
 import '../../orders/bloc/orders_event.dart';
 import '../../orders/pages/orders_page.dart';
+import '../widgets/favorites_section.dart';
 import '../widgets/last_order_section.dart';
 import '../../support/pages/support_page.dart';
 
@@ -130,6 +131,8 @@ class ProfilePage extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const FavoritesSection(),
+                  const SizedBox(height: 4),
                   SettingsGroup(
                     rows: [
                       SettingsRow(

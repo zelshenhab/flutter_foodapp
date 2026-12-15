@@ -124,8 +124,10 @@ class PointsCard extends StatelessWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              const _HowPointsWork(),
               if (last != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
@@ -147,6 +149,54 @@ class PointsCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// How points are earned and spent — the admin's numbers, not a guess.
+class _HowPointsWork extends StatelessWidget {
+  const _HowPointsWork();
+
+  static final Future<List<int>> _rules = Future.wait([
+    LoyaltyRules.pointsPerThousand(),
+    LoyaltyRules.maxRedeemPercent(),
+  ]);
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<int>>(
+      future: _rules,
+      builder: (context, snap) {
+        final r = snap.data;
+        if (r == null || r[0] <= 0) return const SizedBox.shrink();
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.background.withValues(alpha: 0.35),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.info_outline_rounded,
+                size: 16,
+                color: AppColors.accent,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  context.l10n.loyaltyHowItWorks(r[0], r[1]),
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

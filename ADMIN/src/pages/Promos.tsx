@@ -119,7 +119,17 @@ function PromoModal({ promo, onClose, onSaved }: { promo: Partial<Promo>; onClos
   const [f, setF] = useState<Partial<Promo>>(promo);
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof Promo>(k: K, v: Promo[K]) => setF((x) => ({ ...x, [k]: v }));
-  const valid = !!f.code?.trim() && !!f.title?.trim() && Number(f.value) > 0 && !(f.type === "percent" && Number(f.value) > 100);
+  const valid = !!f.code?.trim() && !!f.title?.trim() && !!f.description?.trim() && Number(f.value) > 0 && !(f.type === "percent" && Number(f.value) > 100);
+  /** A ready-made description from the discount and its conditions (in Russian — the app's main language). */
+  const suggest = () => {
+    const amount = f.type === "fixed" ? `${Number(f.value || 0).toLocaleString("ru-RU")} ₽` : `${Number(f.value || 0)}%`;
+    const parts = [`Скидка ${amount} на весь заказ`];
+    if (Number(f.minSubtotal) > 0) parts.push(`от ${Number(f.minSubtotal).toLocaleString("ru-RU")} ₽`);
+    let text = parts.join(" ");
+    if (f.firstOrderOnly) text += " — только на первый заказ";
+    if (f.validTo) text += `. Действует до ${new Date(f.validTo).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })}`;
+    set("description", text + ".");
+  };
 
   const save = async () => {
     setBusy(true);
@@ -150,7 +160,12 @@ function PromoModal({ promo, onClose, onSaved }: { promo: Partial<Promo>; onClos
           <input className="input" autoFocus style={{ textTransform: "uppercase", fontFamily: "ui-monospace, monospace" }} value={f.code ?? ""} onChange={(e) => set("code", e.target.value.toUpperCase().replace(/\s/g, ""))} />
         </Field>
         <Field label={t("title")}><input className="input" value={f.title ?? ""} onChange={(e) => set("title", e.target.value)} /></Field>
-        <Field label={t("description")} full><textarea className="textarea" style={{ minHeight: 70 }} value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} /></Field>
+        <Field label={<>{t("description")} <span style={{ color: "var(--error)" }}>*</span></>} hint={t("promos.descHint")} full>
+          <textarea className="textarea" style={{ minHeight: 70 }} placeholder={t("promos.descPlaceholder")} value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} />
+          <button type="button" className="btn ghost sm" style={{ justifySelf: "start", marginTop: 6 }} onClick={suggest} disabled={!(Number(f.value) > 0)}>
+            <Icon name="star" size={14} /> {t("promos.descSuggest")}
+          </button>
+        </Field>
         <div className="field">
           <span>{t("promos.type")}</span>
           <Seg value={f.type ?? "percent"} onChange={(v) => set("type", v)} options={[{ value: "percent", label: t("promos.percent") }, { value: "fixed", label: t("promos.fixed") }]} />

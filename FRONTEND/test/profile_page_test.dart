@@ -1,6 +1,7 @@
 // ignore_for_file: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_foodapp/core/favorites_cubit.dart';
 import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
@@ -32,6 +33,7 @@ void main() {
       providers: [
         BlocProvider(create: (_) => LocaleCubit()),
         BlocProvider(create: (_) => BranchCubit()),
+        BlocProvider(create: (_) => FavoritesCubit()),
         BlocProvider.value(value: pb),
       ],
       child: MaterialApp(

@@ -369,6 +369,9 @@ const D: Record<string, [string, string, string]> = {
   "overview.csvBranch": ["Филиал", "Branch", "فرع"],
   "overview.csvItem": ["Позиция", "Item", "صنف"],
   "overview.csvHour": ["Час", "Hour", "ساعة"],
+  "promos.descHint": ["Показывается под названием в приложении: на что скидка и при каких условиях.", "Shown under the title in the app: what the discount is for and its conditions.", "بيظهر تحت العنوان في التطبيق: الخصم على إيه وشروطه."],
+  "promos.descPlaceholder": ["Например: Скидка 15% на весь заказ от 1 500 ₽", "e.g. 15% off the whole order from 1,500 ₽", "مثلاً: خصم 15% على الطلب كله من 1500 ₽"],
+  "promos.descSuggest": ["Заполнить автоматически", "Write it for me", "اكتبه تلقائي"],
 };
 
 const IDX: Record<Lang, number> = { ru: 0, en: 1, ar: 2 };

@@ -17,7 +17,8 @@ function fields(body: any, creating: boolean) {
   const out = compact({
     code: code ? code.toUpperCase().replace(/\s+/g, "") : code ?? undefined,
     title: str(body?.title, "Title", { required: creating, max: 120 }) ?? undefined,
-    description: str(body?.description, "Description", { max: 1000 }),
+    // Shown on the promo card in the app — required for new codes.
+    description: str(body?.description, "Description", { required: creating, max: 1000 }),
     type,
     value: value ?? undefined,
     validFrom: str(body?.validFrom, "Valid from"),

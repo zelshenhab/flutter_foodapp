@@ -23,6 +23,7 @@ class RealPromosRepo {
               ? DateTime.tryParse(json['validTo'] as String)
               : null,
           minSubtotal: (json['minSubtotal'] as num?)?.toDouble() ?? 0,
+          firstOrderOnly: json['firstOrderOnly'] == true,
         );
       }).toList();
     } catch (e) {

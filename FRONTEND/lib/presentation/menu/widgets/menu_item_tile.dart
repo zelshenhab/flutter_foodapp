@@ -48,7 +48,7 @@ class MenuItemTile extends StatelessWidget {
   /// Photo side for the card width: large enough to sell the pastry, but
   /// leaving room for the name and buttons on narrow phones.
   static double photoSize(double width) =>
-      width >= 380 ? 104 : (width >= 330 ? 96 : 84);
+      width >= 380 ? 116 : (width >= 330 ? 104 : 88);
 
   @override
   Widget build(BuildContext context) {
@@ -122,9 +122,10 @@ class MenuItemTile extends StatelessWidget {
                                     if (desc.isNotEmpty)
                                       Padding(
                                         padding: const EdgeInsets.only(top: 4),
+                                        // One line: the name gets the room.
                                         child: Text(
                                           desc,
-                                          maxLines: 2,
+                                          maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(
                                             fontSize: 12.5,

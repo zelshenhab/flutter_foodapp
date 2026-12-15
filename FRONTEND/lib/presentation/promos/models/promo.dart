@@ -13,6 +13,9 @@ class Promo extends Equatable {
   final DateTime? validTo;
   final double minSubtotal; // Add minimum subtotal requirement
 
+  /// Only works on the customer's first order (dashboard switch).
+  final bool firstOrderOnly;
+
   const Promo({
     required this.id,
     required this.title,
@@ -22,6 +25,7 @@ class Promo extends Equatable {
     required this.code,
     this.validTo,
     this.minSubtotal = 0,
+    this.firstOrderOnly = false,
   });
 
   @override
@@ -34,5 +38,6 @@ class Promo extends Equatable {
     code,
     validTo,
     minSubtotal,
+    firstOrderOnly,
   ];
 }
