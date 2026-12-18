@@ -39,18 +39,25 @@ android {
         versionName = flutter.versionName
     }
 
+    // The store key (key.properties) is only on the machine that publishes.
+    // Without it debug builds still work, and release is signed with the
+    // debug key (fine for testing, not for the store).
+    val hasStoreKey = keystorePropertiesFile.exists()
+
     signingConfigs {
-        create("release") {
-            keyAlias = keystoreProperties["keyAlias"] as String
-            keyPassword = keystoreProperties["keyPassword"] as String
-            storeFile = file("upload-keystore.jks")
-            storePassword = keystoreProperties["storePassword"] as String
+        if (hasStoreKey) {
+            create("release") {
+                keyAlias = keystoreProperties["keyAlias"] as String
+                keyPassword = keystoreProperties["keyPassword"] as String
+                storeFile = file("upload-keystore.jks")
+                storePassword = keystoreProperties["storePassword"] as String
+            }
         }
     }
 
     buildTypes {
         getByName("release") {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName(if (hasStoreKey) "release" else "debug")
             isMinifyEnabled = false
             isShrinkResources = false
         }
