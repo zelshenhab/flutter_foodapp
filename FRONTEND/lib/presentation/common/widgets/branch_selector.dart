@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
 import 'package:flutter_foodapp/core/branches/restaurant_branch.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
-import 'package:maps_launcher/maps_launcher.dart';
+import 'package:flutter_foodapp/core/services/map_service.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_sheet.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
 import 'package:flutter_foodapp/core/utils/launchers.dart';
@@ -135,7 +135,7 @@ class _MapButton extends StatelessWidget {
     return _RoundButton(
       tooltip: context.l10n.openInMaps,
       icon: Icons.near_me_outlined,
-      onTap: () => MapsLauncher.launchQuery(branch.mapQuery),
+      onTap: () => openMapQuery(branch.mapQuery),
     );
   }
 }

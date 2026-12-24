@@ -1,6 +1,7 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
 import 'package:flutter_foodapp/core/favorites_cubit.dart';
@@ -13,7 +14,7 @@ import 'package:flutter_foodapp/presentation/menu/bloc/menu_event.dart';
 import 'package:flutter_foodapp/presentation/menu/models/menu_item.dart';
 import 'package:flutter_foodapp/presentation/menu/widgets/item_details_sheet.dart';
 import 'package:flutter_foodapp/presentation/payments/pages/payment_failed_page.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

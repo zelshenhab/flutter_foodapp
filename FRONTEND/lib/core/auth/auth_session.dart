@@ -1,11 +1,11 @@
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_foodapp/core/services/secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Lightweight auth check used by guest UX (menu/cart/checkout).
 class AuthSession {
   AuthSession._();
 
-  static const FlutterSecureStorage _storage = FlutterSecureStorage();
+  static const _storage = appSecureStorage;
   static const _signedOutKey = 'signed_out';
 
   static Future<bool> isLoggedIn() async {

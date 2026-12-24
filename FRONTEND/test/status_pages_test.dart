@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/theme/app_theme.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/list_skeleton.dart';
 import 'package:flutter_foodapp/presentation/payments/pages/payment_failed_page.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _app(Widget home) => MaterialApp(

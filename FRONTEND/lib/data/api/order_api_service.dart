@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_foodapp/core/services/secure_storage.dart';
 import '../../../core/api_client.dart';
 
 class OrderApiService {
-  final _storage = const FlutterSecureStorage();
+  final _storage = appSecureStorage;
 
   Future<Map<String, dynamic>> createOrder({
     required String paymentMethod,

@@ -35,6 +35,8 @@ void main() {
     test('timeouts', () {
       expect(friendlyError(_dio(type: DioExceptionType.receiveTimeout)),
           l10n.timeoutError);
+      expect(friendlyError(_dio(type: DioExceptionType.transformTimeout)),
+          l10n.timeoutError);
     });
 
     test('5xx and 429', () {

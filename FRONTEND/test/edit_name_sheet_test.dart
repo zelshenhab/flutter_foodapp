@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
 import 'package:flutter_foodapp/core/l10n/tt_material_fallback.dart';
 import 'package:flutter_foodapp/presentation/profile/widgets/edit_name_sheet.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 
 Future<List<String?>> _open(

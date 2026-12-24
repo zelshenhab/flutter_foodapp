@@ -1,8 +1,8 @@
 import '../core/api_client.dart'; // <- provides global `dio`
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_foodapp/core/services/secure_storage.dart';
 
 class AuthRepository {
-  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+  final _storage = appSecureStorage;
 
   Future<Map<String, dynamic>> refresh(String refreshToken) async {
     final res = await dio.post(

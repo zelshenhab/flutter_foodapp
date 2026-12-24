@@ -1,5 +1,6 @@
 // ignore_for_file: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/app_config/app_config_cubit.dart';
 import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
@@ -18,7 +19,7 @@ import 'package:flutter_foodapp/presentation/promos/bloc/promos_bloc.dart';
 import 'package:flutter_foodapp/presentation/promos/bloc/promos_state.dart';
 import 'package:flutter_foodapp/presentation/promos/models/promo.dart';
 import 'package:flutter_foodapp/presentation/promos/pages/promotions_page.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

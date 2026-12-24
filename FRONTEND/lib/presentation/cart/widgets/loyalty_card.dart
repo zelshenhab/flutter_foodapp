@@ -3,7 +3,7 @@
 // Simplified loyalty card: same rules as before (min 100 points, max 30% of
 // the order after promo), but styled like the rest of the cart — dark card,
 // one gold accent — so it doesn't pull attention away from the products.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';

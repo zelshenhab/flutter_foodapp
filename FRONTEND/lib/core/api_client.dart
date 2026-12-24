@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_foodapp/core/services/secure_storage.dart';
 
 class Env {
   static const apiBaseUrl = String.fromEnvironment(
@@ -28,7 +28,7 @@ final Dio _refreshDio = Dio(
   ),
 );
 
-final storage = const FlutterSecureStorage();
+final storage = appSecureStorage;
 
 bool _isRedirecting = false;
 

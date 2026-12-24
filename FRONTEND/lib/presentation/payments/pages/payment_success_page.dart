@@ -1,13 +1,13 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
 import 'package:flutter_foodapp/core/branches/restaurant_branch.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/utils/launchers.dart';
-import 'package:maps_launcher/maps_launcher.dart';
+import 'package:flutter_foodapp/core/services/map_service.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
 import 'package:flutter_foodapp/core/utils/api_error.dart';
 import 'package:flutter_foodapp/core/utils/money.dart';
@@ -575,7 +575,7 @@ class _PickupCard extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: () => MapsLauncher.launchQuery(branch!.mapQuery),
+                onPressed: () => openMapQuery(branch!.mapQuery),
                 icon: const Icon(Icons.near_me_outlined, size: 18),
                 label: Text(
                   l10n.openInMaps,

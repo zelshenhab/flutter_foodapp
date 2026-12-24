@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/theme/app_theme.dart';
@@ -6,7 +7,7 @@ import 'package:flutter_foodapp/presentation/payments/pages/payment_success_page
 import 'package:flutter_foodapp/presentation/profile/bloc/profile_bloc.dart';
 import 'package:flutter_foodapp/presentation/profile/models/user_profile.dart';
 import 'package:flutter_foodapp/presentation/profile/widgets/profile_header.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_foodapp/core/app_config/app_config_cubit.dart';
 import 'package:flutter_foodapp/core/loyalty_rules.dart';

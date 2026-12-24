@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// [AnimatedSwitcher] that never crashes on fast toggles.
 ///

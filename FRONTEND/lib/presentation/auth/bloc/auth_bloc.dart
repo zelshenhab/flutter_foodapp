@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'package:flutter_foodapp/core/auth/auth_session.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
 import 'package:flutter_foodapp/core/utils/api_error.dart';
 import 'package:flutter_foodapp/repos/auth_repository.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_foodapp/core/services/secure_storage.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'auth_event.dart';
@@ -185,7 +185,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   /// Returns true when the user was signed in (or a network error was shown)
   /// and the OTP request should be skipped.
   Future<bool> _tryDeviceLogin(Emitter<AuthState> emit) async {
-    const storage = FlutterSecureStorage();
+    const storage = appSecureStorage;
     final key = _deviceKey(state.email);
     final deviceToken = await storage.read(key: key);
     if (deviceToken == null || deviceToken.isEmpty) return false;
@@ -212,7 +212,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   Future<void> _saveSession(VerifyOtpResult res) async {
-    const storage = FlutterSecureStorage();
+    const storage = appSecureStorage;
     await storage.write(key: 'auth_token', value: res.accessToken);
     await storage.write(key: 'refresh_token', value: res.refreshToken);
     await storage.write(key: 'user_email', value: state.email);
@@ -243,7 +243,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   Future<void> _clearLocalSession() async {
-    const storage = FlutterSecureStorage();
+    const storage = appSecureStorage;
     await storage.delete(key: 'auth_token');
     await storage.delete(key: 'refresh_token');
     await storage.delete(key: 'user_email');
@@ -253,7 +253,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _onLogout(AuthLogoutRequested e, Emitter<AuthState> emit) async {
     String? refreshToken;
     try {
-      refreshToken = await const FlutterSecureStorage().read(
+      refreshToken = await appSecureStorage.read(
         key: 'refresh_token',
       );
     } catch (_) {}
@@ -276,7 +276,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     try {
-      const storage = FlutterSecureStorage();
+      const storage = appSecureStorage;
       final email = await storage.read(key: 'user_email');
       await repo.deleteAccount();
       if (email != null) await storage.delete(key: _deviceKey(email));

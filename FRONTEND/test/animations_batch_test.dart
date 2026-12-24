@@ -2,7 +2,8 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/favorites_cubit.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
@@ -13,7 +14,7 @@ import 'package:flutter_foodapp/presentation/cart/widgets/summary_panel.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/gold_refresh.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/offline_banner.dart';
 import 'package:flutter_foodapp/presentation/menu/widgets/favorite_button.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

@@ -1,5 +1,6 @@
 // ignore_for_file: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
 import 'package:flutter_foodapp/core/branches/restaurant_branch.dart';
@@ -12,7 +13,7 @@ import 'package:flutter_foodapp/presentation/cart/widgets/loyalty_card.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_sheet.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/branch_selector.dart';
 import 'package:flutter_foodapp/presentation/profile/widgets/profile_blocks.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

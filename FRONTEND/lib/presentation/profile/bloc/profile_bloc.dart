@@ -1,8 +1,8 @@
 // lib/presentation/profile/bloc/profile_bloc.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/l10n/locale_cubit.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_foodapp/core/services/secure_storage.dart';
 import '../../../repos/profile_repository.dart';
 import '../../../repos/loyalty_repository.dart'; // 👈 ADD THIS
 import 'profile_event.dart';
@@ -28,7 +28,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
 
   // Load user profile from backend
   Future<void> _load(ProfileStarted e, Emitter<ProfileState> emit) async {
-    const storage = FlutterSecureStorage();
+    const storage = appSecureStorage;
 
     final token = await storage.read(key: 'auth_token');
 

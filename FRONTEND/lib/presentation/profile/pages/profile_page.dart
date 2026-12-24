@@ -1,6 +1,6 @@
 import 'package:flutter_foodapp/presentation/support/data/support_inbox.dart';
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_foodapp/presentation/profile/widgets/delete_account_dialog.dart';
 import 'package:flutter_foodapp/presentation/profile/widgets/logout_dialog.dart';
 import 'package:flutter_foodapp/presentation/profile/widgets/edit_name_sheet.dart';

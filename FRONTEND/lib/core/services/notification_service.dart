@@ -22,7 +22,7 @@ class NotificationService {
       iOS: iosSettings,
     );
 
-    await _notifications.initialize(settings);
+    await _notifications.initialize(settings: settings);
 
     if (!kIsWeb && Platform.isAndroid) {
       await _notifications
@@ -65,7 +65,12 @@ class NotificationService {
       iOS: iosDetails,
     );
 
-    await _notifications.show(0, title, body, details);
+    await _notifications.show(
+      id: 0,
+      title: title,
+      body: body,
+      notificationDetails: details,
+    );
   }
 
   /// Local notification when an order becomes ready for pickup.
@@ -95,7 +100,12 @@ class NotificationService {
       iOS: iosDetails,
     );
 
-    await _notifications.show(orderId, title, body, details);
+    await _notifications.show(
+      id: orderId,
+      title: title,
+      body: body,
+      notificationDetails: details,
+    );
   }
 
   /// Shows ready notification at most once per order (persisted).

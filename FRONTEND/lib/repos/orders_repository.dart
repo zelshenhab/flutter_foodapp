@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_foodapp/presentation/orders/models/order_model.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_foodapp/core/services/secure_storage.dart';
 
 import '../core/api_client.dart';
 
@@ -11,7 +11,7 @@ import '../core/api_client.dart';
 class OrdersRepository {
   const OrdersRepository();
 
-  static const _storage = FlutterSecureStorage();
+  static const _storage = appSecureStorage;
 
   Future<void> _ensureLoggedIn() async {
     final refresh = await _storage.read(key: 'refresh_token');

@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_foodapp/presentation/support/pages/support_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_foodapp/core/l10n/app_localizations.dart';
 import 'package:flutter_foodapp/core/theme/app_colors.dart';
 

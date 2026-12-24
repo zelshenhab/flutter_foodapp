@@ -1,7 +1,8 @@
 // ignore_for_file: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/app_config/app_config_cubit.dart';
 import 'package:flutter_foodapp/core/app_config/app_version.dart';
@@ -16,7 +17,7 @@ import 'package:flutter_foodapp/presentation/menu/bloc/menu_bloc.dart';
 import 'package:flutter_foodapp/presentation/menu/models/menu_item.dart';
 import 'package:flutter_foodapp/presentation/root/widgets/live_sync.dart';
 import 'package:flutter_foodapp/presentation/root/widgets/update_required_view.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

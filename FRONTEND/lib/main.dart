@@ -4,21 +4,22 @@ import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/offline_banner.dart';
 import 'package:flutter_foodapp/core/favorites_cubit.dart';
 import 'package:flutter_foodapp/core/app_config/app_config_cubit.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_foodapp/core/services/server_check.dart';
 import 'core/l10n/app_localizations.dart';
 import 'core/l10n/locale_cubit.dart';
 import 'core/l10n/tt_material_fallback.dart';
 import 'core/branches/branch_cubit.dart';
 import 'core/services/notification_service.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_foodapp/core/services/secure_storage.dart';
 
 import 'core/api_client.dart';
 import 'presentation/auth/pages/login_info_page.dart';
@@ -168,7 +169,7 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _navigateToNextScreen() async {
-    const storage = FlutterSecureStorage();
+    const storage = appSecureStorage;
 
     try {
       final refreshToken = await storage.read(key: 'refresh_token');

@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_foodapp/core/app_config/app_config_cubit.dart';
 import 'package:flutter_foodapp/core/branches/branch_cubit.dart';
@@ -8,7 +9,7 @@ import 'package:flutter_foodapp/core/theme/app_theme.dart';
 import 'package:flutter_foodapp/presentation/common/widgets/app_image.dart';
 import 'package:flutter_foodapp/presentation/menu/widgets/menu_banner_carousel.dart';
 import 'package:flutter_foodapp/presentation/root/widgets/maintenance_view.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

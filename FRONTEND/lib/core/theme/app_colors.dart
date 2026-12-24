@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The app's existing palette, collected in one place.
 /// (No new colors — these are the values already used across the screens.)
